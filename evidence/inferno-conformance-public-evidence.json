@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-11-30T07:43:01Z",
+  "generatedAtUtc": "2026-12-01T07:22:27Z",
   "sourceCommit": "8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
   "sourceCommitShort": "8d459e0a011b",
   "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:13:01.9825733+00:00",
+      "testedAtUtc": "2026-12-01T07:06:10.6284763+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -114,7 +114,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:33:42.3823389+00:00",
+      "testedAtUtc": "2026-12-01T07:15:49.0610219+00:00",
       "tests": {
         "passed": 13,
         "failed": 0,
@@ -151,7 +151,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:42:11.1438832+00:00",
+      "testedAtUtc": "2026-12-01T07:22:02.8476447+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -230,34 +230,18 @@
       "groups": [
         "C4BB FHIR API Tests (CapabilityStatement, Patient, ExplanationOfBenefit, Coverage, Organization, Practitioner, RelatedPerson)"
       ],
-      "status": "Failed",
+      "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T06:59:40.6744342+00:00",
+      "testedAtUtc": "2026-12-01T06:57:37.7692571+00:00",
       "tests": {
-        "passed": 40,
-        "failed": 1,
+        "passed": 41,
+        "failed": 0,
         "skipped": 15,
         "omitted": 0,
         "knownKitIssue": 5,
         "total": 61
       },
-      "failingTests": [
-        {
-          "test": "carin_bb_conformance_support",
-          "result": "error",
-          "message": "Unable to connect to validator at http://inferno-validator:3500."
-        },
-        {
-          "test": "capability_statement_group",
-          "result": "error",
-          "message": "(no message)"
-        },
-        {
-          "test": "c4bb_v200_eob",
-          "result": "fail",
-          "message": "(no message)"
-        }
-      ],
+      "failingTests": [],
       "notRunTests": [
         {
           "test": "c4bb_v200_patient_must_support_test",
@@ -403,7 +387,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:36:08.7140272+00:00",
+      "testedAtUtc": "2026-12-01T07:17:19.2956737+00:00",
       "tests": {
         "passed": 180,
         "failed": 0,
@@ -807,7 +791,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T06:56:19.2675359+00:00",
+      "testedAtUtc": "2026-12-01T06:55:21.0649684+00:00",
       "tests": {
         "passed": 31,
         "failed": 0,
@@ -852,7 +836,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:05:17.3191760+00:00",
+      "testedAtUtc": "2026-12-01T07:01:16.7731257+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1057,7 +1041,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:30:37.3419537+00:00",
+      "testedAtUtc": "2026-12-01T07:13:14.3147212+00:00",
       "tests": {
         "passed": 83,
         "failed": 0,
@@ -1116,7 +1100,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-11-30T07:39:23.9968709+00:00",
+      "testedAtUtc": "2026-12-01T07:20:01.6996644+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1172,15 +1156,15 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-11-30T07:42:11.1475309+00:00",
+    "generatedAtUtc": "2026-12-01T07:22:02.8508364+00:00",
     "environment": "CI",
     "choCommit": "8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
     "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/46368119340",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/46592431086",
     "dataClassification": "synthetic",
     "summary": {
-      "passed": 8,
-      "failed": 1,
+      "passed": 9,
+      "failed": 0,
       "skipped": 0,
       "notRun": 0,
       "total": 9
