@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-12-06T07:08:33Z",
+  "generatedAtUtc": "2026-12-07T07:36:46Z",
   "sourceCommit": "8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
   "sourceCommitShort": "8d459e0a011b",
   "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T06:52:20.5358248+00:00",
+      "testedAtUtc": "2026-12-07T07:13:16.1362950+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -114,7 +114,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T07:01:36.8520500+00:00",
+      "testedAtUtc": "2026-12-07T07:27:33.4403954+00:00",
       "tests": {
         "passed": 13,
         "failed": 0,
@@ -151,7 +151,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T07:08:00.9892893+00:00",
+      "testedAtUtc": "2026-12-07T07:36:12.0166866+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -230,18 +230,29 @@
       "groups": [
         "C4BB FHIR API Tests (CapabilityStatement, Patient, ExplanationOfBenefit, Coverage, Organization, Practitioner, RelatedPerson)"
       ],
-      "status": "Passed",
+      "status": "Failed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T06:43:32.1743910+00:00",
+      "testedAtUtc": "2026-12-07T06:58:25.2311528+00:00",
       "tests": {
-        "passed": 41,
-        "failed": 0,
+        "passed": 40,
+        "failed": 1,
         "skipped": 15,
         "omitted": 0,
         "knownKitIssue": 5,
         "total": 61
       },
-      "failingTests": [],
+      "failingTests": [
+        {
+          "test": "c4bb_v200_eob_validation_test",
+          "result": "fail",
+          "message": "Resource does not conform to the profile http://hl7.org/fhir/us/carin-bb/StructureDefinition/C4BB-ExplanationOfBenefit|2.0.0"
+        },
+        {
+          "test": "c4bb_v200_eob",
+          "result": "fail",
+          "message": "(no message)"
+        }
+      ],
       "notRunTests": [
         {
           "test": "c4bb_v200_patient_must_support_test",
@@ -387,7 +398,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T07:03:09.4101371+00:00",
+      "testedAtUtc": "2026-12-07T07:30:02.6000678+00:00",
       "tests": {
         "passed": 180,
         "failed": 0,
@@ -789,18 +800,49 @@
         "bulk_data_group_export_v200",
         "bulk_data_patient_export_v200"
       ],
-      "status": "Passed",
+      "status": "Failed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T06:41:19.8676152+00:00",
+      "testedAtUtc": "2026-12-07T06:55:17.5821230+00:00",
       "tests": {
-        "passed": 31,
-        "failed": 0,
+        "passed": 29,
+        "failed": 2,
         "skipped": 0,
         "omitted": 3,
         "knownKitIssue": 0,
         "total": 34
       },
-      "failingTests": [],
+      "failingTests": [
+        {
+          "test": "bulk_data_group_valid_resources",
+          "result": "fail",
+          "message": "2 / 12 Resources failed validation. 1 / 4 ExplanationOfBenefit resources failed profile validation. The line number for the first failed ExplanationOfBenefit resource is 1. 1 / 3 Claim resources failed profile validation. The line number for the first failed Claim resource is 1."
+        },
+        {
+          "test": "bulk_data_group_export_validation_stu2",
+          "result": "fail",
+          "message": "(no message)"
+        },
+        {
+          "test": "bulk_data_group_export_v200",
+          "result": "fail",
+          "message": "(no message)"
+        },
+        {
+          "test": "bulk_data_patient_valid_resources",
+          "result": "fail",
+          "message": "2 / 12 Resources failed validation. 1 / 4 ExplanationOfBenefit resources failed profile validation. The line number for the first failed ExplanationOfBenefit resource is 1. 1 / 3 Claim resources failed profile validation. The line number for the first failed Claim resource is 1."
+        },
+        {
+          "test": "bulk_data_patient_export_validation_stu2",
+          "result": "fail",
+          "message": "(no message)"
+        },
+        {
+          "test": "bulk_data_patient_export_v200",
+          "result": "fail",
+          "message": "(no message)"
+        }
+      ],
       "notRunTests": [
         {
           "test": "smart_backend_services_token_tls_version",
@@ -836,7 +878,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T06:47:07.6512151+00:00",
+      "testedAtUtc": "2026-12-07T07:04:33.3178089+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1041,17 +1083,47 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T06:59:06.6031158+00:00",
+      "testedAtUtc": "2026-12-07T07:23:53.4455003+00:00",
       "tests": {
-        "passed": 83,
+        "passed": 76,
         "failed": 0,
-        "skipped": 1,
+        "skipped": 8,
         "omitted": 0,
         "knownKitIssue": 0,
         "total": 84
       },
       "failingTests": [],
       "notRunTests": [
+        {
+          "test": "pas_server_v221_pas_request_bundle_validation_test_approval",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
+        },
+        {
+          "test": "Group01",
+          "result": "skip",
+          "message": "(no message)"
+        },
+        {
+          "test": "pas_server_v221_approval_use_case",
+          "result": "skip",
+          "message": "(no message)"
+        },
+        {
+          "test": "pas_server_v221_pas_request_bundle_validation_test_denial",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
+        },
+        {
+          "test": "pas_server_v221_denial_use_case",
+          "result": "skip",
+          "message": "(no message)"
+        },
+        {
+          "test": "pas_server_v221_pas_request_bundle_validation_test_pended",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
+        },
         {
           "test": "Group02",
           "result": "wait",
@@ -1063,14 +1135,44 @@
           "message": "(no message)"
         },
         {
-          "test": "pas_server_v221_submit_request_bundle_validation_test_must_support",
+          "test": "pas_server_v221_claim_update_request_validation_initial",
           "result": "skip",
           "message": "Bundle(s) provided are not conformant. Check messages for issues found."
         },
         {
-          "test": "Group01",
+          "test": "pas_server_v221_claim_update_request_validation_add_item",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
+        },
+        {
+          "test": "pas_server_v221_claim_update_request_validation_modify_cancel",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
+        },
+        {
+          "test": "Group03",
           "result": "skip",
           "message": "(no message)"
+        },
+        {
+          "test": "pas_server_v221_claim_update_request_validation_cancel_all",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
+        },
+        {
+          "test": "Group04",
+          "result": "skip",
+          "message": "(no message)"
+        },
+        {
+          "test": "pas_server_v221_claim_updates",
+          "result": "skip",
+          "message": "(no message)"
+        },
+        {
+          "test": "pas_server_v221_submit_request_bundle_validation_test_must_support",
+          "result": "skip",
+          "message": "Bundle(s) provided are not conformant. Check messages for issues found."
         }
       ],
       "knownKitIssues": []
@@ -1100,7 +1202,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-06T07:05:51.3261063+00:00",
+      "testedAtUtc": "2026-12-07T07:33:19.0316178+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1156,15 +1258,15 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-06T07:08:00.9915372+00:00",
+    "generatedAtUtc": "2026-12-07T07:36:12.0203741+00:00",
     "environment": "CI",
     "choCommit": "8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
     "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/47618064513",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/47765590434",
     "dataClassification": "synthetic",
     "summary": {
-      "passed": 9,
-      "failed": 0,
+      "passed": 7,
+      "failed": 2,
       "skipped": 0,
       "notRun": 0,
       "total": 9
