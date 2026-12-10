@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-12-09T07:36:35Z",
+  "generatedAtUtc": "2026-12-10T07:32:38Z",
   "sourceCommit": "8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
   "sourceCommitShort": "8d459e0a011b",
   "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:11:03.0039199+00:00",
+      "testedAtUtc": "2026-12-10T07:08:39.4909677+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -114,7 +114,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:26:58.3603268+00:00",
+      "testedAtUtc": "2026-12-10T07:23:34.7480107+00:00",
       "tests": {
         "passed": 13,
         "failed": 0,
@@ -151,7 +151,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:35:49.7525916+00:00",
+      "testedAtUtc": "2026-12-10T07:32:00.7621298+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -232,7 +232,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T06:54:42.5388831+00:00",
+      "testedAtUtc": "2026-12-10T06:54:19.6591923+00:00",
       "tests": {
         "passed": 41,
         "failed": 0,
@@ -387,7 +387,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:29:38.0611502+00:00",
+      "testedAtUtc": "2026-12-10T07:25:58.9574103+00:00",
       "tests": {
         "passed": 180,
         "failed": 0,
@@ -791,7 +791,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T06:51:41.3121821+00:00",
+      "testedAtUtc": "2026-12-10T06:51:23.0697502+00:00",
       "tests": {
         "passed": 31,
         "failed": 0,
@@ -836,7 +836,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:01:37.6290140+00:00",
+      "testedAtUtc": "2026-12-10T07:00:32.4402994+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1041,7 +1041,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:23:03.4383890+00:00",
+      "testedAtUtc": "2026-12-10T07:19:45.6622024+00:00",
       "tests": {
         "passed": 83,
         "failed": 0,
@@ -1100,7 +1100,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-09T07:32:56.9502124+00:00",
+      "testedAtUtc": "2026-12-10T07:29:13.1970486+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1156,11 +1156,11 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-09T07:35:49.7563080+00:00",
+    "generatedAtUtc": "2026-12-10T07:32:00.7655666+00:00",
     "environment": "CI",
     "choCommit": "8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
     "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/8d459e0a011babcdec7ceb642f05ddae46ab7fbc",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/48245085012",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/48488749244",
     "dataClassification": "synthetic",
     "summary": {
       "passed": 9,
