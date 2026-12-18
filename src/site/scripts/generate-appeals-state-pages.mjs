@@ -155,15 +155,22 @@ function build(pack, place) {
 
   // ── At a glance ──────────────────────────────────────────────────────────
   const who = isMedicaid ? `${place.name} Medicaid managed care members` : 'Medicare Advantage enrollees';
-  const glance = [];
-  glance.push(`<strong>${esc(who)}</strong> appeal to their plan within <strong>${span(a.filingWindow)}</strong> of the notice.`);
-  const mid = [];
-  if (a.acknowledgment) mid.push(`acknowledges in <strong>${span(a.acknowledgment)}</strong>`);
-  mid.push(`resolves in <strong>${span(a.resolution)}</strong>${a.resolutionExpedited ? ` (<strong>${span(a.resolutionExpedited)}</strong> if expedited)` : ''}`);
-  glance.push(`The plan ${mid.join(' and ')}${a.extension?.maxDays ? `, with up to <strong>${a.extension.maxDays} more days</strong> in limited cases` : ''}.`);
-  if (hearing) glance.push(`A ${member} who loses has <strong>${span(hearing)}</strong> to request a State fair hearing.`);
-  else if (a.onMissed === 'autoForwardToExternalReview') glance.push('An upheld denial goes to the independent review entity without the enrollee filing anything.');
-  if (g?.resolution) glance.push(`Grievances are resolved in <strong>${span(g.resolution)}</strong>.`);
+  // Written twice from the same facts: once with emphasis for the page, once as
+  // plain text for the meta description. Building the plain version directly
+  // avoids stripping tags out of HTML, which is not a safe way to get text.
+  const glanceSentences = (b) => {
+    const out = [`${b(who)} appeal to their plan within ${b(span(a.filingWindow))} of the notice.`];
+    const mid = [];
+    if (a.acknowledgment) mid.push(`acknowledges in ${b(span(a.acknowledgment))}`);
+    mid.push(`resolves in ${b(span(a.resolution))}${a.resolutionExpedited ? ` (${b(span(a.resolutionExpedited))} if expedited)` : ''}`);
+    out.push(`The plan ${mid.join(' and ')}${a.extension?.maxDays ? `, with up to ${b(`${a.extension.maxDays} more days`)} in limited cases` : ''}.`);
+    if (hearing) out.push(`A ${member} who loses has ${b(span(hearing))} to request a State fair hearing.`);
+    else if (a.onMissed === 'autoForwardToExternalReview') out.push('An upheld denial goes to the independent review entity without the enrollee filing anything.');
+    if (g?.resolution) out.push(`Grievances are resolved in ${b(span(g.resolution))}.`);
+    return out;
+  };
+  const glance = glanceSentences((t) => `<strong>${esc(t)}</strong>`);
+  const glanceText = glanceSentences((t) => t);
 
   const sections = [];
   const toc = [];
@@ -259,8 +266,7 @@ ${pack.toConfirm.map((t) => `          <li><span class="tag confirm">To confirm<
   const year = pack.verifiedOn.slice(0, 4);
   const subject = isMedicaid ? `${place.name} Medicaid Managed Care` : 'Medicare Advantage';
   const title = `${subject} Appeals &amp; Grievances: Timeframes (${year}) | Cloud Health Office`;
-  const plain = (html) => html.replace(/<[^>]+>/g, '');
-  const description = plain(glance.slice(0, 2).join(' ')).replace(/\s+/g, ' ').replace('Medicaid managed care members', 'Medicaid members').replace(' in limited cases', '') + ' Every value cited.';
+  const description = glanceText.slice(0, 2).join(' ').replace('Medicaid managed care members', 'Medicaid members').replace(' in limited cases', '') + ' Every value cited.';
   const ogTitle = `${subject} Appeals, Grievances &amp; Provider Disputes (${year})`;
 
   const ld = {
