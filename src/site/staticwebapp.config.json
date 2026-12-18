@@ -59,6 +59,24 @@
       "rewrite": "/services/qnxt-cms-0057-f-adapter.html"
     },
     {
+      "route": "/services/call-tracking.html",
+      "redirect": "/services/call-tracking",
+      "statusCode": 301
+    },
+    {
+      "route": "/services/call-tracking",
+      "rewrite": "/services/call-tracking.html"
+    },
+    {
+      "route": "/services/appeals-grievances.html",
+      "redirect": "/services/appeals-grievances",
+      "statusCode": 301
+    },
+    {
+      "route": "/services/appeals-grievances",
+      "rewrite": "/services/appeals-grievances.html"
+    },
+    {
       "route": "/services/dental-payers.html",
       "redirect": "/services/dental-payers",
       "statusCode": 301
