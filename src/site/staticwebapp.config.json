@@ -77,6 +77,15 @@
       "rewrite": "/services/appeals-grievances.html"
     },
     {
+      "route": "/health-plan-software-options.html",
+      "redirect": "/health-plan-software-options",
+      "statusCode": 301
+    },
+    {
+      "route": "/health-plan-software-options",
+      "rewrite": "/health-plan-software-options.html"
+    },
+    {
       "route": "/services/dental-payers.html",
       "redirect": "/services/dental-payers",
       "statusCode": 301
