@@ -294,6 +294,15 @@ cmd_appeals() {
   local rc=0
   python3 "$HERE/tx_demo.py" seed-appeals || rc=$?
   [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  if [[ "$rc" -ne 0 ]] && command -v kubectl >/dev/null; then
+    # Why a letter was refused is in the two services' own logs (synthetic data only).
+    local svc
+    for svc in correspondence-service document-service token-service; do
+      say "Recent warnings and errors from $svc"
+      kubectl logs -n "$NAMESPACE" "deploy/$svc" --since=10m --tail=400 2>/dev/null \
+        | grep -iE "warn|fail|error|401|403|unauthor|forbidden|denied|token|issuer|audience" | tail -25 | cut -c1-400 || true
+    done
+  fi
   return "$rc"
 }
 
