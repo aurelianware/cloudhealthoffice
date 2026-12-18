@@ -12,6 +12,7 @@
 #   ./scripts/demo/texas/demo.sh seed      # plans, providers, today's file drop, Texas PA clocks
 #   ./scripts/demo/texas/demo.sh codesets  # CMS ICD-10-CM/PCS and HCPCS releases into terminology-service (seed does this)
 #   ./scripts/demo/texas/demo.sh clocks    # today's Texas PA requests only, fresh (before a showing)
+#   ./scripts/demo/texas/demo.sh appeals   # sample appeals, a grievance and an acknowledgment letter (seed does this)
 #   ./scripts/demo/texas/demo.sh status    # nodes, pods and what it is costing
 #   ./scripts/demo/texas/demo.sh down      # remove the node: back to near-zero cost
 #
@@ -178,7 +179,7 @@ cmd_overlay() {
 
 FORWARDS=("portal 8080" "claims-service 5001" "benefit-plan-service 5002" "provider-service 5004"
           "authorization-service 5006" "coverage-service 5012" "tenant-service 5013" "fhir-service 5023"
-          "terminology-service 5030")
+          "terminology-service 5030" "appeals-service 5008" "correspondence-service 5033")
 
 cmd_connect() {
   need kubectl
@@ -246,6 +247,8 @@ cmd_seed() {
   python3 "$HERE/tx_demo.py" setup
   cmd_drop ""
   python3 "$HERE/tx_demo.py" seed-pa
+  # Sample cases for the Appeals screens and one letter; a failure here must not fail the seed.
+  python3 "$HERE/tx_demo.py" seed-appeals || echo "  Appeals and the sample letter not loaded (see above). Rerun: demo.sh appeals"
   [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
   # The code sets come from cms.gov; a CMS outage must not fail the seed.
   cmd_codesets || echo "  Code sets not loaded (see above); the date-of-service check answers 'unknown' until they are. Rerun: demo.sh codesets"
@@ -283,6 +286,17 @@ cmd_clocks() {
   [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
 }
 
+# Sample appeals, a grievance and one acknowledgment letter, for the Appeals
+# and Correspondence screens. Needs the claims "drop" loaded.
+cmd_appeals() {
+  need python3 curl
+  local own; own=$(open_ports)
+  local rc=0
+  python3 "$HERE/tx_demo.py" seed-appeals || rc=$?
+  [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  return "$rc"
+}
+
 case "${1:-}" in
   up) cmd_up ;;
   down) cmd_down ;;
@@ -292,6 +306,7 @@ case "${1:-}" in
   drop) cmd_drop "${2:-}" ;;
   seed) cmd_seed ;;
   clocks) cmd_clocks ;;
+  appeals) cmd_appeals ;;
   codesets) cmd_codesets ;;
   *) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
