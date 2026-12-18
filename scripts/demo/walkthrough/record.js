@@ -645,10 +645,8 @@ async function linkClaim(page) {
 
 async function showClaimNote(page) {
   // The notes are on the claim's Notes tab.
-  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(call.claimId)}`, { waitUntil: 'load' });
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(call.claimId)}/notes`, { waitUntil: 'load' });
   await page.waitForTimeout(2500);
-  await page.locator('.mud-tab', { hasText: /^\s*Notes/ }).first().click();
-  await page.waitForTimeout(1200);
   await scrollTo(page, '[data-testid="claim-notes"]');
   await page.locator('[data-testid="claim-note"]').first().waitFor({ timeout: 15000 });
 }
