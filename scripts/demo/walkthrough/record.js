@@ -644,8 +644,11 @@ async function linkClaim(page) {
 }
 
 async function showClaimNote(page) {
+  // The notes are on the claim's Notes tab.
   await page.goto(`${BASE_URL}/claims/${encodeURIComponent(call.claimId)}`, { waitUntil: 'load' });
   await page.waitForTimeout(2500);
+  await page.locator('.mud-tab', { hasText: /^\s*Notes/ }).first().click();
+  await page.waitForTimeout(1200);
   await scrollTo(page, '[data-testid="claim-notes"]');
   await page.locator('[data-testid="claim-note"]').first().waitFor({ timeout: 15000 });
 }
@@ -675,12 +678,16 @@ async function openGrievance(page) {
 }
 
 async function closeContact(page) {
-  await scrollTo(page, '[data-testid="resolution"]', 'center');
-  await page.locator('[data-testid="resolution"]').first().click();
-  await page.locator('.mud-popover-open .mud-list-item', { hasText: 'Resolved on the call' }).first().click();
-  await page.waitForTimeout(500);
+  // The outcome defaults to "Resolved on the call"; a select that holds a value
+  // keeps its test id on a hidden input, so find the control by its label.
+  const outcome = labelled(page, 'Outcome');
+  await outcome.waitFor({ timeout: 15000 });
+  await outcome.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  await page.waitForTimeout(1500);
   await page.locator('[data-testid="close-contact"]').first().click();
   await page.locator('[data-testid="contact-status"]').filter({ hasNotText: 'Open' }).first().waitFor({ timeout: 20000 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  await page.waitForTimeout(800);
 }
 
 const CALL_TRACKING = [
