@@ -30,7 +30,8 @@ const NAV_GROUPS = [
     ['/services/call-tracking', 'Call tracking'],
     ['/services/appeals-grievances', 'Appeals &amp; grievances'],
     ['/claims-repricing', 'Claims repricing'],
-    ['/incremental-modernization', 'Incremental modernization']
+    ['/incremental-modernization', 'Incremental modernization'],
+    ['/health-plan-software-options', 'Comparing your options']
   ]],
   ['Platform', [
     ['/platform', 'Platform overview'],

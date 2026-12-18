@@ -33,7 +33,7 @@
       "description": "Side-by-side Medicaid managed care appeal timeframes, fair hearing windows, external review, provider dispute escalation and recoupment rules for ten States, each cited to its source.",
       "url": "https://cloudhealthoffice.com/insights/medicaid-appeals/",
       "datePublished": "2026-10-17",
-      "dateModified": "2026-10-17",
+      "dateModified": "2026-12-18",
       "isPartOf": { "@type": "WebSite", "name": "Cloud Health Office", "url": "https://cloudhealthoffice.com" },
       "publisher": { "@type": "Organization", "name": "Cloud Health Office", "url": "https://cloudhealthoffice.com" },
       "author": {
@@ -75,6 +75,11 @@
           "@type": "Question",
           "name": "Can a Medicaid managed care plan recoup an overpayment while the provider disputes it?",
           "acceptedAnswer": { "@type": "Answer", "text": "It depends on the State. California and Florida bar offsetting a contested overpayment until the dispute is resolved; Ohio requires the plan to decide a timely dispute before recovering; Colorado bars recovery during an appeal for fee-for-service; Oklahoma will hold disputed funds from January 1, 2027. Texas and Illinois restrict it for fraud-related recoveries. Federal Medicaid rules set no general hold." }
+        },
+        {
+          "@type": "Question",
+          "name": "How do Medicaid managed care appeal timeframes compare with Medicare Advantage?",
+          "acceptedAnswer": { "@type": "Answer", "text": "A Medicaid member has 60 days to file an appeal, which the plan decides within 30 days (72 hours expedited) under 42 CFR 438.402 and 438.408, and Medicaid grievances are resolved within 90 days. A Medicare Advantage member has 65 days to request a reconsideration, decided within 30 days pre-service, 60 days for payment, 7 days for a Part B drug and 72 hours expedited; an upheld or late reconsideration goes automatically to the Independent Review Entity (42 CFR 422.590). Medicare Advantage grievances are resolved within 30 days, extendable by 14 (42 CFR 422.564)." }
         }
       ]
     }
@@ -117,6 +122,7 @@
         <p class="subtitle">Federal rules set the floor. States set the clocks plans are actually measured on, and they decide almost everything about provider disputes. Here are ten States side by side, every value cited.</p>
         <div class="meta">
           <span><strong>Last verified:</strong> <time datetime="2026-10-17">October 17, 2026</time></span>
+          <span><strong>Updated:</strong> <time datetime="2026-12-18">December 18, 2026</time></span>
           <span><strong>By:</strong> <a href="/founder">Mark Phillips</a>, Founder &amp; Chief Architect</span>
           <span><strong>States:</strong> AZ · CA · CO · FL · IL · MI · NY · OH · OK · TX</span>
         </div>
@@ -225,13 +231,15 @@
         <p>States choose 90 to 120 days from the plan's appeal decision. Most States here allow 120 days; Arizona's contract and Ohio allow 90.</p>
         <h3>Do the federal Medicaid appeal rules cover provider payment disputes?</h3>
         <p>No. They're a member system. A provider can use them only for a member, with written consent, where State law allows. A provider's own dispute follows State law and the plan contract.</p>
+        <h3>How do these timeframes compare with Medicare Advantage?</h3>
+        <p>A Medicaid member has 60 days to file an appeal, which the plan decides within 30 days (72 hours expedited), and Medicaid grievances are resolved within 90 days. A Medicare Advantage member has 65 days to request a reconsideration, decided within 30 days pre-service, 60 days for payment, 7 days for a Part B drug and 72 hours expedited; an upheld or late reconsideration goes automatically to the Independent Review Entity (<a href="https://www.law.cornell.edu/cfr/text/42/422.590">42 CFR 422.590</a>). Medicare Advantage grievances are resolved within 30 days, extendable by 14 (<a href="https://www.law.cornell.edu/cfr/text/42/422.564">42 CFR 422.564</a>).</p>
         <h3>Can a plan recoup an overpayment while the provider disputes it?</h3>
         <p>It depends on the State. California and Florida bar offsetting a contested overpayment until it's resolved; Ohio requires the plan to decide a timely dispute before recovering; Colorado holds recovery during a fee-for-service appeal; Oklahoma will hold disputed funds from 2027; Texas and Illinois restrict fraud-related recoveries. Federal Medicaid rules set no general hold.</p>
 
         <div class="callout green" id="cho">
-          <span class="k">How Cloud Health Office models this · Status: Researched</span>
+          <span class="k">How Cloud Health Office models this · Status: Built, not yet at a plan</span>
           <p>Cloud Health Office treats each State's rules as a <strong>versioned rule pack</strong>: level chains, clocks with explicit units, who may file, required notices, and whether recoupment must wait. Member appeals and provider disputes are separate tracks, and every deadline becomes routed work with an audit trail.</p>
-          <p><strong>Status, honestly:</strong> these packs are researched and designed, and the <a href="https://github.com/aurelianware/cloudhealthoffice/blob/main/docs/architecture/appeals-grievances-compliance.md">design is public</a>. They are not yet running at a plan. When a pack is in production, its State page will say so.</p>
+          <p><strong>Status, honestly:</strong> the ten State packs and a Medicare Advantage pack now ship in Cloud Health Office's appeals service, and each is checked against the federal floor before it can be used. The <a href="https://github.com/aurelianware/cloudhealthoffice/blob/main/docs/architecture/appeals-grievances-compliance.md">design is public</a>. They are not yet running at a plan, and each is checked against a plan's contract before use. When a pack is in production, its State page will say so. <a href="/services/appeals-grievances">See the appeals and grievances module</a>.</p>
         </div>
 
         <h2 id="sources"><span class="num">References</span>Sources</h2>
