@@ -948,7 +948,6 @@ def cmd_seed_pa(_args) -> int:
 # correspondence-service stores letter type codes in upper case and looks a letter's type up exactly.
 LETTER_TYPE = "APPEAL_ACK"
 LETTER_TEMPLATE_NAME = "Appeal acknowledgment (demo sample)"
-CALL_MEMBER = "TXM7100001"  # the member the walkthroughs follow
 
 APPEAL_SCENARIOS = [
     {"n": 1, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": ["submit"],
@@ -1144,19 +1143,13 @@ def cmd_seed_appeals(_args) -> int:
 # ── call tracking ────────────────────────────────────────────────────────────
 
 def cmd_call_prep(_args) -> int:
-    """What the call-tracking walkthrough needs: the plan's contact reasons, and
-    a claim for the caller to ask about. Prints CALL_CLAIM_ID=<id> on success."""
+    """What the call-tracking walkthrough needs first: the plan's contact reasons."""
     token = cho_demo.mint_token(TENANT)
     status, _, body = _call("POST", f"{CONTACT_URL}/api/contact-reasons/seed", token, {})
     if status != 200:
         print(f"Could not load the starter contact reasons (HTTP {status}: {str(body)[:300]})", file=sys.stderr)
         return 1
-    status, _, claims = _call("GET", f"{CLAIMS_URL}/api/claims/search?memberId={CALL_MEMBER}&pageSize=20", token)
-    medical = [c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")] if status == 200 and isinstance(claims, list) else []
-    if not medical:
-        print(f"No medical claim for {CALL_MEMBER} (HTTP {status}). Run 'demo.sh drop' first.", file=sys.stderr)
-        return 1
-    print(f"CALL_CLAIM_ID={medical[0]['id']}")
+    print("Contact reasons ready.")
     return 0
 
 

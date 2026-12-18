@@ -573,8 +573,17 @@ const labelled = (page, label) => page.locator(`.mud-input-control:has(label:tex
 // Find the claim off camera, in a context that isn't filmed, so the video opens
 // on the rep's screen rather than on a claims search.
 async function pickCallClaim(page) {
-  // The workflow finds the claim through the API (tx_demo.py call-prep).
-  if (process.env.CALL_CLAIM_ID) { call.claimId = process.env.CALL_CLAIM_ID; return; }
+  // With a token (the workflow sets one), ask claims-service directly.
+  if (process.env.CLAIMS_URL && process.env.CHO_TOKEN) {
+    const res = await fetch(`${process.env.CLAIMS_URL}/api/claims/search?memberId=${TX_MEMBER}&pageSize=20`, {
+      headers: { Authorization: `Bearer ${process.env.CHO_TOKEN}`, 'X-Tenant-ID': process.env.TENANT_ID || 'demo', Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`claims search answered HTTP ${res.status}`);
+    const claims = await res.json();
+    const medical = claims.find((c) => String(c.claimNumber || '').startsWith('TXC-')) || claims.at(0);
+    if (!medical) throw new Error(`no claim loaded for ${TX_MEMBER}; run the Texas demo seed first`);
+    call.claimId = medical.id;
+    return;
+  }
   const browser = page.context().browser();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: HEADERS });
   const scout = await ctx.newPage();
