@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cloud Health Office Pricing | Health Plan Administration, Priced PMPM</title>
-<meta name="description" content="How Cloud Health Office is priced for health plans: per member per month for payer administration and CMS-0057-F APIs. Not VMware CloudHealth or Salesforce Health Cloud." />
+<title>Cloud Health Office Pricing | Pilots from $45,000, Modules from $0.15 PMPM</title>
+<meta name="description" content="Cloud Health Office pricing for health plans: 90-day pilots from $45,000 fixed, modules from $0.15 per member per month, and a free trial on your own claims. Not VMware CloudHealth." />
 <link rel="canonical" href="https://cloudhealthoffice.com/pricing" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Cloud Health Office" />
 <meta property="og:url" content="https://cloudhealthoffice.com/pricing" />
-<meta property="og:title" content="Cloud Health Office Pricing | Health Plan Administration, Priced PMPM" />
-<meta property="og:description" content="How Cloud Health Office is priced for health plans: per member per month for payer administration and CMS-0057-F APIs. Not VMware CloudHealth or Salesforce Health Cloud." />
+<meta property="og:title" content="Cloud Health Office Pricing | Pilots from $45,000, Modules from $0.15 PMPM" />
+<meta property="og:description" content="Cloud Health Office pricing for health plans: 90-day pilots from $45,000 fixed, modules from $0.15 per member per month, and a free trial on your own claims. Not VMware CloudHealth." />
 <meta property="og:image" content="https://cloudhealthoffice.com/graphics/cloudhealthoffice/progressive-modernization.jpg" />
 
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Cloud Health Office Pricing | Health Plan Administration, Priced PMPM" />
-<meta name="twitter:description" content="How Cloud Health Office is priced for health plans: per member per month for payer administration and CMS-0057-F APIs. Not VMware CloudHealth or Salesforce Health Cloud." />
+<meta name="twitter:title" content="Cloud Health Office Pricing | Pilots from $45,000, Modules from $0.15 PMPM" />
+<meta name="twitter:description" content="Cloud Health Office pricing for health plans: 90-day pilots from $45,000 fixed, modules from $0.15 per member per month, and a free trial on your own claims. Not VMware CloudHealth." />
 <meta name="twitter:image" content="https://cloudhealthoffice.com/graphics/cloudhealthoffice/progressive-modernization.jpg" />
 
 <script type="application/ld+json">
@@ -48,6 +48,118 @@
       }
     ]
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much does Cloud Health Office cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A 90-day pilot of one module, such as call tracking or appeals and grievances, starts at $45,000 as a fixed fee, and that fee is credited against the first year if you move to production. Production starts at $0.15 per member per month for each module, with an $8,000 monthly minimum. Trying it on a sample of your own claims is free. These are starting points; final scope and terms are set in a signed statement of work."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a long-term contract for a pilot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. A pilot is a fixed fee for 90 days with no multi-year commitment. You can stop at any point and export your data through open APIs. Multi-year terms apply only to a production Platform Engagement."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does CMS-0057-F setup cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The CMS-0057-F interface software carries no license fee. Setup is fixed-fee work that typically falls between $75,000 and $125,000, depending on how many data sources feed the APIs and which core system they come from."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does CHO replace my existing core admin system?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not unless you want it to. Most health plans deploy CHO in augmentation mode — it sits alongside your QNXT, Facets, HealthEdge, or other CAPS and provides the FHIR interoperability layer for CMS-0057-F compliance. Your core system continues operating as-is. Over time, you can activate modular capabilities and gradually reduce legacy dependency. Full standalone replacement is available when and if your organization is ready."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does PMPM mean and how is it priced?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PMPM stands for per member per month — the standard unit economics for payer-scale platform relationships. CHO’s Platform Engagement is priced PMPM across all three layers. Pricing is indicative market-rate within each layer; specific terms are negotiated per pilot. First production deployment terms are available for an early production tenant in each layer. Layer 1 entry pricing is market-rate for CMS-0057-F compliance surfaces; Layer 2 PMPM expands per domain migrated; Layer 3 PMPM aspires to the range of incumbent CAPS platforms as production references accumulate."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are there four product lines? Can I use just one?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — each product line is a coherent offering on its own. Public Tools, Transactional Services, and Managed Data Services do not require a Platform Engagement commitment. A developer can use the free fee schedule lookup forever; a TPA can subscribe to the Claims Repricing API without ever evaluating Platform Engagement; a Texas Medicaid plan can subscribe to TMPPM compliance updates while staying on its incumbent core. Customers move outward-to-inward over time when it makes sense for them — we don’t ask for a commitment to expand."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which Da Vinci Implementation Guides does CHO conform to?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "CHO implements C4BB (CARIN Blue Button) for ExplanationOfBenefit profiles, US Core for clinical resources, PDex for payer data exchange, PAS for prior authorization support, DTR for documentation templates, CRD for coverage requirements discovery, and HRex for payer-to-payer member matching. All nine ONC Inferno test kits (US Core, CARIN Blue Button, Plan-Net, Bulk Data, PDex, DTR, CRD, PAS and SMART App Launch) pass against CHO on synthetic data, all from one run on November 23, 2026, with nightly results published on the Inferno conformance page. Passing Inferno is not CMS certification or a determination of compliance, and acceptance status for each API is still partial — see the ePA gap matrix for requirement-by-requirement status."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does CHO handle X12 278 alongside FHIR PAS?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "X12 278 bridging is planned. Today CHO accepts prior authorization requests over FHIR PAS (the Inferno PAS kit passes on synthetic data) and its REST API; there is no X12 278 parser or encoder yet. The planned bridge translates between X12 278 and FHIR PAS so requests from either channel reach the same processing engine, and for augmentation deployments routes PA requests into your existing UM workflow as X12 278. See the ePA gap matrix."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I switch from augmentation to standalone later?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — and this is the path most health plans take. Start with augmentation mode to meet the January 2027 CMS-0057-F deadline on your existing core system. Then gradually activate CHO’s modular engines (adjudication, benefits, enrollment) as your legacy contracts expire or your modernization roadmap evolves. The transition is configuration-driven, not a rebuild. Modernize now. Replace later."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if my core admin system isn't listed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The Generic DB and Generic REST adapters handle any system with a relational database or REST API — you configure the mapping between your schema and CHO’s domain model. For proprietary or mainframe-based systems, custom adapter development is available for Platform Engagement customers with specific integration needs — contact sales for scope."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much does CMS-0057-F compliance cost a health plan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends less on membership than on scope: how many of the four required APIs a plan already serves, how many data sources feed them, which core admin system the adapter connects to, how prior authorization requests reach the plan today, and whether the plan runs the software in its own cloud or has it operated. For Cloud Health Office, those factors set the Layer 1 (Foothold) PMPM range shared during discovery. A readiness review sizes the work before any pricing conversation, and the CMS-0057-F page lists the deadlines and what each API needs."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this VMware CloudHealth pricing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Cloud Health Office is administration software for health plans: claims, benefits, providers and CMS-0057-F FHIR APIs. VMware CloudHealth (now part of Broadcom) is a cloud cost management product from a different company, and its pricing is not on this page."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you price claims repricing and benefit configuration separately?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The Medicare claims repricing lookup is a free public tool, and the Claims Repricing API is priced per use. Inside a Platform Engagement, fee schedules, repricing and benefit plan configuration are part of the platform rather than separate line items. Configuration help is available through Professional Services."
+      }
+    }
+  ]
 }
 </script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -814,12 +926,37 @@
 <main id="main-content" tabindex="-1">
 
 <section class="hero">
-  <div class="hero-badge">Four Product Lines &middot; PMPM Platform Engagement</div>
-  <h1>Compliance now. Modernization on your timeline.</h1>
-  <p>Most health plans engage Cloud Health Office through Platform Engagement &mdash; multi-year, payer-scale relationships priced per member per month (PMPM). We also offer Public Tools, Transactional Services, and Managed Data Services for developers, integrators, and small plans with specific data needs. Modernize now. Replace later.</p>
+  <div class="hero-badge">Pilots from $45,000 &middot; Modules from $0.15 PMPM</div>
+  <h1>Pricing: start with one module at a fixed fee.</h1>
+  <p>Try it free on your own claims. Pilot one module for 90 days from $45,000, fixed. In production, pay from $0.15 per member per month (PMPM) for each module. Larger, multi-year Platform Engagements and our public tools and APIs are priced below.</p>
   <div class="hero-actions">
-    <a href="/contact" class="btn-primary" data-ga-event="talk_deployment_cta_click">Talk about a deployment &rarr;</a>
-    <a href="/contact" class="btn-secondary">Talk to Sales</a>
+    <a href="/contact?interest=call-tracking-pilot" class="btn-primary" data-ga-event="pricing_pilot_cta_click">Ask about a 90-day pilot &rarr;</a>
+    <a href="/services/cms-0057-f-cpcds-trial" class="btn-secondary" data-ga-event="shadow_run_cta_click">Try it on your claims</a>
+  </div>
+</section>
+
+<section class="layers-section" id="start-small" style="margin-bottom:56px;">
+  <h2>Where most plans start</h2>
+  <p>One module, beside the core you run today, at a price set before work begins. Prices are starting points; final scope and terms are set in a signed statement of work.</p>
+  <div class="layer-grid">
+    <div class="layer-card">
+      <div class="layer-tag">Step 1 &middot; Free</div>
+      <div class="layer-name">Try it on your claims</div>
+      <div class="layer-row">A shadow run of the CMS-0057-F claims data on a sample of your own files, or a walkthrough of call tracking and appeals on your own call reasons.</div>
+      <div class="layer-row"><a href="/services/cms-0057-f-cpcds-trial" style="color:var(--accent-cyan,#0E7490);font-weight:600;">How the free trial works &rarr;</a></div>
+    </div>
+    <div class="layer-card">
+      <div class="layer-tag">Step 2 &middot; From $45,000 fixed</div>
+      <div class="layer-name">90-day pilot, one module</div>
+      <div class="layer-row">Call tracking or appeals and grievances with one team, reading a daily file from your core. Nothing is written back. The fee is credited against year one if you go to production.</div>
+      <div class="layer-row"><a href="/services/qnxt-call-tracking-replacement" style="color:var(--accent-cyan,#0E7490);font-weight:600;">The pilot for plans on QNXT &rarr;</a></div>
+    </div>
+    <div class="layer-card">
+      <div class="layer-tag">Step 3 &middot; From $0.15 PMPM</div>
+      <div class="layer-name">Production, per module</div>
+      <div class="layer-row">Per member per month for each module, with an $8,000 monthly minimum. A plan with 100,000 members pays about $180,000 a year for one module. The first production plan keeps its rate for three years.</div>
+      <div class="layer-row"><a href="/contact?interest=call-tracking-pilot" style="color:var(--accent-cyan,#0E7490);font-weight:600;">Ask for a quote &rarr;</a></div>
+    </div>
   </div>
 </section>
 
@@ -1057,6 +1194,21 @@
 <section class="faq-section">
   <h2>Frequently Asked</h2>
   <p>Weighing a core vendor module, an interoperability platform or a CRM as well? <a href="/health-plan-software-options">See how the options compare</a>.</p>
+
+  <div class="faq-item">
+    <div class="faq-q">How much does Cloud Health Office cost?</div>
+    <div class="faq-a">A 90-day pilot of one module, such as call tracking or appeals and grievances, starts at $45,000 as a fixed fee, and that fee is credited against the first year if you move to production. Production starts at $0.15 per member per month for each module, with an $8,000 monthly minimum. Trying it on a sample of your own claims is free. These are starting points; final scope and terms are set in a signed statement of work.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">Is there a long-term contract for a pilot?</div>
+    <div class="faq-a">No. A pilot is a fixed fee for 90 days with no multi-year commitment. You can stop at any point and export your data through open APIs. Multi-year terms apply only to a production Platform Engagement.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">What does CMS-0057-F setup cost?</div>
+    <div class="faq-a">The CMS-0057-F interface software carries no license fee. Setup is fixed-fee work that typically falls between $75,000 and $125,000, depending on how many data sources feed the APIs and which core system they come from.</div>
+  </div>
 
   <div class="faq-item">
     <div class="faq-q">Does CHO replace my existing core admin system?</div>
