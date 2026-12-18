@@ -108,6 +108,14 @@ jobs:
             echo "::add-mask::$token"
             { echo "CRD_URL=http://localhost:5023"; echo "CHO_TOKEN=$token"; } >> "$GITHUB_ENV"
           fi
+          if [ "$WALKTHROUGH" = call-tracking ]; then
+            # The plan's contact reasons, and the claim the caller asks about,
+            # found through the APIs so the video opens on the rep's screen.
+            ( while true; do kubectl port-forward -n cloudhealthoffice svc/claims-service 5001:80 >/dev/null 2>&1 || true; sleep 1; done ) &
+            ( while true; do kubectl port-forward -n cloudhealthoffice svc/contact-service 5034:80 >/dev/null 2>&1 || true; sleep 1; done ) &
+            for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && curl -s -o /dev/null http://localhost:5034/ && break; sleep 2; done
+            python3 ../texas/tx_demo.py call-prep >> "$GITHUB_ENV"
+          fi
 
       - name: Record
         env:

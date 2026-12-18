@@ -573,6 +573,8 @@ const labelled = (page, label) => page.locator(`.mud-input-control:has(label:tex
 // Find the claim off camera, in a context that isn't filmed, so the video opens
 // on the rep's screen rather than on a claims search.
 async function pickCallClaim(page) {
+  // The workflow finds the claim through the API (tx_demo.py call-prep).
+  if (process.env.CALL_CLAIM_ID) { call.claimId = process.env.CALL_CLAIM_ID; return; }
   const browser = page.context().browser();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: HEADERS });
   const scout = await ctx.newPage();
@@ -597,10 +599,19 @@ async function startContact(page) {
   await page.waitForTimeout(2000);
 }
 
+// Save keeps what was typed: the walkthrough leaves this screen and comes back.
+async function saveContact(page) {
+  await closeMenus(page);
+  await page.locator('[data-testid="save-contact"]').first().click();
+  await page.waitForTimeout(2000);
+}
+
 async function identifyCaller(page) {
   await typeSlowly(inputIn(labelled(page, 'Name')), 'Maria Gonzalez (synthetic)');
   await typeSlowly(testInput(page, 'member-id'), TX_MEMBER);
   await typeSlowly(inputIn(labelled(page, 'How you verified them')), 'Member ID and date of birth');
+  await saveContact(page);
+  await scrollTo(page, '[data-testid="member-id"]', 'center');
 }
 
 async function pickReasons(page) {
@@ -610,7 +621,8 @@ async function pickReasons(page) {
     await page.locator('.mud-popover-open .mud-list-item', { hasText: reason }).first().click();
     await page.waitForTimeout(400);
   }
-  await closeMenus(page);
+  await saveContact(page);
+  await scrollTo(page, '[data-testid="reasons"]', 'center');
 }
 
 async function linkClaim(page) {
@@ -640,7 +652,13 @@ async function openGrievance(page) {
   await page.waitForTimeout(800);
   await page.locator('[data-testid="save-contact"]').first().click();
   await page.waitForTimeout(2000);
-  await choose(page, labelled(page, 'Line of business'), 'Medicaid');
+  // The control is the select itself; Medicaid is its default, so only pick it when it shows something else.
+  const lob = labelled(page, 'Line of business');
+  if (!/Medicaid/.test((await lob.innerText().catch(() => '')) || '')) {
+    await lob.click();
+    await page.locator('.mud-popover-open .mud-list-item', { hasText: 'Medicaid' }).first().click();
+    await page.waitForTimeout(500);
+  }
   await typeSlowly(inputIn(labelled(page, 'State (two-letter code)')), 'TX');
   await page.locator('[data-testid="open-case"]').first().click();
   await page.locator('[data-testid="case-receipt"]').first().waitFor({ timeout: 30000 });

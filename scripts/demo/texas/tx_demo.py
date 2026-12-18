@@ -59,6 +59,7 @@ COVERAGE_URL = os.environ.get("COVERAGE_URL", "http://localhost:5012")
 PORTAL_URL = os.environ.get("PORTAL_URL", "http://localhost:8080")
 APPEALS_URL = os.environ.get("APPEALS_URL", "http://localhost:5008")
 CORRESPONDENCE_URL = os.environ.get("CORRESPONDENCE_URL", "http://localhost:5033")
+CONTACT_URL = os.environ.get("CONTACT_URL", "http://localhost:5034")
 
 FIXTURES = HERE / "fixtures"
 CENTRAL = ZoneInfo("America/Chicago")
@@ -947,6 +948,7 @@ def cmd_seed_pa(_args) -> int:
 # correspondence-service stores letter type codes in upper case and looks a letter's type up exactly.
 LETTER_TYPE = "APPEAL_ACK"
 LETTER_TEMPLATE_NAME = "Appeal acknowledgment (demo sample)"
+CALL_MEMBER = "TXM7100001"  # the member the walkthroughs follow
 
 APPEAL_SCENARIOS = [
     {"n": 1, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": ["submit"],
@@ -1139,6 +1141,25 @@ def cmd_seed_appeals(_args) -> int:
     return 0
 
 
+# ── call tracking ────────────────────────────────────────────────────────────
+
+def cmd_call_prep(_args) -> int:
+    """What the call-tracking walkthrough needs: the plan's contact reasons, and
+    a claim for the caller to ask about. Prints CALL_CLAIM_ID=<id> on success."""
+    token = cho_demo.mint_token(TENANT)
+    status, _, body = _call("POST", f"{CONTACT_URL}/api/contact-reasons/seed", token, {})
+    if status != 200:
+        print(f"Could not load the starter contact reasons (HTTP {status}: {str(body)[:300]})", file=sys.stderr)
+        return 1
+    status, _, claims = _call("GET", f"{CLAIMS_URL}/api/claims/search?memberId={CALL_MEMBER}&pageSize=20", token)
+    medical = [c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")] if status == 200 and isinstance(claims, list) else []
+    if not medical:
+        print(f"No medical claim for {CALL_MEMBER} (HTTP {status}). Run 'demo.sh drop' first.", file=sys.stderr)
+        return 1
+    print(f"CALL_CLAIM_ID={medical[0]['id']}")
+    return 0
+
+
 # ── report ───────────────────────────────────────────────────────────────────
 
 def cmd_report(_args) -> int:
@@ -1193,6 +1214,7 @@ def main() -> int:
     drop_run.set_defaults(func=cmd_drop_run)
     sub.add_parser("seed-pa").set_defaults(func=cmd_seed_pa)
     sub.add_parser("seed-appeals").set_defaults(func=cmd_seed_appeals)
+    sub.add_parser("call-prep").set_defaults(func=cmd_call_prep)
     sub.add_parser("report").set_defaults(func=cmd_report)
     fhir = sub.add_parser("fhir")
     fhir.add_argument("--member", default="TXM7100001")
