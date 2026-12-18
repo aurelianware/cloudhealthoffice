@@ -386,6 +386,9 @@ class _FakeServices:
             self.templates[-1]["status"] = "Approved"
             return 200, {}, self.templates[-1]
         if path.endswith("/letters"):
+            # The service upper-cases a type's code when it is created and looks it up exactly.
+            if body["letterTypeCode"] != body["letterTypeCode"].upper():
+                return 422, {}, f"Letter type '{body['letterTypeCode']}' does not exist."
             self.letters.append(body)
             return 201, {}, {"id": "letter-1", "status": "Rendered"}
         raise AssertionError(f"unexpected call {method} {url}")

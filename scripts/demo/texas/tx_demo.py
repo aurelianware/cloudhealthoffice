@@ -944,7 +944,8 @@ def cmd_seed_pa(_args) -> int:
 # a second run the same day changes nothing, and a run on a later day adds a
 # fresh set whose clocks have not run out (reset-demo.sh clears the old ones).
 
-LETTER_TYPE = "appeal_ack"
+# correspondence-service stores letter type codes in upper case and looks a letter's type up exactly.
+LETTER_TYPE = "APPEAL_ACK"
 LETTER_TEMPLATE_NAME = "Appeal acknowledgment (demo sample)"
 
 APPEAL_SCENARIOS = [
@@ -1037,7 +1038,7 @@ def _approved_template(s: Steps, author: str, approver: str, today: dt.date) -> 
     status, _, body = _call("POST", f"{base}/letter-types", author, {
         "code": LETTER_TYPE, "name": "Appeal acknowledgment", "category": "Appeal", "audience": "Member"})
     if status not in (200, 201, 409):
-        s.fail("letter type appeal_ack", status, body)
+        s.fail(f"letter type {LETTER_TYPE}", status, body)
         return False
     status, _, templates = _call("GET", f"{base}/templates?letterType={LETTER_TYPE}", author)
     if status != 200 or not isinstance(templates, list):
