@@ -143,6 +143,39 @@ function existingMetadata() {
   return meta;
 }
 
+
+/**
+ * Video sitemap entries. A page gets one only when it is the video's own watch
+ * page: its JSON-LD carries a VideoObject whose embedUrl is the page itself.
+ * Pages that merely embed a demo (a service page, say) are left out, because
+ * Google indexes a video against the page where it is the main content.
+ */
+const xmlEscape = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function isoDurationSeconds(d) {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d ?? '');
+  return m ? (Number(m[1] ?? 0) * 3600) + (Number(m[2] ?? 0) * 60) + Number(m[3] ?? 0) : null;
+}
+
+function videosFor(distFile, loc) {
+  const html = readFileSync(distFile, 'utf8');
+  const out = [];
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    let data;
+    try { data = JSON.parse(m[1]); } catch { continue; }
+    const nodes = Array.isArray(data['@graph']) ? data['@graph'] : [data];
+    for (const n of nodes) {
+      if (n?.['@type'] !== 'VideoObject' || n.embedUrl !== loc) continue;
+      if (!n.thumbnailUrl || !n.name || !n.description || !n.contentUrl) continue;
+      out.push({
+        thumbnail: n.thumbnailUrl, title: n.name, description: n.description,
+        content: n.contentUrl, duration: isoDurationSeconds(n.duration), published: n.uploadDate,
+      });
+    }
+  }
+  return out;
+}
+
 const curated = existingMetadata();
 const entries = [];
 
@@ -167,8 +200,10 @@ for (const [urlPath, file] of byUrlPath) {
   if (EXCLUDED.some((re) => re.test(urlPath))) continue;
   const src = sourceFor(urlPath);
   const meta = curated.get(urlPath) ?? {};
+  const loc = urlPath === '/' ? `${ORIGIN}/` : `${ORIGIN}${urlPath}`;
   entries.push({
-    loc: urlPath === '/' ? `${ORIGIN}/` : `${ORIGIN}${urlPath}`,
+    loc,
+    videos: videosFor(file, loc),
     lastmod: lastModified(src, file),
     changefreq: meta.changefreq ?? DEFAULT_CHANGEFREQ,
     priority: meta.priority ?? DEFAULT_PRIORITY,
@@ -180,13 +215,24 @@ entries.sort((a, b) => (Number(b.priority) - Number(a.priority)) || a.loc.locale
 
 const xml = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
   ...entries.map((e) => [
     '  <url>',
     `    <loc>${e.loc}</loc>`,
     `    <lastmod>${e.lastmod}</lastmod>`,
     `    <changefreq>${e.changefreq}</changefreq>`,
     `    <priority>${e.priority}</priority>`,
+    ...e.videos.flatMap((v) => [
+      '    <video:video>',
+      `      <video:thumbnail_loc>${xmlEscape(v.thumbnail)}</video:thumbnail_loc>`,
+      `      <video:title>${xmlEscape(v.title)}</video:title>`,
+      `      <video:description>${xmlEscape(v.description)}</video:description>`,
+      `      <video:content_loc>${xmlEscape(v.content)}</video:content_loc>`,
+      ...(v.duration ? [`      <video:duration>${v.duration}</video:duration>`] : []),
+      ...(v.published ? [`      <video:publication_date>${xmlEscape(v.published)}</video:publication_date>`] : []),
+      '      <video:family_friendly>yes</video:family_friendly>',
+      '    </video:video>',
+    ]),
     '  </url>',
   ].join('\n')),
   '</urlset>',
@@ -200,7 +246,7 @@ const dropped = [...curated.keys()].filter(
   (u) => !entries.some((e) => (e.loc.replace(ORIGIN, '') || '/') === u) && !EXCLUDED.some((re) => re.test(u)),
 );
 
-console.log(`Generated sitemap.xml with ${entries.length} URLs (lastmod from git).`);
+console.log(`Generated sitemap.xml with ${entries.length} URLs (lastmod from git), ${entries.reduce((n, e) => n + e.videos.length, 0)} video(s).`);
 if (added.length) console.log(`  newly included: ${added.join(', ')}`);
 
 // Silently dropping URLs is how a sitemap de-indexes pages by accident, which
