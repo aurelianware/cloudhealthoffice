@@ -66,6 +66,17 @@
           "item": "https://cloudhealthoffice.com/services/call-tracking"
         }
       ]
+    },
+    {
+      "@type": "VideoObject",
+      "name": "Call tracking on Cloud Health Office: one member call, from the first ring to a grievance on its Texas Medicaid clock",
+      "description": "A captioned walkthrough of call tracking in Cloud Health Office on a synthetic Texas Medicaid plan: a rep records a member call, links the claim, and opens a grievance dated from the call. Synthetic data only. Not a TMHP, HHSC or CMS certification.",
+      "thumbnailUrl": "https://cloudhealthoffice.com/media/demo/call-tracking-poster.jpg",
+      "contentUrl": "https://cloudhealthoffice.com/media/demo/call-tracking.mp4",
+      "embedUrl": "https://cloudhealthoffice.com/services/call-tracking",
+      "uploadDate": "2026-12-18T14:00:00-07:00",
+      "duration": "PT2M44S",
+      "inLanguage": "en"
     }
   ]
 }
@@ -177,10 +188,27 @@
         </div>
         <div class="ev-actions">
           <a class="ev-btn" href="/contact?interest=call-tracking" data-ga-event="call_tracking_cta_click">Talk about a call tracking pilot &rarr;</a>
-          <a class="ev-btn ev-btn--ghost" href="#status">What's built today</a>
+          <a class="ev-btn ev-btn--ghost" href="#watch">Watch the demo</a>
         </div>
       </div>
     </header>
+
+    <section class="ev-section" id="watch">
+      <div class="ev-container">
+        <span class="ev-eyebrow">Watch it &middot; Under three minutes &middot; Synthetic data</span>
+        <h2>One member call, from the first ring to a grievance on its clock.</h2>
+        <!-- To publish a new take, run scripts/demo/walkthrough/publish-to-site.sh on the "Record demo walkthrough"
+             artifact (call-tracking); update "duration" in the JSON-LD above if it changed. -->
+        <figure style="margin:24px 0 0;max-width:1040px;">
+          <video controls playsinline preload="none" width="1280" height="800" poster="/media/demo/call-tracking-poster.jpg"
+                 style="width:100%;height:auto;border:1px solid rgba(15,39,66,.15);border-radius:10px;" data-ga-event="demo_video_click">
+            <source src="/media/demo/call-tracking.mp4" type="video/mp4">
+            <p>Your browser can't play this video. <a href="/media/demo/call-tracking.mp4">Download the MP4</a>.</p>
+          </video>
+          <figcaption class="ev-sub">Captioned, no sound needed. A rep records the call, links the claim (the note appears on the claim), and opens a grievance received at the time the call started. Every member, provider and claim shown is synthetic. This is a product demonstration, not a TMHP, HHSC or CMS certification.</figcaption>
+        </figure>
+      </div>
+    </section>
 
     <section class="ev-section" id="why">
       <div class="ev-container">
