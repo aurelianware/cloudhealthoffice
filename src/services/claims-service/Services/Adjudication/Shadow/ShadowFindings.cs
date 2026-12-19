@@ -328,6 +328,31 @@ public static class ShadowFindingBuilder
         return changed;
     }
 
+    /// <summary>
+    /// Why the payments differ, in one line for the worklist. A claim held for
+    /// provider screening still carries that stage's note, but the hold is not
+    /// why the amounts differ, so it is passed over, as
+    /// <see cref="ShadowRunReportBuilder.DrivingStage"/> does for the stage.
+    /// With no other finding the amounts themselves are the reason.
+    /// </summary>
+    internal static string? ReasonFor(ShadowAdjudicationResult r)
+    {
+        var findings = r.HeldForProviderScreening
+            ? r.ChoStageFindings.Where(f => !f.StartsWith(Stages.ProviderIntegrityStage.StageName, StringComparison.Ordinal))
+            : r.ChoStageFindings;
+        if (findings.FirstOrDefault() is { Length: > 0 } finding) return finding;
+
+        static string Money(decimal v) => v.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        return r.Kind switch
+        {
+            ShadowDiscrepancyKind.AllowedVariance =>
+                $"{Stages.PricingStage.StageName}: the core allowed {Money(r.CoreAllowed)}; the loaded fee schedule allows {Money(r.ChoAllowed)}.",
+            ShadowDiscrepancyKind.PaidVariance or ShadowDiscrepancyKind.MemberLiabilityVariance =>
+                $"{Stages.BenefitCalculationStage.StageName}: the core paid {Money(r.CorePaid)}; Cloud Health Office would pay {Money(r.ChoPaid)} on the same allowed amount.",
+            _ => null,
+        };
+    }
+
     private static void Refresh(ShadowFinding f, ShadowAdjudicationResult r)
     {
         f.ClaimNumber = r.ClaimNumber;
@@ -344,7 +369,7 @@ public static class ShadowFindingBuilder
         f.Amount = r.AbsolutePaidVariance;
         f.AdjustmentAmount = r.PaidVariance;
         f.Stage = ShadowRunReportBuilder.DrivingStage(r);
-        f.Reason = r.ChoStageFindings.FirstOrDefault();
+        f.Reason = ReasonFor(r);
         f.CoreDenialCode = r.CoreDenialCode;
         f.ChoDenialCode = r.ChoDenialCode;
         f.AuthorizationFinding = ShadowAuthorizationMismatch.For(r);
