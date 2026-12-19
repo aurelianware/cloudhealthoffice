@@ -224,6 +224,78 @@ public class AppealsServiceTests
         result.Should().BeEmpty();
     }
 
+    private static FakeHandler AppealThenHistory(string appealJson, HttpStatusCode historyStatus, string historyJson = "{}") =>
+        new(request =>
+        {
+            var history = request.RequestUri!.AbsolutePath.EndsWith("/history", StringComparison.Ordinal);
+            return new HttpResponseMessage(history ? historyStatus : HttpStatusCode.OK)
+            {
+                Content = new StringContent(history ? historyJson : appealJson, System.Text.Encoding.UTF8, "application/json"),
+            };
+        });
+
+    [Fact]
+    public async Task GetAppealByIdAsync_BuildsTheTimelineFromTheEventLog()
+    {
+        // appeals-service serializes enums as numbers or names; both appear here.
+        var history = """
+            {"items":[
+              {"eventType":1,"actorId":"portal-user-7","occurredAt":"2026-10-01T15:00:00Z"},
+              {"eventType":"AppealStatusChanged","fromStatus":1,"toStatus":2,"actorId":"portal-user-7","occurredAt":"2026-10-01T15:00:05Z"},
+              {"eventType":2,"fromStatus":2,"toStatus":"InReview","actorId":"r.ortiz","occurredAt":"2026-10-02T09:30:00Z"},
+              {"eventType":4,"actorId":"r.ortiz","occurredAt":"2026-10-02T09:31:00Z"},
+              {"eventType":9,"actorId":"system","occurredAt":"2026-10-02T09:32:00Z"},
+              {"eventType":10,"actorId":"r.ortiz","occurredAt":"2026-10-03T10:00:00Z"}
+            ]}
+            """;
+        var handler = AppealThenHistory(JsonSerializer.Serialize(WireAppeal(), JsonOpts), HttpStatusCode.OK, history);
+        var sut = CreateService(new HttpClient(handler));
+
+        var result = await sut.GetAppealByIdAsync("doc-1");
+
+        // The note row is left out (the note itself is on the timeline with its text), as is the migration row.
+        result!.Timeline.Where(t => t.EventType != "Note").Select(t => (t.Description, t.PerformedBy)).Should().Equal(
+            ("Appeal opened", "portal-user-7"),
+            ("Appeal submitted", "portal-user-7"),
+            ("Review started", "r.ortiz"),
+            ("Deadline extended", "r.ortiz"));
+        result.Timeline.Should().BeInAscendingOrder(t => t.EventDate);
+        result.Timeline.Should().NotContain(t => t.PerformedBy == "system");
+        handler.CapturedUrls.Should().Contain(u => u.EndsWith("/appeals/doc-1/history"));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task GetAppealByIdAsync_WhenTheEventLogCannotBeRead_StillShowsTheCase(HttpStatusCode historyStatus)
+    {
+        var handler = AppealThenHistory(JsonSerializer.Serialize(WireAppeal(), JsonOpts), historyStatus);
+        var sut = CreateService(new HttpClient(handler));
+
+        var result = await sut.GetAppealByIdAsync("doc-1");
+
+        result.Should().NotBeNull();
+        result!.Timeline.First().Description.Should().Be("Appeal submitted");
+        result.Timeline.First().PerformedBy.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAppealByIdAsync_AGrievanceCarriesItsCategoryAndNoDenial()
+    {
+        var json = JsonSerializer.Serialize(WireAppeal(), JsonOpts)
+            .Replace("\"appealType\":1", "\"appealType\":4")
+            .TrimEnd('}') + ",\"grievanceCategory\":\"Access to care\"}";
+        json.Should().Contain("\"appealType\":4", "the fixture is a reconsideration unless this replacement lands");
+        var sut = CreateService(new HttpClient(AppealThenHistory(json, HttpStatusCode.OK)));
+
+        var result = await sut.GetAppealByIdAsync("doc-1");
+
+        result!.IsGrievance.Should().BeTrue();
+        result.GrievanceCategory.Should().Be("Access to care");
+        result.OriginalDecision.Should().BeEmpty();
+        result.Timeline.First().Description.Should().Be("Grievance submitted");
+    }
+
     [Fact]
     public async Task GetAppealByIdAsync_MapsAttachmentsNotesAndDecision()
     {

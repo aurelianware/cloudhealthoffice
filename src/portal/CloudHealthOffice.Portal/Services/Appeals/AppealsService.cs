@@ -114,12 +114,35 @@ public class AppealsService : IAppealsService
         try
         {
             var wire = await GetWireOrNullAsync($"{baseUrl}/appeals/{Uri.EscapeDataString(appealId)}");
-            return wire is null ? null : AppealWireMapper.ToDetails(wire, DateTime.UtcNow);
+            if (wire is null) return null;
+            return AppealWireMapper.ToDetails(wire, DateTime.UtcNow, await GetHistoryOrNullAsync(baseUrl, wire.Id));
         }
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Service unavailable: {ServiceName}", "Appeals Service");
             throw new ServiceUnavailableException("Appeals Service", ex);
+        }
+    }
+
+    /// <summary>
+    /// The case's event log for the timeline. The case itself has already
+    /// loaded, so a failure here costs the reader the step-by-step history,
+    /// not the record: it is logged and the timeline falls back to the filing
+    /// date and notes.
+    /// </summary>
+    private async Task<IReadOnlyList<AppealEventWire>?> GetHistoryOrNullAsync(string? baseUrl, string recordId)
+    {
+        if (string.IsNullOrEmpty(recordId)) return null;
+        try
+        {
+            using var response = await _httpClient.GetAsync($"{baseUrl}/appeals/{Uri.EscapeDataString(recordId)}/history");
+            if (!response.IsSuccessStatusCode) return null;
+            return (await response.Content.ReadFromJsonAsync<AppealHistoryWire>())?.Items;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            _logger.LogWarning(ex, "Appeal history could not be read; the timeline shows the filing date and notes only");
+            return null;
         }
     }
 

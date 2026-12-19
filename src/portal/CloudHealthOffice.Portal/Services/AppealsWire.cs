@@ -24,6 +24,7 @@ internal sealed class AppealWire
     public string PatientName { get; set; } = string.Empty;
     public string? DenialReasonCode { get; set; }
     public string? DenialReason { get; set; }
+    public string? GrievanceCategory { get; set; }
     public JsonElement AppealType { get; set; }
     public JsonElement Status { get; set; }
     public string AppealReason { get; set; } = string.Empty;
@@ -62,12 +63,35 @@ internal sealed class AppealAttachmentWire
     public DateTime UploadedAt { get; set; }
 }
 
+/// <summary><c>GET /api/appeals/{id}/history</c>: the case's append-only event log.</summary>
+internal sealed class AppealHistoryWire
+{
+    public List<AppealEventWire> Items { get; set; } = new();
+}
+
+internal sealed class AppealEventWire
+{
+    public JsonElement EventType { get; set; }
+    public JsonElement FromStatus { get; set; }
+    public JsonElement ToStatus { get; set; }
+    public string ActorId { get; set; } = string.Empty;
+    public DateTime OccurredAt { get; set; }
+}
+
 internal static class AppealWireMapper
 {
     // Mirrors the appeals-service enums (1-based).
     private static readonly string[] AppealTypes = { "", "Reconsideration", "PeerReview", "ExternalReview", "Grievance" };
     private static readonly string[] Statuses = { "", "Draft", "Submitted", "InReview", "PendingInfo", "Closed" };
     private static readonly string[] DecisionTypes = { "", "Approved", "Denied", "PartialApproval" };
+    private static readonly string[] EventTypes =
+    {
+        "", "AppealCreated", "AppealStatusChanged", "AppealClosed", "AppealNoteAdded", "AppealAttachmentAdded",
+        "AppealAttachmentAcknowledged", "AppealOverdueObserved", "AppealAssigned", "AppealStatusMigrated",
+        "AppealDeadlineExtended", "AppealNoticeSent"
+    };
+
+    internal const string Grievance = "Grievance";
 
     internal static string EnumText(JsonElement value, string[] names)
     {
@@ -92,7 +116,8 @@ internal static class AppealWireMapper
             MemberName = a.PatientName,
             AppealType = EnumText(a.AppealType, AppealTypes),
             OriginalDecisionId = string.IsNullOrEmpty(a.ClaimNumber) ? a.ClaimId : a.ClaimNumber,
-            OriginalDecision = "Denied",
+            // A grievance is a complaint, not a challenge to a decision: it has no denial to show.
+            OriginalDecision = EnumText(a.AppealType, AppealTypes) == Grievance ? string.Empty : "Denied",
             OriginalDenialReason = JoinNonEmpty(a.DenialReasonCode, a.DenialReason),
             Status = status,
             IsExpedited = a.IsUrgent,
@@ -104,7 +129,12 @@ internal static class AppealWireMapper
         };
     }
 
-    internal static AppealDetails ToDetails(AppealWire a, DateTime nowUtc)
+    /// <param name="history">
+    /// The case's event log, when it could be read. With it the timeline shows
+    /// each recorded step and who took it; without it, the filing date and the
+    /// notes only.
+    /// </param>
+    internal static AppealDetails ToDetails(AppealWire a, DateTime nowUtc, IReadOnlyList<AppealEventWire>? history = null)
     {
         var s = ToSummary(a, nowUtc);
         var details = new AppealDetails
@@ -118,6 +148,7 @@ internal static class AppealWireMapper
             OriginalDecision = s.OriginalDecision,
             OriginalDenialReason = s.OriginalDenialReason,
             AppealReason = a.AppealReason,
+            GrievanceCategory = a.GrievanceCategory ?? string.Empty,
             Status = s.Status,
             IsExpedited = s.IsExpedited,
             FiledDate = s.FiledDate,
@@ -146,14 +177,56 @@ internal static class AppealWireMapper
                     PerformedBy = n.CreatedBy
                 }).ToList()
         };
-        details.Timeline.Insert(0, new AppealTimelineEvent
+        var steps = (history ?? []).Select(e => Describe(e, s.AppealType == Grievance)).OfType<AppealTimelineEvent>().ToList();
+        if (steps.Count == 0)
         {
-            EventDate = a.SubmittedDate,
-            EventType = "Filed",
-            Description = "Appeal submitted",
-            PerformedBy = string.Empty
-        });
+            // No event log to read: the filing date is the one step known for certain.
+            steps.Add(new AppealTimelineEvent
+            {
+                EventDate = a.SubmittedDate,
+                EventType = "Filed",
+                Description = s.AppealType == Grievance ? "Grievance submitted" : "Appeal submitted",
+                PerformedBy = string.Empty
+            });
+        }
+        details.Timeline = steps.Concat(details.Timeline).OrderBy(t => t.EventDate).ToList();
         return details;
+    }
+
+    /// <summary>
+    /// One event-log row as a timeline step, or <c>null</c> for a row the
+    /// timeline already shows another way (a note appears with its text) or
+    /// that says nothing a reader needs (a bookkeeping migration).
+    /// </summary>
+    internal static AppealTimelineEvent? Describe(AppealEventWire e, bool grievance)
+    {
+        var noun = grievance ? "Grievance" : "Appeal";
+        var to = EnumText(e.ToStatus, Statuses);
+        var (type, text) = EnumText(e.EventType, EventTypes) switch
+        {
+            "AppealCreated" => ("Filed", $"{noun} opened"),
+            "AppealStatusChanged" => to switch
+            {
+                "Submitted" => ("Filed", $"{noun} submitted"),
+                "InReview" => ("Assigned", "Review started"),
+                "PendingInfo" => ("Escalated", "Waiting on information"),
+                "Closed" => ("Decision", $"{noun} closed"),
+                "" => ("Note", "Status changed"),
+                _ => ("Note", $"Status changed to {to}"),
+            },
+            "AppealClosed" => ("Decision", $"{noun} closed"),
+            "AppealAttachmentAdded" => ("Note", "Document added"),
+            "AppealAttachmentAcknowledged" => ("Acknowledged", "Document acknowledged"),
+            "AppealOverdueObserved" => ("Escalated", "Deadline passed without a decision"),
+            "AppealAssigned" => ("Assigned", "Reviewer assigned"),
+            "AppealDeadlineExtended" => ("Escalated", "Deadline extended"),
+            "AppealNoticeSent" => ("Notified", "Notice sent to the member"),
+            _ => (string.Empty, string.Empty),
+        };
+        return text.Length == 0 ? null : new AppealTimelineEvent
+        {
+            EventDate = e.OccurredAt, EventType = type, Description = text, PerformedBy = e.ActorId
+        };
     }
 
     private static string Compliance(AppealWire a, string status, DateTime due, DateTime nowUtc)

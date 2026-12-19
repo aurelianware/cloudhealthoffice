@@ -96,4 +96,59 @@ public class AppealRecordTests : TestContext
         var cut = RenderComponent<AppealRecordView>(p => p.Add(x => x.AppealId, "nope").Add(x => x.BaseHref, "/appeals/nope"));
         cut.WaitForAssertion(() => cut.Find("[data-testid=appeal-missing]"));
     }
+
+    private IRenderedComponent<AppealRecordView> RenderGrievance(string? tab = null)
+    {
+        _appeals.Setup(a => a.GetAppealByIdAsync("GRV-3")).ReturnsAsync(new AppealDetails
+        {
+            AppealId = "GRV-3", MemberId = "M1", MemberName = "Ana Reyes", AppealType = "Grievance", Status = "Submitted",
+            OriginalDecisionId = "CLM-77", GrievanceCategory = "Access to care", AppealReason = "No specialist appointment in time.",
+            DueDate = DateTime.Today.AddDays(90), DaysRemaining = 90, ComplianceStatus = "On track",
+            Timeline =
+            [
+                new AppealTimelineEvent { EventDate = DateTime.Today, Description = "Grievance submitted", EventType = "Filed" },
+                new AppealTimelineEvent { EventDate = DateTime.Today, Description = "Review started", EventType = "Assigned", PerformedBy = "r.ortiz" },
+            ],
+        });
+        return RenderComponent<AppealRecordView>(p => p.Add(x => x.AppealId, "GRV-3").Add(x => x.Tab, tab).Add(x => x.BaseHref, "/appeals/GRV-3"));
+    }
+
+    [Fact]
+    public void A_grievance_shows_its_category_and_no_denial()
+    {
+        var cut = RenderGrievance();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=appeal-type]").TextContent.Should().Be("Grievance"));
+        cut.Find("[data-testid=appeal-grievance-category]").TextContent.Should().Be("Access to care");
+        cut.FindAll("[data-testid=appeal-original-outcome]").Should().BeEmpty();
+        cut.FindAll("[data-testid=appeal-denial-reason]").Should().BeEmpty();
+        cut.Find("[data-testid=appeal-tab-case]").TextContent.Should().Contain("GRIEVANCE (MEMBER STATEMENT)")
+            .And.NotContain("DENIAL REASON").And.NotContain("Grievance Appeal");
+    }
+
+    [Fact]
+    public void An_appeal_without_a_denial_reason_shows_no_empty_box()
+    {
+        _appeals.Setup(a => a.GetAppealByIdAsync("APL-9")).ReturnsAsync(new AppealDetails
+        {
+            AppealId = "APL-9", AppealType = "Reconsideration", OriginalDecisionId = "CLM-77", OriginalDecision = "Denied",
+        });
+
+        var cut = Render();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=appeal-type]").TextContent.Should().Be("Reconsideration Appeal"));
+        cut.Find("[data-testid=appeal-original-outcome]").TextContent.Should().Contain("Denied");
+        cut.FindAll("[data-testid=appeal-denial-reason]").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_timeline_names_who_took_a_step_only_when_it_is_known()
+    {
+        var cut = RenderGrievance("timeline");
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=appeal-tab-timeline]").TextContent.Should().Contain("Review started"));
+        var text = cut.Find("[data-testid=appeal-tab-timeline]").TextContent;
+        text.Should().Contain("— r.ortiz");
+        System.Text.RegularExpressions.Regex.Matches(text, "—").Should().HaveCount(1, "a step with no recorded actor shows no dangling dash");
+    }
 }
