@@ -714,10 +714,89 @@ const CALL_TRACKING = [
     caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
 ];
 
+// Appeals and grievances: the queue, an expedited appeal and its record, a
+// grievance on its own clock, a case opened from a call, and the timeliness
+// view. It reads the cases `tx_demo.py seed-appeals` loads (the Texas demo
+// workflow's `appeals` action) and changes at most one thing: it records a
+// decision on a case opened from a call, if one is still waiting for review.
+const appealsSeen = {}; // record paths found in the list, by scenario number
+
+async function listOpenAppeals(page) {
+  await page.getByRole('button', { name: /^\s*Search\s*$/ }).first().click();
+  await page.locator('[data-testid="appeal-link"]').first().waitFor({ timeout: 30000 });
+  // The seeded cases are numbered TXA-<date>-NN; remember where each one opens.
+  for (const link of await page.locator('[data-testid="appeal-link"]').all()) {
+    const n = ((await link.innerText()).match(/-(\d{2})\s*$/) || [])[1];
+    const href = await link.getAttribute('href');
+    if (n && href && !appealsSeen[n]) appealsSeen[n] = href;
+  }
+  await scrollTo(page, '[data-testid="appeal-link"]', 'center');
+}
+
+const openAppeal = (n, tab = '') => async (page) => {
+  const href = appealsSeen[n];
+  if (!href) throw new Error(`Seeded appeal ${n} is not in the list; run the Texas demo workflow's "appeals" action first`);
+  await page.goto(`${BASE_URL}${href}${tab ? `/${tab}` : ''}`, { waitUntil: 'load' });
+  await page.locator('[data-testid="appeal-record"]').first().waitFor({ timeout: 30000 });
+  await page.locator(`[data-testid="appeal-${tab ? `tab-${tab}` : 'due'}"]`).first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1200);
+};
+
+async function openCaseFromACall(page) {
+  // Prefer a case still waiting for review, so the decision is filmed being recorded.
+  const rows = page.locator('tr').filter({ has: page.locator('a[href^="/service/cases/"]') });
+  await rows.first().waitFor({ timeout: 20000 }).catch(() => {
+    throw new Error('No case opened from a call is on file; record the call-tracking walkthrough first');
+  });
+  const waiting = rows.filter({ hasText: 'Received' });
+  const row = (await waiting.count()) ? waiting.first() : rows.first();
+  const href = await row.locator('a[href^="/service/cases/"]').first().getAttribute('href');
+  await page.goto(`${BASE_URL}${href}`, { waitUntil: 'load' });
+  await page.getByText(/Rule pack:/).first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1200);
+}
+
+async function recordCaseDecision(page) {
+  const rationale = labelled(page, 'Review outcome and rationale');
+  if (!(await rationale.count())) return; // already decided on an earlier take; the recorded decision is on screen
+  await rationale.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  await page.waitForTimeout(800);
+  await typeSlowly(inputIn(rationale),
+    'Reviewed the call and the claim. The fee schedule answer was correct, but it took three contacts to give. Apology sent and the rep coached.');
+  await page.getByRole('button', { name: /Record decision/ }).first().click();
+  await page.getByText(/Recorded by/).first().waitFor({ timeout: 30000 });
+}
+
+const APPEALS = [
+  { card: ['Appeals and grievances on Cloud Health Office',
+    'Every case on the deadline its rules set, with the record an auditor asks for. Every record shown is synthetic.'],
+    caption: 'Appeals and grievances for a Texas Medicaid plan, from the queue to the record.' },
+  { path: '/appeals',
+    caption: 'The queue at a glance: what is open, what is overdue, and what comes due this week. Each number opens its cases.' },
+  { path: null, action: listOpenAppeals,
+    caption: 'Every open case with its type, status, due date and days left, so the closest deadline is never a surprise.' },
+  { path: null, action: openAppeal('02'),
+    caption: 'An expedited appeal. It is marked as such, it runs on a 72-hour clock, and the record shows when it is due.' },
+  { path: null, action: openAppeal('02', 'timeline'),
+    caption: 'The timeline: each step on the case, with its time and who took it. This is what an auditor asks to see.' },
+  { path: null, action: openAppeal('03'),
+    caption: 'A grievance runs on a different clock from an appeal. The software applies the right one; nobody keeps it in a spreadsheet.' },
+  { path: '/service/cases', action: openCaseFromACall,
+    caption: 'A case opened from a phone call: received when the call started, with the Texas Medicaid rules it runs on pinned to it.' },
+  { path: null, captionFirst: true, action: recordCaseDecision,
+    caption: 'The reviewer\'s decision and reasoning go on the case, with who recorded it and when. Sending the notice is a separate, approved step.' },
+  { path: '/appeals/insights',
+    caption: 'Timeliness and outcomes by level, for the period you choose. Each number opens the cases behind it.' },
+  { card: ['Every case on its clock. Every step on the record.',
+    'Runs beside QNXT, Facets or HealthEdge. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
+];
+
 const WALKTHROUGHS = {
   'prior-auth': PRIOR_AUTH, 'full-tour': FULL_TOUR, texas: TEXAS,
   'cms0057-prior-auth': CMS0057_PA, 'shadow-adjudication': SHADOW,
   'call-tracking': CALL_TRACKING,
+  'appeals-grievances': APPEALS,
 };
 
 async function showCaption(page, text, index, total) {

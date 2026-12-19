@@ -5,6 +5,8 @@ name: Record demo walkthrough
 # the prior-auth steps have their records; for `texas`, `cms0057-prior-auth`
 # `shadow-adjudication` and `call-tracking`, run the Texas Medicaid demo workflow's `seed` the
 # same day (the prior auth video submits a new request on the Texas tenant).
+# For `appeals-grievances`, also run that workflow's `appeals` action (the sample
+# cases) and record `call-tracking` first, so a case opened from a call exists.
 #
 # connect: port-forward (default) reaches the GKE demo's portal from the
 # runner with kubectl, as the Texas demo workflow does (Workload Identity
@@ -26,6 +28,7 @@ on:
           - cms0057-prior-auth
           - shadow-adjudication
           - call-tracking
+          - appeals-grievances
         default: prior-auth
       connect:
         description: "How the runner reaches the portal"

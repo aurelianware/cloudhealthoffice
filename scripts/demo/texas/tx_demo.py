@@ -951,7 +951,7 @@ LETTER_TEMPLATE_NAME = "Appeal acknowledgment (demo sample)"
 
 APPEAL_SCENARIOS = [
     {"n": 1, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": ["submit"],
-     "shows": "Standard appeal, just filed: 30-day Texas Medicaid clock",
+     "shows": "Standard appeal, just filed: 30-day federal Medicaid clock",
      "denialCode": "50", "denial": "Not deemed a medical necessity by the payer.",
      "reason": "The therapy visits were ordered by the member's pediatrician and meet the plan's own criteria. Records attached."},
     {"n": 2, "type": "Reconsideration", "urgent": True, "source": "CsrTranscription", "advance": ["submit", "begin-review"],
@@ -972,6 +972,20 @@ APPEAL_SCENARIOS = [
      "denialCode": "45", "denial": "Charge exceeds the fee schedule or contracted rate.",
      "reason": "The contracted rate for this code changed on the first of the month and the claim was priced at the old rate."},
 ]
+
+
+
+def _rules_label(appeal: dict) -> str:
+    """Which rules set the case's deadline, in words.
+
+    The appeals service applies a State rule pack to grievances only. A claim
+    appeal on this API is a provider claim dispute, and a State's member appeal
+    clock must not reach it, so it runs on the federal clock by design
+    (StateAppealDeadlinePolicy). Member appeals under a State pack are opened
+    from a call (api/member-service-cases).
+    """
+    pack = appeal.get("rulePackVersion")
+    return f"rule pack {pack}" if pack else "federal clock (State packs apply to grievances and to cases opened from a call)"
 
 
 def build_appeal_fixtures(today: dt.date, members: list[dict], claims_by_member: dict[str, list[dict]]) -> list[dict]:
@@ -1106,7 +1120,7 @@ def cmd_seed_appeals(_args) -> int:
                     break
             s.ok(f"{number}  {fx['shows']}")
         due = _parse_utc(appeal.get("targetResponseDate"))
-        print(f"     due {_ct(due) if due else 'not set'}  rule pack {appeal.get('rulePackVersion') or 'none applied'}")
+        print(f"     due {_ct(due) if due else 'not set'}  {_rules_label(appeal)}")
         print(f"     {PORTAL_URL}/appeals/{appeal['id']}")
         first = first or (fx, appeal)
 
