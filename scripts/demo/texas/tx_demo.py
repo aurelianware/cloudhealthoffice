@@ -949,26 +949,29 @@ def cmd_seed_pa(_args) -> int:
 LETTER_TYPE = "APPEAL_ACK"
 LETTER_TEMPLATE_NAME = "Appeal acknowledgment (demo sample)"
 
+# Scenarios 1 and 2 appeal a prior authorization the plan's UM platform denied
+# (the "auth" index into build_authorization_history: every seventh-plus-three
+# row is a denial), because an expedited appeal is a pre-service appeal. 4 and 5
+# are provider payment disputes on claims the core paid, so the claim's own
+# record agrees with the case: the sample core file holds no denied claims.
 APPEAL_SCENARIOS = [
-    {"n": 1, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": ["submit"],
-     "shows": "Standard appeal, just filed: 30-day federal Medicaid clock",
-     "denialCode": "50", "denial": "Not deemed a medical necessity by the payer.",
+    {"n": 1, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": ["submit"], "auth": 10,
+     "shows": "Standard appeal of a denied therapy authorization, just filed: 30-day federal Medicaid clock",
      "reason": "The therapy visits were ordered by the member's pediatrician and meet the plan's own criteria. Records attached."},
-    {"n": 2, "type": "Reconsideration", "urgent": True, "source": "CsrTranscription", "advance": ["submit", "begin-review"],
-     "shows": "Expedited appeal, in review: 72-hour clock",
-     "denialCode": "197", "denial": "Precertification or authorization absent.",
-     "reason": "The member is hospitalized and the delay puts the member's health at risk. Expedited review requested by phone."},
+    {"n": 2, "type": "Reconsideration", "urgent": True, "source": "CsrTranscription", "advance": ["submit", "begin-review"], "auth": 17,
+     "shows": "Expedited appeal of a denied imaging authorization, in review: 72-hour clock",
+     "reason": "The member is hospitalized and waiting on the MRI is delaying treatment. The treating physician asked for an expedited review by phone."},
     {"n": 3, "type": "Grievance", "urgent": False, "source": "CsrTranscription", "advance": ["submit"],
      "category": "Access to care",
      "shows": "Member grievance about access to care: 90-day clock",
      "denialCode": None, "denial": None,
      "reason": "The member could not get a specialist appointment within the plan's access standard and asked to file a complaint."},
     {"n": 4, "type": "Reconsideration", "urgent": False, "source": "Availity275", "advance": ["submit", "begin-review"],
-     "shows": "Standard appeal, in review, received with attachments",
-     "denialCode": "16", "denial": "Claim lacks information needed for adjudication.",
-     "reason": "The operative report was sent with the original claim. It is attached again for review."},
+     "shows": "Payment dispute on a paid claim, in review, received with attachments",
+     "denialCode": "59", "denial": "Processed based on multiple or concurrent procedure rules.",
+     "reason": "The second service was reduced as a concurrent procedure, but the visit notes show it was a separate session. Notes attached."},
     {"n": 5, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": [],
-     "shows": "Draft, not yet submitted",
+     "shows": "Payment dispute on a paid claim, draft, not yet submitted",
      "denialCode": "45", "denial": "Charge exceeds the fee schedule or contracted rate.",
      "reason": "The contracted rate for this code changed on the first of the month and the claim was priced at the old rate."},
 ]
@@ -989,20 +992,39 @@ def _rules_label(appeal: dict) -> str:
 
 
 def build_appeal_fixtures(today: dt.date, members: list[dict], claims_by_member: dict[str, list[dict]]) -> list[dict]:
-    """One case per scenario, each against a different member's first loaded claim."""
-    with_claims = [m for m in members if claims_by_member.get(m["Member id"])]
+    """One case per scenario: against a denied prior authorization from the UM
+    history, or against a different member's first loaded claim."""
+    by_id = {m["Member id"]: m for m in members}
+    auths = build_authorization_history(random.Random(48 + 1), members, today)
+    with_claims = iter(m for m in members if claims_by_member.get(m["Member id"]))
     fixtures = []
-    for scenario, member in zip(APPEAL_SCENARIOS, with_claims):
-        claim = claims_by_member[member["Member id"]][0]
-        charge = float(claim.get("totalChargeAmount") or 0)
+    for scenario in APPEAL_SCENARIOS:
+        if scenario.get("auth") is not None:
+            auth = auths[scenario["auth"]]
+            if auth["status"] != "denied":
+                raise ValueError(f"authorization {auth['authorization_number']} is {auth['status']}, not denied")
+            member = by_id[auth["member_id"]]
+            decision_id = number = auth["authorization_number"]
+            provider_npi, charge = auth["requesting_provider_npi"], 0.0
+            # appeals-service takes a claim adjustment reason code (five characters at most);
+            # 50 is the one for medical necessity, with the UM platform's own wording beside it.
+            denial_code, denial = "50", auth["denial_reason"]
+        else:
+            member = next(with_claims, None)
+            if member is None:
+                break
+            claim = claims_by_member[member["Member id"]][0]
+            decision_id, number = claim["id"], claim.get("claimNumber") or claim["id"]
+            provider_npi, charge = claim.get("billingProviderNPI"), float(claim.get("totalChargeAmount") or 0)
+            denial_code, denial = scenario["denialCode"], scenario["denial"]
         body = {
             "appealNumber": f"TXA-{today:%Y%m%d}-{scenario['n']:02d}",
-            "claimId": claim["id"],
-            "claimNumber": claim.get("claimNumber") or claim["id"],
+            "claimId": decision_id,
+            "claimNumber": number,
             "memberId": member["Member id"],
             "patientName": f"{member['First name']} {member['Last name']}",
-            "providerNPI": claim.get("billingProviderNPI") or PROVIDERS[0]["npi"],
-            "providerName": next((p["name"] for p in PROVIDERS if p["npi"] == claim.get("billingProviderNPI")), None),
+            "providerNPI": provider_npi or PROVIDERS[0]["npi"],
+            "providerName": next((p["name"] for p in PROVIDERS if p["npi"] == provider_npi), None),
             "deniedAmount": round(charge, 2),
             "appealedAmount": round(charge, 2),
             "appealType": scenario["type"],
@@ -1013,9 +1035,9 @@ def build_appeal_fixtures(today: dt.date, members: list[dict], claims_by_member:
             "source": scenario["source"],
             "isUrgent": scenario["urgent"],
         }
-        if scenario["denialCode"]:
-            body["denialReasonCode"] = scenario["denialCode"]
-            body["denialReason"] = scenario["denial"]
+        if denial_code:
+            body["denialReasonCode"] = denial_code
+            body["denialReason"] = denial
         if scenario.get("category"):
             body["grievanceCategory"] = scenario["category"]
         fixtures.append({"body": body, "advance": scenario["advance"], "shows": scenario["shows"], "member": member})

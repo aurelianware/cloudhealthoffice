@@ -308,6 +308,23 @@ def test_appeal_fixtures_fit_appeals_service_limits_and_cover_every_scenario():
     assert any(fx["body"]["appealType"] == "Grievance" for fx in fixtures)
 
 
+def test_an_expedited_appeal_is_against_a_denied_authorization_of_that_member():
+    day, members, claims = _appeal_inputs()
+    auths = {a["authorization_number"]: a for a in tx_demo.build_authorization_history(random.Random(49), members, day)}
+    fixtures = tx_demo.build_appeal_fixtures(day, members, claims)
+    urgent = [fx["body"] for fx in fixtures if fx["body"]["isUrgent"]]
+    assert urgent, "the walkthrough opens the expedited case"
+    for body in urgent:
+        auth = auths[body["claimNumber"]]  # an expedited appeal is pre-service: never a paid claim
+        assert auth["status"] == "denied" and auth["member_id"] == body["memberId"]
+        assert body["denialReason"] == auth["denial_reason"]
+    # Every case against a claim is one the core paid, so it is a payment dispute, not a denial.
+    for fx in fixtures:
+        body = fx["body"]
+        if body["claimNumber"] not in auths and body["appealType"] != "Grievance":
+            assert body["denialReasonCode"] in ("45", "59")
+
+
 def test_appeal_fixtures_skip_members_without_claims():
     day, members, claims = _appeal_inputs()
     del claims[members[0]["Member id"]]

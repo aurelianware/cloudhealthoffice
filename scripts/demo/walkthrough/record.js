@@ -726,15 +726,16 @@ async function listOpenAppeals(page) {
   await page.locator('[data-testid="appeal-link"]').first().waitFor({ timeout: 30000 });
   // The seeded cases are numbered TXA-<date>-NN; remember where each one opens.
   for (const link of await page.locator('[data-testid="appeal-link"]').all()) {
-    const n = ((await link.innerText()).match(/-(\d{2})\s*$/) || [])[1];
+    // The newest set wins: an earlier day's cases stay on file beside today's.
+    const [, date, n] = (await link.innerText()).replace(/\s+/g, '').match(/-(\d{8})-(\d{2})$/) || [];
     const href = await link.getAttribute('href');
-    if (n && href && !appealsSeen[n]) appealsSeen[n] = href;
+    if (n && href && (!appealsSeen[n] || date > appealsSeen[n].date)) appealsSeen[n] = { href, date };
   }
   await scrollTo(page, '[data-testid="appeal-link"]', 'center');
 }
 
 const openAppeal = (n, tab = '') => async (page) => {
-  const href = appealsSeen[n];
+  const href = appealsSeen[n]?.href;
   if (!href) throw new Error(`Seeded appeal ${n} is not in the list; run the Texas demo workflow's "appeals" action first`);
   await page.goto(`${BASE_URL}${href}${tab ? `/${tab}` : ''}`, { waitUntil: 'load' });
   await page.locator('[data-testid="appeal-record"]').first().waitFor({ timeout: 30000 });
