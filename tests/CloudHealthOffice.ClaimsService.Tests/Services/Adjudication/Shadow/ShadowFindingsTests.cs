@@ -211,6 +211,31 @@ public class ShadowFindingsTests
         Assert.IsType<ConflictObjectResult>(answer.Result);
     }
 
+    [Fact]
+    public void AClaimHeldForScreening_GivesThePricingDifferenceAsTheReason_NotTheHold()
+    {
+        var r = Result("C1", ShadowDiscrepancyKind.AllowedVariance, corePaid: 46.90m, choPaid: 42.60m);
+        r.CoreAllowed = 46.90m;
+        r.ChoAllowed = 42.60m;
+        r.HeldForProviderScreening = true;
+        r.ChoStageFindings = ["ProviderIntegrity: Billing provider: manual review required"];
+
+        Assert.Equal("Pricing: the core allowed $46.90; the loaded fee schedule allows $42.60.", ShadowFindingBuilder.ReasonFor(r));
+
+        // Another stage's finding on the same claim is the reason when there is one.
+        r.ChoStageFindings.Add("DuplicateClaim: Exact duplicate of claim C0 (CARC 18).");
+        Assert.Equal("DuplicateClaim: Exact duplicate of claim C0 (CARC 18).", ShadowFindingBuilder.ReasonFor(r));
+    }
+
+    [Fact]
+    public void AClaimNotHeld_KeepsItsFirstStageFindingAsTheReason()
+    {
+        var r = Result("C1", ShadowDiscrepancyKind.AllowedVariance, corePaid: 50m, choPaid: 40m);
+        r.ChoStageFindings = ["ProviderIntegrity: Billing provider is excluded (LEIE)."];
+
+        Assert.Equal("ProviderIntegrity: Billing provider is excluded (LEIE).", ShadowFindingBuilder.ReasonFor(r));
+    }
+
     private static ShadowAdjudicationResult Result(
         string claim, string kind, decimal corePaid, decimal choPaid, string runId = "run1") => new()
     {

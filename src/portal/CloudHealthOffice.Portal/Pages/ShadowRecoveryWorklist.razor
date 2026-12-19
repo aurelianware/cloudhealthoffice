@@ -60,14 +60,14 @@
         <div class="d-flex align-center flex-wrap gap-2">
             <MudText Typo="Typo.subtitle1" Style="font-weight: 700;" Class="flex-grow-1">Findings</MudText>
             <MudSelect T="string" Value="_status" ValueChanged="FilterStatusAsync" Label="Status" Dense="true" Style="max-width: 180px;" data-testid="findings-status-filter">
-                <MudSelectItem T="string" Value="@string.Empty">Every status</MudSelectItem>
+                <MudSelectItem T="string" Value="@Every">Every status</MudSelectItem>
                 @foreach (var st in ShadowFindingStatuses.All)
                 {
                     <MudSelectItem T="string" Value="@st">@ShadowFindingStatuses.Label(st)</MudSelectItem>
                 }
             </MudSelect>
             <MudSelect T="string" Value="_lookback" ValueChanged="FilterLookbackAsync" Label="Lookback" Dense="true" Style="max-width: 180px;">
-                <MudSelectItem T="string" Value="@string.Empty">Any</MudSelectItem>
+                <MudSelectItem T="string" Value="@Every">Any</MudSelectItem>
                 <MudSelectItem T="string" Value="@("Past")">Past</MudSelectItem>
                 <MudSelectItem T="string" Value="@("DueSoon")">Due within 30 days</MudSelectItem>
                 <MudSelectItem T="string" Value="@("Unknown")">Not entered</MudSelectItem>
@@ -197,8 +197,11 @@
 
     private ShadowFindingSummary? _summary;
     private List<ShadowFindingView> _rows = new();
-    private string _status = string.Empty;
-    private string _lookback = string.Empty;
+    // "Every" is a value of its own: an empty one leaves the field looking unfilled,
+    // so its label stays down and prints over the chosen text.
+    private const string Every = "*";
+    private string _status = Every;
+    private string _lookback = Every;
     private bool _loading;
     private bool _saving;
     private bool _canReview;
@@ -237,7 +240,7 @@
     {
         _summary = await Findings.GetSummaryAsync();
         _rows = await Findings.ListAsync(
-            string.IsNullOrEmpty(_status) ? null : _status, null, string.IsNullOrEmpty(_lookback) ? null : _lookback);
+            _status == Every ? null : _status, null, _lookback == Every ? null : _lookback);
     }
 
     private async Task FilterStatusAsync(string status)
