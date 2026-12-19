@@ -11,6 +11,8 @@
     </AssemblyAttribute>
   </ItemGroup>
   <ItemGroup>
+    <!-- Azure.Core 1.55 (via Azure.Storage.Blobs) pulls System.Text.Json 10.0.3, which has GHSA-jhxf-6qff-p2jg; pin the patched 10.0.x here. -->
+    <PackageReference Include="System.Text.Json" VersionOverride="10.0.16" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Azure.Storage.Blobs" />
     <PackageReference Include="Google.Cloud.Storage.V1" />
