@@ -27,8 +27,11 @@ const NAV_GROUPS = [
     ['/health-plan-leaders', 'For health plan leaders'],
     ['/solutions-payers', 'For health plans'],
     ['/cms-0057f-compliance', 'CMS-0057-F compliance'],
+    ['/services/call-tracking', 'Call tracking'],
+    ['/services/appeals-grievances', 'Appeals &amp; grievances'],
     ['/claims-repricing', 'Claims repricing'],
-    ['/incremental-modernization', 'Incremental modernization']
+    ['/incremental-modernization', 'Incremental modernization'],
+    ['/health-plan-software-options', 'Comparing your options']
   ]],
   ['Platform', [
     ['/platform', 'Platform overview'],
@@ -58,7 +61,7 @@ const NAV_GROUPS = [
   ]]
 ];
 
-const CTA = ['/contact?interest=cms0057-assessment', 'Book a readiness review'];
+const CTA = ['/services/cms-0057-f-cpcds-trial', 'Try it on your claims'];
 
 function link([href, label], current) {
   const cur = href === current ? ' aria-current="page"' : '';
@@ -73,7 +76,7 @@ export function renderNav(current) {
     }
     return `<li>${link(entry, current)}</li>`;
   });
-  items.push(`<li><a class="nav-cta" data-ga-event="readiness_review_cta_click" href="${CTA[0]}">${CTA[1]}</a></li>`);
+  items.push(`<li><a class="nav-cta" data-ga-event="shadow_run_cta_click" href="${CTA[0]}">${CTA[1]}</a></li>`);
   return [
     '<nav class="site-nav" aria-label="Primary">',
     '<div class="site-nav-inner">',

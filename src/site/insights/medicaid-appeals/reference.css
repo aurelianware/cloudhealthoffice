@@ -64,6 +64,8 @@ article strong{color:#fff}
 
 .tag{font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;padding:.08rem .4rem;border-radius:4px;white-space:nowrap}
 .tag.confirm{color:var(--amber);border:1px solid rgba(240,180,41,.4)}
+td .note{display:block;margin-top:.3rem;font-size:.86em;color:var(--text-dim)}
+.src-inline{font-size:.88em;color:var(--text-dim)}
 .tag.status{color:var(--green);border:1px solid rgba(0,255,136,.35)}
 
 .toc{border:1px solid var(--border);border-radius:12px;padding:1.3rem 1.6rem;margin:2rem 0;background:var(--surface)}

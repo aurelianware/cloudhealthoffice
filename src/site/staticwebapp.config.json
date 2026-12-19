@@ -59,6 +59,42 @@
       "rewrite": "/services/qnxt-cms-0057-f-adapter.html"
     },
     {
+      "route": "/services/qnxt-call-tracking-replacement.html",
+      "redirect": "/services/qnxt-call-tracking-replacement",
+      "statusCode": 301
+    },
+    {
+      "route": "/services/qnxt-call-tracking-replacement",
+      "rewrite": "/services/qnxt-call-tracking-replacement.html"
+    },
+    {
+      "route": "/services/call-tracking.html",
+      "redirect": "/services/call-tracking",
+      "statusCode": 301
+    },
+    {
+      "route": "/services/call-tracking",
+      "rewrite": "/services/call-tracking.html"
+    },
+    {
+      "route": "/services/appeals-grievances.html",
+      "redirect": "/services/appeals-grievances",
+      "statusCode": 301
+    },
+    {
+      "route": "/services/appeals-grievances",
+      "rewrite": "/services/appeals-grievances.html"
+    },
+    {
+      "route": "/health-plan-software-options.html",
+      "redirect": "/health-plan-software-options",
+      "statusCode": 301
+    },
+    {
+      "route": "/health-plan-software-options",
+      "rewrite": "/health-plan-software-options.html"
+    },
+    {
       "route": "/services/dental-payers.html",
       "redirect": "/services/dental-payers",
       "statusCode": 301

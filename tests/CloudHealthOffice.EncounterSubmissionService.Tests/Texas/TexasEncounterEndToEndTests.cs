@@ -24,6 +24,13 @@ namespace CloudHealthOffice.EncounterSubmissionService.Tests.Texas;
 public sealed class TexasEncounterEndToEndTests : IAsyncLifetime
 {
     private const string Tenant = "tenant-1";
+
+    // The batch is marked transmitted at the real current time, and "on time" is
+    // judged against a deadline counted from adjudication. A fixed adjudication
+    // date therefore passes only until that deadline goes by on the calendar,
+    // which is how this test started failing. Adjudicating two days ago keeps the
+    // send inside the Texas window whenever the test runs.
+    private static readonly DateTimeOffset Adjudicated = DateTimeOffset.UtcNow.AddDays(-2);
     private readonly MongoRunnerFixture _mongo;
     private readonly IMongoDatabase _db;
     private readonly IMongoCollection<EncounterSubmission> _submissions;
@@ -45,7 +52,7 @@ public sealed class TexasEncounterEndToEndTests : IAsyncLifetime
         FinalStatus = "Paid",
         OriginalClaimId = originalClaimId,
         ClaimFrequencyCode = frequency,
-        AdjudicationTimestamp = new DateTimeOffset(2026, 10, 20, 15, 0, 0, TimeSpan.Zero)
+        AdjudicationTimestamp = Adjudicated
     };
 
     private async Task<List<EncounterSubmission>> Pending() =>
@@ -99,7 +106,7 @@ public sealed class TexasEncounterEndToEndTests : IAsyncLifetime
 
         // ── 3. The scorecard shows it ──
         var card = await scorecards.GetAsync(StateEncounterRoute.Texas, Tenant,
-            new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc));
+            Adjudicated.UtcDateTime.AddDays(-7), Adjudicated.UtcDateTime.AddDays(7));
         card.Accuracy.Accepted.Should().Be(2);
         card.Accuracy.StateRejected.Should().Be(1);
         card.Accuracy.TopRejectionCodes.Should().ContainSingle().Which.Code.Should().Be("A3:Bx0000011");

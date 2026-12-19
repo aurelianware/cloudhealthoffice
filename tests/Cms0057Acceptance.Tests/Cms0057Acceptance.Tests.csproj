@@ -50,7 +50,7 @@
     <PackageReference Include="Moq" />
     <PackageReference Include="Hl7.Fhir.R4" />
     <!-- fhir-service reaches Azure.Core (via CloudHealthOffice.DocumentStore, bulk export files), which needs 10.x. -->
-    <PackageReference Include="System.Text.Json" VersionOverride="10.0.3" />
+    <PackageReference Include="System.Text.Json" VersionOverride="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

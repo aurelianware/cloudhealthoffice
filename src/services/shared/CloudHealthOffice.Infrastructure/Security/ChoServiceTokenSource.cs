@@ -144,7 +144,12 @@ public static class ChoServiceTokens
             ExcludeInteractiveBrowserCredential = true,
             ExcludeVisualStudioCredential = true,
             ExcludeVisualStudioCodeCredential = true,
+            // Azure.Identity 1.17 marks this option obsolete because the shared
+            // token cache credential is deprecated. It stays excluded here so the
+            // credential chain is the same as before the package update.
+#pragma warning disable CS0618
             ExcludeSharedTokenCacheCredential = true,
+#pragma warning restore CS0618
         });
     }
 }
