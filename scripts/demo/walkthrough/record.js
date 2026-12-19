@@ -19,7 +19,8 @@
 // `demo.sh seed` (scripts/demo/texas) run the same day, as do
 // cms0057-prior-auth (CRD answer -> DTR form -> PAS request -> decision clock
 // -> metrics) and shadow-adjudication (report -> discrepancy CSV -> claim line
-// -> fee schedule). cms0057-prior-auth also calls CRD directly, as an EHR
+// -> fee schedule), and call-tracking (a member call -> linked claim and its
+// note -> grievance opened from the call -> member service cases). cms0057-prior-auth also calls CRD directly, as an EHR
 // would: set CRD_URL to fhir-service (http://localhost:5023 through
 // `demo.sh connect`) and CHO_TOKEN to `python3 scripts/demo/gcp/cho_demo.py token`.
 
@@ -30,6 +31,11 @@ import path from 'node:path';
 const BASE_URL = (process.env.BASE_URL || 'https://demo.cloudhealthoffice.com').replace(/\/$/, '');
 const WALKTHROUGH = process.env.WALKTHROUGH || 'prior-auth';
 const OUT = path.resolve(process.env.OUT_DIR || 'out');
+const HEADERS = {};
+if (process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET) {
+  HEADERS['CF-Access-Client-Id'] = process.env.CF_ACCESS_CLIENT_ID;
+  HEADERS['CF-Access-Client-Secret'] = process.env.CF_ACCESS_CLIENT_SECRET;
+}
 // The Texas-data walkthroughs carry longer captions than the original tours.
 const PAUSE_MS = Number(process.env.PAUSE_MS || (['prior-auth', 'full-tour'].includes(WALKTHROUGH) ? 6500 : 9000));
 
@@ -551,9 +557,246 @@ const CMS0057_PA = [
     caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
 ];
 
+
+// ── Call tracking (Texas demo data) ─────────────────────────────────────────
+// A member calls about a claim: the rep starts a contact, verifies the member,
+// records why they called, links the claim (which writes a contact note on the
+// claim), then classifies the complaint as a grievance and opens the case,
+// received at the time the call started. Needs the Texas demo's `seed` for the
+// member and claims; the contact, note and case are created while recording.
+const call = {}; // the claim the call is about, and the contact's own URL
+
+// MudBlazor puts data-testid on the control's wrapper, not the input.
+const testInput = (page, id) => page.locator(`input[data-testid="${id}"], [data-testid="${id}"] input, textarea[data-testid="${id}"], [data-testid="${id}"] textarea`).first();
+const labelled = (page, label) => page.locator(`.mud-input-control:has(label:text-is("${label}"))`).first();
+
+// Find the claim off camera, in a context that isn't filmed, so the video opens
+// on the rep's screen rather than on a claims search.
+async function pickCallClaim(page) {
+  // With a token (the workflow sets one), ask claims-service directly.
+  if (process.env.CLAIMS_URL && process.env.CHO_TOKEN) {
+    const res = await fetch(`${process.env.CLAIMS_URL}/api/claims/search?memberId=${TX_MEMBER}&pageSize=20`, {
+      headers: { Authorization: `Bearer ${process.env.CHO_TOKEN}`, 'X-Tenant-ID': process.env.TENANT_ID || 'demo', Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`claims search answered HTTP ${res.status}`);
+    const claims = await res.json();
+    const medical = claims.find((c) => String(c.claimNumber || '').startsWith('TXC-')) || claims.at(0);
+    if (!medical) throw new Error(`no claim loaded for ${TX_MEMBER}; run the Texas demo seed first`);
+    call.claimId = medical.id;
+    return;
+  }
+  const browser = page.context().browser();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: HEADERS });
+  const scout = await ctx.newPage();
+  try {
+    await scout.goto(`${BASE_URL}/local-demo/sign-in?redirectUri=${encodeURIComponent('/claims')}`, { waitUntil: 'load' });
+    await scout.waitForTimeout(2500);
+    await searchClaimsForMember(scout);
+    await openFirstTexasClaim(scout);
+    call.claimId = decodeURIComponent(new URL(scout.url()).pathname.split('/')[2]);
+    if (!call.claimId) throw new Error('no claim id in the claim URL');
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function startContact(page) {
+  await page.locator('[data-testid="start-contact"]').first().waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1200);
+  await page.locator('[data-testid="start-contact"]').first().click();
+  await page.waitForURL(/\/calls\/[^/?]+/, { timeout: 20000 });
+  call.contactPath = new URL(page.url()).pathname;
+  await page.waitForTimeout(2000);
+}
+
+// Save keeps what was typed: the walkthrough leaves this screen and comes back.
+async function saveContact(page) {
+  await closeMenus(page);
+  await page.locator('[data-testid="save-contact"]').first().click();
+  await page.waitForTimeout(2000);
+}
+
+async function identifyCaller(page) {
+  await typeSlowly(inputIn(labelled(page, 'Name')), 'Maria Gonzalez (synthetic)');
+  await typeSlowly(testInput(page, 'member-id'), TX_MEMBER);
+  await typeSlowly(inputIn(labelled(page, 'How you verified them')), 'Member ID and date of birth');
+  await saveContact(page);
+  await scrollTo(page, '[data-testid="member-id"]', 'center');
+}
+
+async function pickReasons(page) {
+  await scrollTo(page, '[data-testid="reasons"]', 'center');
+  await page.locator('[data-testid="reasons"]').first().click();
+  for (const reason of ['Claim status', 'Complaint']) {
+    await page.locator('.mud-popover-open .mud-list-item', { hasText: reason }).first().click();
+    await page.waitForTimeout(400);
+  }
+  await saveContact(page);
+  await scrollTo(page, '[data-testid="reasons"]', 'center');
+}
+
+async function linkClaim(page) {
+  if (!call.claimId) throw new Error('no claim was found for the member before recording');
+  await scrollTo(page, '[data-testid="subjects"]', 'center');
+  await typeSlowly(testInput(page, 'subject-id'), call.claimId);
+  await typeSlowly(inputIn(labelled(page, 'What they asked')), 'Why a line on this claim paid less than billed');
+  await page.locator('[data-testid="link-subject"]').first().click();
+  await page.locator('[data-testid="subjects"] tbody tr').filter({ hasText: call.claimId }).first().waitFor({ timeout: 20000 });
+}
+
+async function showClaimNote(page) {
+  // The notes are on the claim's Notes tab.
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(call.claimId)}/notes`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await scrollTo(page, '[data-testid="claim-notes"]');
+  await page.locator('[data-testid="claim-note"]').first().waitFor({ timeout: 15000 });
+}
+
+async function openGrievance(page) {
+  await page.goto(`${BASE_URL}${call.contactPath}`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await scrollTo(page, '[data-testid="summary"]', 'center');
+  await typeSlowly(testInput(page, 'summary'),
+    'Member asked why a line paid less than billed. Explained the fee schedule rate. Member is unhappy with how long the answer took and wants to file a complaint.');
+  await page.locator('[data-testid="classification"]').first().click();
+  await page.locator('.mud-popover-open .mud-list-item').filter({ hasText: /^\s*Grievance\s*$/ }).first().click();
+  await page.waitForTimeout(800);
+  await page.locator('[data-testid="save-contact"]').first().click();
+  await page.waitForTimeout(2000);
+  // The control is the select itself; Medicaid is its default, so only pick it when it shows something else.
+  const lob = labelled(page, 'Line of business');
+  if (!/Medicaid/.test((await lob.innerText().catch(() => '')) || '')) {
+    await lob.click();
+    await page.locator('.mud-popover-open .mud-list-item', { hasText: 'Medicaid' }).first().click();
+    await page.waitForTimeout(500);
+  }
+  await typeSlowly(inputIn(labelled(page, 'State (two-letter code)')), 'TX');
+  await page.locator('[data-testid="open-case"]').first().click();
+  await page.locator('[data-testid="case-receipt"]').first().waitFor({ timeout: 30000 });
+  await scrollTo(page, '[data-testid="case-receipt"]', 'center');
+}
+
+async function closeContact(page) {
+  // The outcome defaults to "Resolved on the call"; a select that holds a value
+  // keeps its test id on a hidden input, so find the control by its label.
+  const outcome = labelled(page, 'Outcome');
+  await outcome.waitFor({ timeout: 15000 });
+  await outcome.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  await page.waitForTimeout(1500);
+  await page.locator('[data-testid="close-contact"]').first().click();
+  await page.locator('[data-testid="contact-status"]').filter({ hasNotText: 'Open' }).first().waitFor({ timeout: 20000 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  await page.waitForTimeout(800);
+}
+
+const CALL_TRACKING = [
+  { card: ['Call tracking on Cloud Health Office',
+    'A member calls about a claim. The rep records the call, links the claim, and opens a grievance with its clock started from the call. Every record shown is synthetic.'],
+    action: pickCallClaim,
+    caption: 'One member call, from the first ring to a grievance on its Texas Medicaid clock.' },
+  { path: '/service', captionFirst: true, action: startContact,
+    caption: 'The phone rings. The rep starts a contact in one click, and fills in the rest as the call goes.' },
+  { path: null, captionFirst: true, action: identifyCaller,
+    caption: 'The caller is verified and the contact is tied to the member record.' },
+  { path: null, captionFirst: true, action: pickReasons,
+    caption: 'Why they called, from the plan\'s own reason list: call volume by reason is how service teams report.' },
+  { path: null, captionFirst: true, action: linkClaim,
+    caption: 'The claim they asked about is linked to the call. Linking it writes a contact note on the claim itself.' },
+  { path: null, action: showClaimNote,
+    caption: 'The claim\'s own history now shows the call, written by the rep who took it. No one retypes it.' },
+  { path: null, captionFirst: true, action: openGrievance,
+    caption: 'The member wants to complain. The rep classifies the call as a grievance and opens the case under the Texas Medicaid rules.' },
+  { path: null, caption: 'The case is received at the time the call started, not when the paperwork caught up, and its due date comes from the rule pack.' },
+  { path: null, captionFirst: true, action: closeContact,
+    caption: 'The call closes with its outcome. Nothing is written to the plan\'s core system.' },
+  { path: '/service/cases', caption: 'Grievances and appeals opened from calls, waiting for review, each with its rules pinned at intake.' },
+  { card: ['Every call classified. Every clock started on time.',
+    'Runs beside QNXT, Facets or HealthEdge. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
+];
+
+// Appeals and grievances: the queue, an expedited appeal and its record, a
+// grievance on its own clock, a case opened from a call, and the timeliness
+// view. It reads the cases `tx_demo.py seed-appeals` loads (the Texas demo
+// workflow's `appeals` action) and changes at most one thing: it records a
+// decision on a case opened from a call, if one is still waiting for review.
+const appealsSeen = {}; // record paths found in the list, by scenario number
+
+async function listOpenAppeals(page) {
+  await page.getByRole('button', { name: /^\s*Search\s*$/ }).first().click();
+  await page.locator('[data-testid="appeal-link"]').first().waitFor({ timeout: 30000 });
+  // The seeded cases are numbered TXA-<date>-NN; remember where each one opens.
+  for (const link of await page.locator('[data-testid="appeal-link"]').all()) {
+    const n = ((await link.innerText()).match(/-(\d{2})\s*$/) || [])[1];
+    const href = await link.getAttribute('href');
+    if (n && href && !appealsSeen[n]) appealsSeen[n] = href;
+  }
+  await scrollTo(page, '[data-testid="appeal-link"]', 'center');
+}
+
+const openAppeal = (n, tab = '') => async (page) => {
+  const href = appealsSeen[n];
+  if (!href) throw new Error(`Seeded appeal ${n} is not in the list; run the Texas demo workflow's "appeals" action first`);
+  await page.goto(`${BASE_URL}${href}${tab ? `/${tab}` : ''}`, { waitUntil: 'load' });
+  await page.locator('[data-testid="appeal-record"]').first().waitFor({ timeout: 30000 });
+  await page.locator(`[data-testid="appeal-${tab ? `tab-${tab}` : 'due'}"]`).first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1200);
+};
+
+async function openCaseFromACall(page) {
+  // Prefer a case still waiting for review, so the decision is filmed being recorded.
+  const rows = page.locator('tr').filter({ has: page.locator('a[href^="/service/cases/"]') });
+  await rows.first().waitFor({ timeout: 20000 }).catch(() => {
+    throw new Error('No case opened from a call is on file; record the call-tracking walkthrough first');
+  });
+  const waiting = rows.filter({ hasText: 'Received' });
+  const row = (await waiting.count()) ? waiting.first() : rows.first();
+  const href = await row.locator('a[href^="/service/cases/"]').first().getAttribute('href');
+  await page.goto(`${BASE_URL}${href}`, { waitUntil: 'load' });
+  await page.getByText(/Rule pack:/).first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1200);
+}
+
+async function recordCaseDecision(page) {
+  const rationale = labelled(page, 'Review outcome and rationale');
+  if (!(await rationale.count())) return; // already decided on an earlier take; the recorded decision is on screen
+  await rationale.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  await page.waitForTimeout(800);
+  await typeSlowly(inputIn(rationale),
+    'Reviewed the call and the claim. The fee schedule answer was correct, but it took three contacts to give. Apology sent and the rep coached.');
+  await page.getByRole('button', { name: /Record decision/ }).first().click();
+  await page.getByText(/Recorded by/).first().waitFor({ timeout: 30000 });
+}
+
+const APPEALS = [
+  { card: ['Appeals and grievances on Cloud Health Office',
+    'Every case on the deadline its rules set, with the record an auditor asks for. Every record shown is synthetic.'],
+    caption: 'Appeals and grievances for a Texas Medicaid plan, from the queue to the record.' },
+  { path: '/appeals',
+    caption: 'The queue at a glance: what is open, what is overdue, and what comes due this week. Each number opens its cases.' },
+  { path: null, action: listOpenAppeals,
+    caption: 'Every open case with its type, status, due date and days left, so the closest deadline is never a surprise.' },
+  { path: null, action: openAppeal('02'),
+    caption: 'An expedited appeal. It is marked as such, it runs on a 72-hour clock, and the record shows when it is due.' },
+  { path: null, action: openAppeal('02', 'timeline'),
+    caption: 'The timeline: each step on the case, with its time and who took it. This is what an auditor asks to see.' },
+  { path: null, action: openAppeal('03'),
+    caption: 'A grievance runs on a different clock from an appeal. The software applies the right one; nobody keeps it in a spreadsheet.' },
+  { path: '/service/cases', action: openCaseFromACall,
+    caption: 'A case opened from a phone call: received when the call started, with the Texas Medicaid rules it runs on pinned to it.' },
+  { path: null, captionFirst: true, action: recordCaseDecision,
+    caption: 'The reviewer\'s decision and reasoning go on the case, with who recorded it and when. Sending the notice is a separate, approved step.' },
+  { path: '/appeals/insights',
+    caption: 'Timeliness and outcomes by level, for the period you choose. Each number opens the cases behind it.' },
+  { card: ['Every case on its clock. Every step on the record.',
+    'Runs beside QNXT, Facets or HealthEdge. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
+];
+
 const WALKTHROUGHS = {
   'prior-auth': PRIOR_AUTH, 'full-tour': FULL_TOUR, texas: TEXAS,
   'cms0057-prior-auth': CMS0057_PA, 'shadow-adjudication': SHADOW,
+  'call-tracking': CALL_TRACKING,
+  'appeals-grievances': APPEALS,
 };
 
 async function showCaption(page, text, index, total) {
@@ -579,11 +822,7 @@ async function main() {
   if (!steps) throw new Error(`Unknown WALKTHROUGH "${WALKTHROUGH}". Use one of: ${Object.keys(WALKTHROUGHS).join(', ')}`);
   await mkdir(OUT, { recursive: true });
 
-  const headers = {};
-  if (process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET) {
-    headers['CF-Access-Client-Id'] = process.env.CF_ACCESS_CLIENT_ID;
-    headers['CF-Access-Client-Secret'] = process.env.CF_ACCESS_CLIENT_SECRET;
-  }
+  const headers = HEADERS;
 
   const browser = await chromium.launch();
   const context = await browser.newContext({

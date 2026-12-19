@@ -57,6 +57,9 @@ FHIR_URL = os.environ.get("FHIR_URL", "http://localhost:5023")
 TENANT_URL = os.environ.get("TENANT_URL", "http://localhost:5013")
 COVERAGE_URL = os.environ.get("COVERAGE_URL", "http://localhost:5012")
 PORTAL_URL = os.environ.get("PORTAL_URL", "http://localhost:8080")
+APPEALS_URL = os.environ.get("APPEALS_URL", "http://localhost:5008")
+CORRESPONDENCE_URL = os.environ.get("CORRESPONDENCE_URL", "http://localhost:5033")
+CONTACT_URL = os.environ.get("CONTACT_URL", "http://localhost:5034")
 
 FIXTURES = HERE / "fixtures"
 CENTRAL = ZoneInfo("America/Chicago")
@@ -934,6 +937,236 @@ def cmd_seed_pa(_args) -> int:
     return 0
 
 
+# ── appeals, grievances and a sample letter ──────────────────────────────────
+# A handful of cases so the Appeals list, a case record, its Documents panel and
+# Appeals Insights have something to show, plus one approved acknowledgment
+# template and a letter rendered from it. Each case is filed against a claim
+# the drop loaded, so run this after "drop". Case numbers carry today's date:
+# a second run the same day changes nothing, and a run on a later day adds a
+# fresh set whose clocks have not run out (reset-demo.sh clears the old ones).
+
+# correspondence-service stores letter type codes in upper case and looks a letter's type up exactly.
+LETTER_TYPE = "APPEAL_ACK"
+LETTER_TEMPLATE_NAME = "Appeal acknowledgment (demo sample)"
+
+APPEAL_SCENARIOS = [
+    {"n": 1, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": ["submit"],
+     "shows": "Standard appeal, just filed: 30-day federal Medicaid clock",
+     "denialCode": "50", "denial": "Not deemed a medical necessity by the payer.",
+     "reason": "The therapy visits were ordered by the member's pediatrician and meet the plan's own criteria. Records attached."},
+    {"n": 2, "type": "Reconsideration", "urgent": True, "source": "CsrTranscription", "advance": ["submit", "begin-review"],
+     "shows": "Expedited appeal, in review: 72-hour clock",
+     "denialCode": "197", "denial": "Precertification or authorization absent.",
+     "reason": "The member is hospitalized and the delay puts the member's health at risk. Expedited review requested by phone."},
+    {"n": 3, "type": "Grievance", "urgent": False, "source": "CsrTranscription", "advance": ["submit"],
+     "category": "Access to care",
+     "shows": "Member grievance about access to care: 90-day clock",
+     "denialCode": None, "denial": None,
+     "reason": "The member could not get a specialist appointment within the plan's access standard and asked to file a complaint."},
+    {"n": 4, "type": "Reconsideration", "urgent": False, "source": "Availity275", "advance": ["submit", "begin-review"],
+     "shows": "Standard appeal, in review, received with attachments",
+     "denialCode": "16", "denial": "Claim lacks information needed for adjudication.",
+     "reason": "The operative report was sent with the original claim. It is attached again for review."},
+    {"n": 5, "type": "Reconsideration", "urgent": False, "source": "ProviderPortal", "advance": [],
+     "shows": "Draft, not yet submitted",
+     "denialCode": "45", "denial": "Charge exceeds the fee schedule or contracted rate.",
+     "reason": "The contracted rate for this code changed on the first of the month and the claim was priced at the old rate."},
+]
+
+
+
+def _rules_label(appeal: dict) -> str:
+    """Which rules set the case's deadline, in words.
+
+    The appeals service applies a State rule pack to grievances only. A claim
+    appeal on this API is a provider claim dispute, and a State's member appeal
+    clock must not reach it, so it runs on the federal clock by design
+    (StateAppealDeadlinePolicy). Member appeals under a State pack are opened
+    from a call (api/member-service-cases).
+    """
+    pack = appeal.get("rulePackVersion")
+    return f"rule pack {pack}" if pack else "federal clock (State packs apply to grievances and to cases opened from a call)"
+
+
+def build_appeal_fixtures(today: dt.date, members: list[dict], claims_by_member: dict[str, list[dict]]) -> list[dict]:
+    """One case per scenario, each against a different member's first loaded claim."""
+    with_claims = [m for m in members if claims_by_member.get(m["Member id"])]
+    fixtures = []
+    for scenario, member in zip(APPEAL_SCENARIOS, with_claims):
+        claim = claims_by_member[member["Member id"]][0]
+        charge = float(claim.get("totalChargeAmount") or 0)
+        body = {
+            "appealNumber": f"TXA-{today:%Y%m%d}-{scenario['n']:02d}",
+            "claimId": claim["id"],
+            "claimNumber": claim.get("claimNumber") or claim["id"],
+            "memberId": member["Member id"],
+            "patientName": f"{member['First name']} {member['Last name']}",
+            "providerNPI": claim.get("billingProviderNPI") or PROVIDERS[0]["npi"],
+            "providerName": next((p["name"] for p in PROVIDERS if p["npi"] == claim.get("billingProviderNPI")), None),
+            "deniedAmount": round(charge, 2),
+            "appealedAmount": round(charge, 2),
+            "appealType": scenario["type"],
+            "appealLevel": "FirstLevel",
+            "lineOfBusiness": "Medicaid",
+            "state": "TX",
+            "appealReason": scenario["reason"],
+            "source": scenario["source"],
+            "isUrgent": scenario["urgent"],
+        }
+        if scenario["denialCode"]:
+            body["denialReasonCode"] = scenario["denialCode"]
+            body["denialReason"] = scenario["denial"]
+        if scenario.get("category"):
+            body["grievanceCategory"] = scenario["category"]
+        fixtures.append({"body": body, "advance": scenario["advance"], "shows": scenario["shows"], "member": member})
+    return fixtures
+
+
+def ack_template_body(effective_from: dt.date) -> dict:
+    """A plan-authored sample, not HHSC's prescribed notice; the locked block says so."""
+    return {
+        "letterTypeCode": LETTER_TYPE,
+        "name": LETTER_TEMPLATE_NAME,
+        "kind": "PlanAuthored",
+        "scope": {"state": "TX", "lineOfBusiness": "Medicaid"},
+        "effectiveFrom": effective_from.isoformat(),
+        "readingLevelMax": 8,
+        "blocks": [
+            {"id": "date", "text": "{{ letter.date }}"},
+            {"id": "address", "kind": "AddressBlock"},
+            {"id": "heading", "kind": "Heading", "text": "We got your appeal"},
+            {"id": "body", "text": "Dear {{ member.name }}, we got your appeal {{ appeal.id }} on {{ appeal.receivedDate }}. "
+                                   "We will look at it and send you our answer in writing by {{ appeal.dueDate }}."},
+            {"id": "help", "text": "You can send us more facts or papers at any time. You can ask for a free copy of your file. "
+                                   "If you need help, call the number on your plan card."},
+            {"id": "rights", "locked": True,
+             "text": "If we do not change our answer, you can ask the State for a fair hearing. "
+                     "This is a sample letter with made-up data. It is not the notice the State prescribes."},
+        ],
+        "requiredBlocks": ["body", "rights"],
+    }
+
+
+def _approved_template(s: Steps, author: str, approver: str, today: dt.date) -> bool:
+    """Letter type plus one approved template, written by one person and approved by another."""
+    base = f"{CORRESPONDENCE_URL}/api/v1/correspondence"
+    status, _, body = _call("POST", f"{base}/letter-types", author, {
+        "code": LETTER_TYPE, "name": "Appeal acknowledgment", "category": "Appeal", "audience": "Member"})
+    if status not in (200, 201, 409):
+        s.fail(f"letter type {LETTER_TYPE}", status, body)
+        return False
+    status, _, templates = _call("GET", f"{base}/templates?letterType={LETTER_TYPE}", author)
+    if status != 200 or not isinstance(templates, list):
+        s.fail("list letter templates", status, templates)
+        return False
+    ours = [t for t in templates if t.get("name") == LETTER_TEMPLATE_NAME]
+    if any(str(t.get("status")) in ("Approved", "1") for t in ours):
+        s.ok("acknowledgment template already approved")
+        return True
+    if ours:
+        template_id, version = ours[0].get("templateId"), ours[0].get("version", 1)
+    else:
+        status, _, created = _call("POST", f"{base}/templates", author, ack_template_body(today.replace(month=1, day=1)))
+        if status not in (200, 201) or not isinstance(created, dict):
+            s.fail("draft the acknowledgment template", status, created)
+            return False
+        template_id, version = created.get("templateId"), created.get("version", 1)
+    status, _, body = _call("POST", f"{base}/templates/{template_id}/versions/{version}/approve", approver)
+    if status != 200:
+        s.fail("approve the acknowledgment template as a second person", status, body)
+        return False
+    s.ok("acknowledgment template drafted by one person, approved by another")
+    return True
+
+
+def cmd_seed_appeals(_args) -> int:
+    token = cho_demo.mint_token(TENANT)
+    approver = cho_demo.mint_token(TENANT, subject=f"demo-compliance-{TENANT}", name="Demo Compliance Officer")
+    today = dt.datetime.now(dt.timezone.utc).date()
+    members, _ = build_members(random.Random(48), 120, today)
+    s = Steps()
+
+    claims_by_member: dict[str, list[dict]] = {}
+    for member in members[:20]:
+        if len(claims_by_member) >= len(APPEAL_SCENARIOS):
+            break
+        status, _, claims = _call("GET", f"{CLAIMS_URL}/api/claims/search?memberId={member['Member id']}&pageSize=5", token)
+        if status == 200 and isinstance(claims, list):
+            medical = [c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")] or claims
+            if medical:
+                claims_by_member[member["Member id"]] = medical
+    if len(claims_by_member) < len(APPEAL_SCENARIOS):
+        print(f"Found claims for only {len(claims_by_member)} member(s). Run 'demo.sh drop' first so there are claims to appeal.")
+        return 1
+
+    fixtures = build_appeal_fixtures(today, members, claims_by_member)
+    print(f"Appeals and grievances for tenant '{TENANT}':\n")
+    first = None
+    for fx in fixtures:
+        number = fx["body"]["appealNumber"]
+        status, _, existing = _call("GET", f"{APPEALS_URL}/api/appeals/number/{number}", token)
+        if status == 200 and isinstance(existing, dict):
+            appeal = existing
+            s.ok(f"{number} already loaded: {fx['shows']}")
+        else:
+            status, _, appeal = _call("POST", f"{APPEALS_URL}/api/appeals", token, fx["body"])
+            if status not in (200, 201) or not isinstance(appeal, dict):
+                s.fail(f"create {number}", status, appeal)
+                continue
+            for step in fx["advance"]:
+                status, _, moved = _call("POST", f"{APPEALS_URL}/api/appeals/{appeal['id']}/{step}", token, {})
+                if status != 200:
+                    s.fail(f"{number}: {step}", status, moved)
+                    break
+            s.ok(f"{number}  {fx['shows']}")
+        due = _parse_utc(appeal.get("targetResponseDate"))
+        print(f"     due {_ct(due) if due else 'not set'}  {_rules_label(appeal)}")
+        print(f"     {PORTAL_URL}/appeals/{appeal['id']}")
+        first = first or (fx, appeal)
+
+    print("\nSample letter:\n")
+    if first and _approved_template(s, token, approver, today):
+        fx, appeal = first
+        member = fx["member"]
+        name = f"{member['First name']} {member['Last name']}"
+        due = _parse_utc(appeal.get("targetResponseDate"))
+        status, _, letter = _call("POST", f"{CORRESPONDENCE_URL}/api/v1/correspondence/letters", token, {
+            "letterTypeCode": LETTER_TYPE,
+            "subjects": [{"kind": "Member", "id": member["Member id"]}, {"kind": "Appeal", "id": appeal["id"]}],
+            "recipient": {"name": name, "addressLine1": member["Home_Address line"], "city": member["Home_City"],
+                          "state": member["Home_State"], "postalCode": member["Home_Zip code"]},
+            "data": {"member": {"name": name},
+                     "appeal": {"id": appeal.get("appealNumber"), "receivedDate": f"{today:%B} {today.day}, {today.year}",
+                                "dueDate": f"{due:%B} {due.day}, {due.year}" if due else "the date in your plan's rules"}},
+            "state": "TX", "lineOfBusiness": "Medicaid", "letterDate": today.isoformat(),
+            "reason": "Demo acknowledgment letter",
+        })
+        if status in (200, 201) and isinstance(letter, dict) and str(letter.get("status")) in ("Rendered", "0"):
+            s.ok(f"letter {letter.get('id')} rendered, checked and stored with appeal {appeal.get('appealNumber')}")
+            print(f"     {PORTAL_URL}/correspondence   and the Documents panel on {PORTAL_URL}/appeals/{appeal['id']}")
+        else:
+            s.fail("render the acknowledgment letter", status, letter)
+
+    if s.failed:
+        print(f"\n{s.failed} step(s) failed. Appeals need 'demo.sh drop' first; letters need correspondence-service and document-service running.")
+        return 1
+    print("\nPortal: Appeals for the list and Appeals Insights; Correspondence for the letter and its template.")
+    return 0
+
+
+# ── call tracking ────────────────────────────────────────────────────────────
+
+def cmd_call_prep(_args) -> int:
+    """What the call-tracking walkthrough needs first: the plan's contact reasons."""
+    token = cho_demo.mint_token(TENANT)
+    status, _, body = _call("POST", f"{CONTACT_URL}/api/contact-reasons/seed", token, {})
+    if status != 200:
+        print(f"Could not load the starter contact reasons (HTTP {status}: {str(body)[:300]})", file=sys.stderr)
+        return 1
+    print("Contact reasons ready.")
+    return 0
+
+
 # ── report ───────────────────────────────────────────────────────────────────
 
 def cmd_report(_args) -> int:
@@ -987,6 +1220,8 @@ def main() -> int:
     drop_run.add_argument("--wait", type=int, default=180, help="seconds to wait for --expect")
     drop_run.set_defaults(func=cmd_drop_run)
     sub.add_parser("seed-pa").set_defaults(func=cmd_seed_pa)
+    sub.add_parser("seed-appeals").set_defaults(func=cmd_seed_appeals)
+    sub.add_parser("call-prep").set_defaults(func=cmd_call_prep)
     sub.add_parser("report").set_defaults(func=cmd_report)
     fhir = sub.add_parser("fhir")
     fhir.add_argument("--member", default="TXM7100001")
