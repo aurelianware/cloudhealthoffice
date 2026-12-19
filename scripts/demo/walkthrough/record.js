@@ -815,6 +815,7 @@ const findingRow = (page) => page.locator('[data-testid="findings-table"] tbody 
 }).first();
 
 async function moveFinding(page, to, note) {
+  if (!found.claim) throw new Error('no finding was approved earlier in this take');
   const row = findingRow(page);
   await row.scrollIntoViewIfNeeded();
   await row.locator('[data-testid="finding-review"]').click();
@@ -851,7 +852,11 @@ const RESULTS = [
   { path: '/shadow-adjudication', action: openShadowReport, mayMentionNotFound: true,
     caption: 'The core\'s claim file came in last night\'s drop. CHO priced every claim again against the plan\'s own fee schedule and compared the answers.' },
   { path: '/shadow-adjudication/findings', action: readFindingTotals, mayMentionNotFound: true, captions: [
-    { get text() { return `The result: ${found.amount} in possible overpayments on ${found.claims} claims, from one month of claims for 120 members.`; } },
+    { get text() {
+      return found.amount
+        ? `The result: ${found.amount} in possible overpayments on ${found.claims} claims, from one month of claims for 120 members.`
+        : 'The result: every claim the core may have overpaid, with the total, from one month of claims for 120 members.';
+    } },
     { action: (page) => scrollTo(page, '[data-testid="findings-table"]'),
       text: 'Each finding is one claim: what the core paid, the difference, and the reason, ready for a claims analyst to review.' },
     { action: (page) => scrollTo(page, '[data-testid="findings-providers"]', 'center'),
