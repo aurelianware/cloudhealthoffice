@@ -792,11 +792,92 @@ const APPEALS = [
     caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
 ];
 
+// ── What a claims second look returns (Texas demo data) ─────────────────────
+// The shadow run's result as a plan would act on it: the dollars on the
+// recovery worklist, who they trace to, one finding reviewed and approved,
+// the export for the core's own mass adjustment, and the money recorded as
+// recovered. The figures in the captions are read from the page, since the
+// sample file changes with the day it is generated. Needs the Texas demo's
+// `seed` the same day. Each take approves and recovers one more finding.
+const found = { amount: null, claims: null, claim: null, lineAmount: null };
+
+async function readFindingTotals(page) {
+  await page.locator('[data-testid="findings-tiles"]').first().waitFor({ timeout: 30000 });
+  await page.locator('[data-testid="findings-table"] tbody tr').first().waitFor({ timeout: 30000 });
+  const tiles = await page.locator('[data-testid="findings-tiles"]').first().innerText();
+  const m = tiles.replace(/\s+/g, ' ').match(/Possible overpayments\s*(\$[\d,]+(?:\.\d{2})?)\s*([\d,]+) claims/i);
+  if (!m) throw new Error(`could not read the overpayment tile: ${tiles.slice(0, 160)}`);
+  [, found.amount, found.claims] = m;
+}
+
+const findingRow = (page) => page.locator('[data-testid="findings-table"] tbody tr', {
+  has: page.locator('td', { hasText: new RegExp(`^\\s*${found.claim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }),
+}).first();
+
+async function moveFinding(page, to, note) {
+  const row = findingRow(page);
+  await row.scrollIntoViewIfNeeded();
+  await row.locator('[data-testid="finding-review"]').click();
+  const editor = page.locator('[data-testid="finding-editor"]').first();
+  await editor.waitFor({ timeout: 15000 });
+  await choose(page, editor, to);
+  if (to === 'Recovered') {
+    const amount = editor.locator('input[data-testid="finding-recovered"], [data-testid="finding-recovered"] input').first();
+    await amount.waitFor({ timeout: 10000 });
+    await typeSlowly(amount, found.lineAmount.replace(/[$,]/g, ''));
+  }
+  await typeSlowly(editor.locator('input[data-testid="finding-note"], [data-testid="finding-note"] input').first(), note);
+  await page.waitForTimeout(1200);
+  await editor.locator('[data-testid="finding-save"]').click();
+  await editor.waitFor({ state: 'detached', timeout: 20000 });
+  await findingRow(page).locator('[data-testid="finding-status"]', { hasText: to }).waitFor({ timeout: 20000 });
+}
+
+async function approveOneFinding(page) {
+  // A finding nobody has reviewed yet, so a second take has one to approve too.
+  const fresh = page.locator('[data-testid="findings-table"] tbody tr', {
+    has: page.locator('[data-testid="finding-status"]', { hasText: /^\s*New\s*$/ }),
+  }).filter({ hasText: /Core paid more/ }).first();
+  await fresh.waitFor({ timeout: 20000 });
+  found.claim = (await fresh.locator('td').nth(0).innerText()).trim();
+  found.lineAmount = (await fresh.locator('td').nth(4).innerText()).trim();
+  await moveFinding(page, 'Approved', 'Stale 97110 rate confirmed against the 2026 fee schedule.');
+}
+
+const RESULTS = [
+  { card: ['What a claims second look returns',
+    'One claim file from the core. No integration, nothing changed in the core. Every record shown is synthetic.'],
+    caption: 'A claims second look on a synthetic Texas Medicaid plan: what it finds, in dollars, and what the plan does with it.' },
+  { path: '/shadow-adjudication', action: openShadowReport, mayMentionNotFound: true,
+    caption: 'The core\'s claim file came in last night\'s drop. CHO priced every claim again against the plan\'s own fee schedule and compared the answers.' },
+  { path: '/shadow-adjudication/findings', action: readFindingTotals, mayMentionNotFound: true, captions: [
+    { get text() { return `The result: ${found.amount} in possible overpayments on ${found.claims} claims, from one month of claims for 120 members.`; } },
+    { action: (page) => scrollTo(page, '[data-testid="findings-table"]'),
+      text: 'Each finding is one claim: what the core paid, the difference, and the reason, ready for a claims analyst to review.' },
+    { action: (page) => scrollTo(page, '[data-testid="findings-providers"]', 'center'),
+      text: 'Rolled up by provider, the pattern is plain: one therapy provider, one code still paid at last year\'s rate.' },
+  ] },
+  { path: null, mayMentionNotFound: true, captionFirst: true,
+    action: async (page) => { await scrollTo(page, '[data-testid="findings-list"]'); await approveOneFinding(page); },
+    caption: 'The analyst checks the finding against the fee schedule and approves it. CHO keeps who decided, when and why.' },
+  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="findings-list"]'),
+    caption: 'Approved findings export as one file for the core\'s own mass adjustment. The core stays the system of record.' },
+  { path: null, mayMentionNotFound: true, captionFirst: true,
+    action: (page) => moveFinding(page, 'Recovered', 'Recouped on the next remittance.'),
+    caption: 'When the adjustment goes through, the recovered amount is recorded against the finding.' },
+  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="findings-tiles"]', 'center'),
+    caption: 'Found, confirmed and recovered sit side by side, so the plan can see what the second look has returned so far.' },
+  { card: ['Your number comes from your own claim file.',
+    'The sample\'s pricing error was planted to show the method. A first run on your file is free. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'Synthetic data only. CHO never changes a claim in the core and never contacts a provider.' },
+];
+
 const WALKTHROUGHS = {
   'prior-auth': PRIOR_AUTH, 'full-tour': FULL_TOUR, texas: TEXAS,
   'cms0057-prior-auth': CMS0057_PA, 'shadow-adjudication': SHADOW,
   'call-tracking': CALL_TRACKING,
   'appeals-grievances': APPEALS,
+  'claims-results': RESULTS,
 };
 
 async function showCaption(page, text, index, total) {
