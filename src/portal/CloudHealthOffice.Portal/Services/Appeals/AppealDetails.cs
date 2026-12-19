@@ -14,6 +14,12 @@ public class AppealDetails
     public string OriginalDecision { get; set; } = string.Empty;
     public string OriginalDenialReason { get; set; } = string.Empty;
     public string AppealReason { get; set; } = string.Empty;
+
+    /// <summary>What a grievance is about (access to care, quality of care, ...); empty for an appeal.</summary>
+    public string GrievanceCategory { get; set; } = string.Empty;
+
+    /// <summary>A grievance has no decision under challenge, so the record shows no denial for it.</summary>
+    public bool IsGrievance => string.Equals(AppealType, "Grievance", StringComparison.OrdinalIgnoreCase);
     public string Status { get; set; } = string.Empty;
     public bool IsExpedited { get; set; }
     public DateTime FiledDate { get; set; }

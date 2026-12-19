@@ -66,11 +66,11 @@
                 <div data-testid="appeal-tab-case">
                     <MudGrid>
                         <MudItem xs="12" md="4">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">APPEAL TYPE</MudText>
-                            <MudText Typo="Typo.body2">@Detail.AppealType Appeal</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@(Detail.IsGrievance ? "CASE TYPE" : "APPEAL TYPE")</MudText>
+                            <MudText Typo="Typo.body2" data-testid="appeal-type">@(Detail.IsGrievance ? "Grievance" : $"{Detail.AppealType} Appeal")</MudText>
                         </MudItem>
                         <MudItem xs="12" md="4">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">ORIGINAL DECISION ID</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@(Detail.IsGrievance ? "RELATED CLAIM OR AUTHORIZATION" : "ORIGINAL DECISION ID")</MudText>
                             @{
                                 var decisionHref = GetDecisionLink(Detail.OriginalDecisionId);
                             }
@@ -83,22 +83,37 @@
                                 <MudText Typo="Typo.body2" Style="font-family: monospace;">@Detail.OriginalDecisionId</MudText>
                             }
                         </MudItem>
-                        <MudItem xs="12" md="4">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">ORIGINAL DECISION</MudText>
-                            <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Filled">@Detail.OriginalDecision</MudChip>
-                        </MudItem>
-                        <MudItem xs="12">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">DENIAL REASON</MudText>
-                            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1">@Detail.OriginalDenialReason</MudAlert>
-                        </MudItem>
+                        @* A grievance is a complaint, not a challenge to a decision: no denial to show. *@
+                        @if (Detail.IsGrievance)
+                        {
+                            <MudItem xs="12" md="4">
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">GRIEVANCE CATEGORY</MudText>
+                                <MudText Typo="Typo.body2" data-testid="appeal-grievance-category">@(string.IsNullOrWhiteSpace(Detail.GrievanceCategory) ? "Not categorized" : Detail.GrievanceCategory)</MudText>
+                            </MudItem>
+                        }
+                        else
+                        {
+                            <MudItem xs="12" md="4">
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">ORIGINAL DECISION</MudText>
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Filled" data-testid="appeal-original-outcome">@Detail.OriginalDecision</MudChip>
+                            </MudItem>
+                            @if (!string.IsNullOrWhiteSpace(Detail.OriginalDenialReason))
+                            {
+                                <MudItem xs="12">
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">DENIAL REASON</MudText>
+                                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-1" data-testid="appeal-denial-reason">@Detail.OriginalDenialReason</MudAlert>
+                                </MudItem>
+                            }
+                        }
                         <MudItem xs="12">
                             <MudDivider Class="my-2" />
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">APPEAL REASON (MEMBER/PROVIDER STATEMENT)</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@(Detail.IsGrievance ? "GRIEVANCE (MEMBER STATEMENT)" : "APPEAL REASON (MEMBER/PROVIDER STATEMENT)")</MudText>
                             <MudAlert Severity="Severity.Info" Dense="true" Class="mt-1">@Detail.AppealReason</MudAlert>
                         </MudItem>
                     </MudGrid>
 
-                    @if (!IsAuthorization(Detail.OriginalDecisionId))
+                    @* Shadow evidence reads a denied claim; a grievance has no denial to read. *@
+                    @if (!Detail.IsGrievance && !IsAuthorization(Detail.OriginalDecisionId))
                     {
                         <ShadowAppealEvidencePanel ClaimNumber="@Detail.OriginalDecisionId" />
                     }
@@ -152,7 +167,7 @@
                                                     <MudChip T="string" Size="Size.Small" Color="@GetTimelineColor(evt.EventType)">@evt.EventType</MudChip>
                                                 </div>
                                                 <MudText Typo="Typo.body2" Color="Color.Secondary">
-                                                    @evt.EventDate.ToString("MMM dd, yyyy h:mm tt") — @evt.PerformedBy
+                                                    @evt.EventDate.ToString("MMM dd, yyyy h:mm tt")@(string.IsNullOrWhiteSpace(evt.PerformedBy) ? "" : $" — {evt.PerformedBy}")
                                                 </MudText>
                                             </MudCardContent>
                                         </MudCard>
