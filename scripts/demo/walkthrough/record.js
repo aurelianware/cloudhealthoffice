@@ -811,8 +811,24 @@ async function readFindingTotals(page) {
 }
 
 const findingRow = (page) => page.locator('[data-testid="findings-table"] tbody tr', {
-  has: page.locator('td', { hasText: new RegExp(`^\\s*${found.claim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }),
+  has: page.locator('td:first-child', { hasText: new RegExp(`^\\s*${found.claim.split('').map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')}\\s*$`) }),
 }).first();
+
+// The editor opens with the first allowed status already chosen, so there is
+// often nothing to pick. When there is, MudSelect's wrapper does not always
+// take a plain click here, so the parts of it are tried in turn.
+async function pickNextStatus(page, editor, to) {
+  const shown = editor.locator('.mud-select input').first();
+  const current = async () => ((await shown.inputValue().catch(() => '')) || (await editor.locator('.mud-select').first().innerText())).trim();
+  if ((await current()).endsWith(to)) return;
+  const item = page.locator('.mud-popover-open .mud-list-item', { hasText: new RegExp(`^\\s*${to}\\s*$`) }).first();
+  for (const part of ['.mud-select .mud-input-slot', '.mud-select .mud-input-control-input-container', '.mud-select input', '.mud-select']) {
+    await editor.locator(part).first().click({ timeout: 4000, force: part.endsWith('input') }).catch(() => {});
+    if (await item.isVisible().catch(() => false)) break;
+  }
+  await item.click({ timeout: 8000 });
+  await page.waitForTimeout(500);
+}
 
 async function moveFinding(page, to, note) {
   if (!found.claim) throw new Error('no finding was approved earlier in this take');
@@ -821,7 +837,7 @@ async function moveFinding(page, to, note) {
   await row.locator('[data-testid="finding-review"]').click();
   const editor = page.locator('[data-testid="finding-editor"]').first();
   await editor.waitFor({ timeout: 15000 });
-  await choose(page, editor, to);
+  await pickNextStatus(page, editor, to);
   if (to === 'Recovered') {
     const amount = editor.locator('input[data-testid="finding-recovered"], [data-testid="finding-recovered"] input').first();
     await amount.waitFor({ timeout: 10000 });
@@ -838,10 +854,14 @@ async function approveOneFinding(page) {
   // A finding nobody has reviewed yet, so a second take has one to approve too.
   const fresh = page.locator('[data-testid="findings-table"] tbody tr', {
     has: page.locator('[data-testid="finding-status"]', { hasText: /^\s*New\s*$/ }),
-  }).filter({ hasText: /Core paid more/ }).first();
-  await fresh.waitFor({ timeout: 20000 });
-  found.claim = (await fresh.locator('td').nth(0).innerText()).trim();
-  found.lineAmount = (await fresh.locator('td').nth(4).innerText()).trim();
+  }).filter({ hasText: /Core paid more/ });
+  // The stale rate, not the duplicate claim: the caption and the note are about the fee schedule.
+  const priced = fresh.filter({ hasText: /Pricing|fee schedule/i });
+  await fresh.first().waitFor({ timeout: 20000 });
+  const pick = (await priced.count()) ? priced.first() : fresh.filter({ hasNotText: /Duplicate/i }).first();
+  await pick.waitFor({ timeout: 20000 });
+  found.claim = (await pick.locator('td').nth(0).innerText()).replace(/\s+/g, '');
+  found.lineAmount = (await pick.locator('td').nth(4).innerText()).trim();
   await moveFinding(page, 'Approved', 'Stale 97110 rate confirmed against the 2026 fee schedule.');
 }
 
@@ -858,9 +878,9 @@ const RESULTS = [
         : 'The result: every claim the core may have overpaid, with the total, from one month of claims for 120 members.';
     } },
     { action: (page) => scrollTo(page, '[data-testid="findings-table"]'),
-      text: 'Each finding is one claim: what the core paid, the difference, and the reason, ready for a claims analyst to review.' },
+      text: 'Each finding is one claim with its reason. Here: one claim paid twice, and the rest paid above the plan\'s fee schedule.' },
     { action: (page) => scrollTo(page, '[data-testid="findings-providers"]', 'center'),
-      text: 'Rolled up by provider, the pattern is plain: one therapy provider, one code still paid at last year\'s rate.' },
+      text: 'Rolled up by provider, the pattern is plain: nearly all of them sit with one therapy provider, on one code still paid at last year\'s rate.' },
   ] },
   { path: null, mayMentionNotFound: true, captionFirst: true,
     action: async (page) => { await scrollTo(page, '[data-testid="findings-list"]'); await approveOneFinding(page); },
