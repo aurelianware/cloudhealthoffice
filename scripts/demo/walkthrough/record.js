@@ -943,7 +943,12 @@ const RATE_CHANGE = [
     'The State raises a rate and makes it effective months ago. Which paid claims does it touch, and what is owed? Every record shown is synthetic.'],
     caption: 'A retroactive rate change on a synthetic Texas Medicaid plan: from the new fee schedule to the list of claims that were paid too little.' },
   { path: '/retro-rate', mayMentionNotFound: true,
-    action: (page) => page.locator('[data-testid="change-row"]').first().waitFor({ timeout: 30000 }),
+    action: async (page) => {
+      // Point at the change the video measures: the newest STAR row that raised a rate.
+      const row = page.locator('[data-testid="change-row"]').filter({ hasText: /STAR \(synthetic\)/ }).filter({ hasText: /1 up/ }).first();
+      await row.waitFor({ timeout: 30000 });
+      await row.hover();
+    },
     caption: 'The new fee schedule is loaded, and the change is on record: which schedule, which codes, and whether each rate went up or down.' },
   { path: null, mayMentionNotFound: true, captionFirst: true, action: measureRateChange,
     caption: 'One click measures the change against claims already paid. Every affected claim is priced again. Nothing is changed.' },
@@ -958,7 +963,18 @@ const RATE_CHANGE = [
     { action: (page) => scrollTo(page, '[data-testid="impact-csv"]', 'center'),
       text: 'And claim by claim: what the core paid, what it pays at the new rate, and the difference.' },
   ] },
-  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="impact-core-only"]', 'center'),
+  { path: null, mayMentionNotFound: true, action: async (page) => {
+      // The message is the last thing on the page, so the caption would cover it:
+      // add room below it, then bring it up to the middle of the screen.
+      await page.evaluate(() => {
+        if (document.getElementById('wt-bottom-room')) return;
+        const room = document.createElement('div');
+        room.id = 'wt-bottom-room';
+        room.style.height = '320px';
+        document.body.appendChild(room);
+      });
+      await scrollTo(page, '[data-testid="impact-core-only"]', 'center');
+    },
     caption: 'These claims were paid by the plan\'s core system, so they are corrected there. The claim list downloads as one file for its mass adjustment.' },
   { card: ['What a rate change costs, before anyone opens a spreadsheet.',
     'The sample rate change was made up to show the method. Cloud Health Office · cloudhealthoffice.com'],

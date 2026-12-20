@@ -1284,6 +1284,12 @@ def cmd_rate_change(_args) -> int:
         if schedule in seen or code not in (change.get("changedCodes") or []):
             continue
         seen.add(schedule)
+        if schedule.endswith(":TX-STAR-SYN"):
+            # The recording measures this one on screen; measuring it here too
+            # would list the same run twice on the Impact runs tab.
+            print(f"\n  {change.get('feeScheduleName')}: revision {change.get('previousRevision')} to "
+                  f"{change.get('newRevision')}, {change.get('linesRateIncreased')} up. Left for the recording to measure.")
+            continue
         print(f"\n  {change.get('feeScheduleName')}: revision {change.get('previousRevision')} to {change.get('newRevision')}, "
               f"codes {change.get('changedCodes')}, {change.get('linesRateIncreased')} up, {change.get('linesRateDecreased')} down")
         status, _, run = _call("POST", f"{CLAIMS_URL}/api/v1/claims/retro-rate/impact-runs", token,

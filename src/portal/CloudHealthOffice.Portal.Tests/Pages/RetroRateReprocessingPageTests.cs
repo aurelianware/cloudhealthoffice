@@ -130,7 +130,7 @@ public class RetroRateReprocessingPageTests : TestContext
 
         cut.WaitForAssertion(() => cut.Find("[data-testid=impact-core-only]").TextContent.Should().Contain("paid by your core system"));
         cut.FindAll("[data-testid=propose-button]").Should().BeEmpty();
-        cut.Find("[data-testid=impact-results]").TextContent.Should().Contain("Core claim, re-priced here");
+        cut.Find("[data-testid=impact-results]").TextContent.Should().Contain("Core claim");
     }
 
     [Fact]

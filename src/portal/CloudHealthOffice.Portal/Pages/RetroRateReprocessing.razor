@@ -76,7 +76,7 @@
 
         <MudTabPanel Text="Impact runs" data-testid="tab-impact">
             <MudGrid>
-                <MudItem xs="12" md="4">
+                <MudItem xs="12" md="3">
                     <MudSimpleTable Dense="true" Hover="true" data-testid="impact-runs">
                         <thead><tr><th>Run</th><th>Net</th></tr></thead>
                         <tbody>
@@ -98,7 +98,7 @@
                         <MudText Class="pa-4" Color="Color.Secondary">No impact runs yet. Measure a rate change to start one.</MudText>
                     }
                 </MudItem>
-                <MudItem xs="12" md="8">
+                <MudItem xs="12" md="9">
                     @if (_impact is { } run)
                     {
                         <MudPaper Class="pa-4" Outlined="true" data-testid="impact-detail">
@@ -150,6 +150,7 @@
                                     }
                                 </MudSelect>
                             </MudStack>
+                            <div style="overflow-x: auto;">
                             <MudSimpleTable Dense="true" Hover="true" data-testid="impact-results">
                                 <thead><tr><th>Claim</th><th>Service date</th><th>Provider</th><th>Plan</th><th>Matched by</th><th>Paid</th><th>Now</th><th>Difference</th><th></th></tr></thead>
                                 <tbody>
@@ -157,13 +158,13 @@
                                     {
                                         <tr data-testid="impact-result-row">
                                             <td><MudLink Href="@($"/claims/{Uri.EscapeDataString(c.ClaimId)}")">@(string.IsNullOrEmpty(c.ClaimNumber) ? c.ClaimId : c.ClaimNumber)</MudLink></td>
-                                            <td>@c.ServiceDateFrom.ToString("MM/dd/yyyy")</td>
+                                            <td style="white-space: nowrap;">@c.ServiceDateFrom.ToString("MM/dd/yyyy")</td>
                                             <td>@c.BillingProviderNpi</td>
-                                            <td>@c.BenefitPlanId</td>
+                                            <td style="white-space: nowrap;">@c.BenefitPlanId</td>
                                             <td>@MatchText(c.Match)</td>
-                                            <td>@Money(c.Paid)</td>
-                                            <td>@(c.Direction == "Undecided" ? "-" : Money(c.Repriced))</td>
-                                            <td>@(c.Direction == "Undecided" ? "-" : Money(c.NetPaidDelta))</td>
+                                            <td style="white-space: nowrap;">@Money(c.Paid)</td>
+                                            <td style="white-space: nowrap;">@(c.Direction == "Undecided" ? "-" : Money(c.Repriced))</td>
+                                            <td style="white-space: nowrap;">@(c.Direction == "Undecided" ? "-" : Money(c.NetPaidDelta))</td>
                                             <td>
                                                 <MudChip T="string" Size="Size.Small" Color="DirectionColor(c.Direction)" Variant="Variant.Outlined">@c.Direction</MudChip>
                                                 @if (c.PendCode is { } pc)
@@ -175,6 +176,7 @@
                                     }
                                 </tbody>
                             </MudSimpleTable>
+                            </div>
                             @if (_results.Count == 0)
                             {
                                 <MudText Class="pa-2" Color="Color.Secondary">No claims@(_direction is null ? "" : " " + _direction.ToLowerInvariant()).</MudText>
@@ -507,7 +509,7 @@
         "Supplemental" => "Supplemental payment",
         "PlanFallback" => "Plan, date and code",
         "NewSchedule" => "New schedule for the plan",
-        "CoreClaim" => "Core claim, re-priced here",
+        "CoreClaim" => "Core claim",
         _ => match,
     };
 
