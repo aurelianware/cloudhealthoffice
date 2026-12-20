@@ -661,7 +661,8 @@ def cmd_setup(_args) -> int:
         name = f"Sample Texas Medicaid {program['name']} {EFFECTIVE[:4]}".replace(" ", "%20").replace("(", "%28").replace(")", "%29")
         status, body = _multipart(
             f"{BENEFIT_URL}/api/v1/fee-schedules/import/csv?name={name}&effectiveDate={EFFECTIVE}&type=Medicaid"
-            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false", token, "file", "fee-schedule.csv", csv_bytes)
+            # replace=true so a seed after "rate-change" loads the sample rates again; the same file changes nothing.
+            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false&replace=true", token, "file", "fee-schedule.csv", csv_bytes)
         if status == 200:
             s.ok(f"{program['planId']}: {body.get('linesLoaded', '?') if isinstance(body, dict) else '?'} rates")
         elif status == 409:
@@ -1260,11 +1261,15 @@ def cmd_rate_change(_args) -> int:
         name = f"Sample Texas Medicaid {program['name']} {EFFECTIVE[:4]}".replace(" ", "%20").replace("(", "%28").replace(")", "%29")
         status, body = _multipart(
             f"{BENEFIT_URL}/api/v1/fee-schedules/import/csv?name={name}&effectiveDate={EFFECTIVE}&type=Medicaid"
-            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false", token, "file", "fee-schedule.csv", csv_bytes)
-        if status == 200:
-            s.ok(f"{program['planId']}: new schedule loaded")
+            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false&replace=true", token, "file", "fee-schedule.csv", csv_bytes)
+        outcome = str(body.get("outcome")) if isinstance(body, dict) else ""
+        # The outcome arrives as its name or its number (Replaced is 2, Unchanged 3).
+        if status == 200 and outcome in ("Replaced", "2"):
+            s.ok(f"{program['planId']}: new schedule loaded (revision recorded)")
+        elif status == 200 and outcome in ("Unchanged", "3"):
+            s.ok(f"{program['planId']}: the raised rate was already loaded")
         else:
-            s.fail(f"{program['planId']} fee schedule not replaced", status, body)
+            s.fail(f"{program['planId']} fee schedule not replaced (outcome {outcome or 'unknown'})", status, body)
 
     # What the change history recorded, then a dry run of each against paid claims,
     # so the log shows whether the screen will have something to measure.
@@ -1291,7 +1296,8 @@ def cmd_rate_change(_args) -> int:
         for note in (run.get("notes") or [])[:4]:
             print(f"     note: {note}")
     if not seen:
-        s.fail(f"no recorded change names {code}", status, rows[:2])
+        s.fail(f"no recorded change names {code}", status, [
+            {k: r.get(k) for k in ("id", "kind", "newRevision", "changedCodes", "changedAt")} for r in rows[:6]])
     print(f"\nPortal: Rate change reprocessing ({PORTAL_URL}/retro-rate). Run 'seed' afterwards to load the original rates again.")
     return 0 if s.failed == 0 else 1
 
