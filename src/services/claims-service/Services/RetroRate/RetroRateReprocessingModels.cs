@@ -29,6 +29,9 @@ public static class RetroRateItemAction
     /// <summary>Approved but not yet paid (no 835): it cannot be adjusted; re-run the impact once it is paid.</summary>
     public const string SkipNotYetPaid = "SkipNotYetPaid";
 
+    /// <summary>The claim was paid by the plan's core system, not here; it is adjusted in the core.</summary>
+    public const string SkipCoreClaim = "SkipCoreClaim";
+
     /// <summary>The plan reports rate changes but does not adjust claims for them (settled another way, such as cost settlement).</summary>
     public const string SkipReportOnly = "SkipReportOnly";
 

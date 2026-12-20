@@ -88,6 +88,8 @@ public sealed class RetroRateImpactService : IRetroRateImpactService
             PlanKeys = RetroRateMatcher.PlanKeys(change),
             ServiceFrom = from,
             ServiceBefore = before,
+            IncludeCoreClaimsWithoutPlan = true,
+            CoreProcedureCodes = RetroRateMatcher.CoreProcedureCodes(change),
         };
 
         // One extra row tells a truncated read from an exact fit.
@@ -101,14 +103,21 @@ public sealed class RetroRateImpactService : IRetroRateImpactService
         {
             ct.ThrowIfCancellationRequested();
             var match = RetroRateMatcher.Match(claim, change);
-            if (match is null) continue;
+            // A claim from the core's file names no plan: re-price it, then keep it only if this schedule priced it.
+            var coreLines = match is null ? RetroRateMatcher.CoreClaimLines(claim, change) : [];
+            if (match is null && coreLines.Count == 0) continue;
 
             try
             {
                 var context = await _pipeline
                     .EvaluateShadowAsync(tenantId, ShadowAdjudicationService.DetachedCopy(claim), actorId, $"retro-rate:{run.Id}", ct)
                     .ConfigureAwait(false);
+                match ??= RetroRateMatcher.ConfirmCoreClaim(coreLines, context.AdjudicationResult?.LinePricing, change);
+                if (match is null) continue;
+
                 var result = Build(claim, context, match, _options.Tolerance);
+                if (string.IsNullOrWhiteSpace(result.BenefitPlanId))
+                    result.BenefitPlanId = context.Claim?.BenefitPlanId ?? change.DefaultForPlanId;
                 result.RunId = run.Id;
                 result.TenantId = tenantId;
                 results.Add(result);
@@ -220,6 +229,8 @@ public sealed class RetroRateImpactService : IRetroRateImpactService
             run.Notes.Add($"More paid claims are in scope than this run read ({run.CandidatesRead}); run again with a higher limit or raise {RetroRateOptions.SectionName}:MaxClaimsPerRun.");
         if (run.CountsByMatch.TryGetValue(RetroRateMatch.PlanFallback, out var fallback) && fallback > 0)
             run.Notes.Add($"{fallback} claim(s) were priced before CHO recorded which schedule priced each line, so they were matched by plan, date and code. Some may have been priced on a provider contract rather than this schedule; their re-price shows the difference either way.");
+        if (run.CountsByMatch.TryGetValue(RetroRateMatch.CoreClaim, out var core) && core > 0)
+            run.Notes.Add($"{core} claim(s) were loaded from your core system's claim file. Each is compared with what the core paid, and is corrected in the core: use the claim list for its mass adjustment. A reprocessing run here leaves these claims alone.");
         if (change.Kind == FeeScheduleChangeKind.Created)
             run.Notes.Add("This is a new schedule. Claims on its plan with dates of service it now covers were re-priced; where it does not apply to them (a provider contract wins), they come back Unchanged.");
         if (run.CountsByDirection.GetValueOrDefault(RetroRateDirection.Undecided) > 0)

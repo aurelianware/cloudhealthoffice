@@ -101,6 +101,11 @@ latest change. The run:
      a provider contract may have priced it instead;
    - `NewSchedule`: the change created a schedule effective back over claims
      on its plan that were priced on something else.
+   - `CoreClaim`: the claim was loaded from the plan's core system (a claim
+     file drop). The core's file names no plan, so these are read by date and
+     changed code, re-priced, and kept only when the re-price used this
+     schedule on a line billing a changed code. Each is compared with what
+     the core paid.
 4. Re-prices each one through the shadow pipeline (the same read-only stages
    shadow adjudication uses: no persistence, no event, no accumulator write)
    and compares it with what was paid, line by line.
@@ -119,6 +124,11 @@ GET /api/v1/claims/retro-rate/impact-runs/{runId}
 GET /api/v1/claims/retro-rate/impact-runs/{runId}/results?direction=Underpaid&limit=200
 GET /api/v1/claims/retro-rate/impact-runs/{runId}/claims.csv
 ```
+
+A plan that runs CHO beside its core uses the impact run as the answer: the
+claim list (`claims.csv`, or "Claim list (CSV)" on the portal's Rate change
+reprocessing page) goes to the core's own mass adjustment. A reprocessing run
+skips those claims.
 
 Limits:
 
@@ -152,6 +162,7 @@ GET  /api/v1/claims/retro-rate/reprocessing-runs[/{id}]
 | Overpaid, plan not opted in | `SkipRecoupmentNotOptedIn`: left as paid |
 | Undecided | `SkipUndecided`: a person looks first |
 | Approved, not yet paid | `SkipNotYetPaid`: an adjustment needs a paid claim; re-run the impact after the payment cycle |
+| Loaded from the core (`CoreClaim`) | `SkipCoreClaim`: the core paid it, so the core adjusts it |
 | Unchanged | not listed |
 
 The plan shows the claims to adjust, the expected additional payment and
