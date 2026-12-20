@@ -741,6 +741,7 @@
       var email = document.getElementById('cs-email').value.trim();
       var topic = topicEl ? topicEl.value : '';
       var message = document.getElementById('cs-message').value.trim();
+      // Optional: name, organization, work email and topic are all a first reply needs.
       var evaluating = form.querySelector('input[name="evaluating"]:checked');
 
       if (topic === 'support') {
@@ -749,7 +750,7 @@
         return;
       }
 
-      if (!name || !org || !email || !topic || !message || !evaluating) {
+      if (!name || !org || !email || !topic) {
         showError('Please fill in all required fields before submitting.');
         return;
       }
@@ -810,7 +811,7 @@
         track('contact_form_submit', {
           form_topic: topic,
           interest_kind: meta.kind,
-          evaluating: evaluating.value,
+          evaluating: evaluating ? evaluating.value : 'not-given',
           deployment_model: deploymentEl ? deploymentEl.value : '',
           ref_site: attribution ? attribution.ref_site : '',
           ref_article: attribution ? attribution.ref_article : '',

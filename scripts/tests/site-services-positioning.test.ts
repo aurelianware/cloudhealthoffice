@@ -398,12 +398,14 @@ describe('Services & deployment positioning', () => {
         expect(contact).toContain(`for="${id}"`);
       }
       expect(contact).toMatch(/id="cs-email"[^>]*required/);
-      expect(contact).toMatch(/name="evaluating" value="software" required/);
+      // Only what a first reply needs is required; the evaluation stance and the message are optional.
+      expect(contact).not.toMatch(/name="evaluating" value="software" required/);
+      expect(contact).not.toMatch(/id="cs-message"[^>]*required/);
       expect(contact).toContain('<legend class="contact-form-legend">');
     });
 
-    it('validates required fields, including the evaluation stance, before submitting', () => {
-      expect(contact).toContain('if (!name || !org || !email || !topic || !message || !evaluating)');
+    it('requires name, organization, email and topic before submitting', () => {
+      expect(contact).toContain('if (!name || !org || !email || !topic)');
       expect(contact).toContain('Please fill in all required fields before submitting.');
     });
 
