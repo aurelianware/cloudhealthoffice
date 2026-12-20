@@ -917,7 +917,7 @@ const RESULTS = [
 // ── A backdated rate change, sized against paid claims (Texas demo data) ────
 // Rate change reprocessing: the recorded fee schedule change, one click to
 // measure it against claims already paid, who is owed what, and the step that
-// would correct them. Nothing is adjusted on camera. Needs the Texas demo's
+// claim list that goes back to the core. Nothing is adjusted on camera. Needs the Texas demo's
 // `rate-change` action the same day (and `seed` afterwards to undo it).
 const owed = { claims: null, amount: null };
 
@@ -955,11 +955,11 @@ const RATE_CHANGE = [
     } },
     { action: (page) => scrollTo(page, '[data-testid="impact-providers"]', 'center'),
       text: 'By provider, largest first: who is owed, and how much.' },
-    { action: (page) => scrollTo(page, '[data-testid="impact-results"]'),
-      text: 'And claim by claim: what was paid, what it pays at the new rate, and the difference.' },
+    { action: (page) => scrollTo(page, '[data-testid="impact-csv"]', 'center'),
+      text: 'And claim by claim: what the core paid, what it pays at the new rate, and the difference.' },
   ] },
-  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="propose-button"]', 'center'),
-    caption: 'Correcting them is a proposed run. Nothing changes until a second person approves it.' },
+  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="impact-core-only"]', 'center'),
+    caption: 'These claims were paid by the plan\'s core system, so they are corrected there. The claim list downloads as one file for its mass adjustment.' },
   { card: ['What a rate change costs, before anyone opens a spreadsheet.',
     'The sample rate change was made up to show the method. Cloud Health Office · cloudhealthoffice.com'],
     caption: 'Synthetic data only. No claim was adjusted in this video.' },
