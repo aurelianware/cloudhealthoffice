@@ -425,11 +425,31 @@
     }
   }
 
+  /* ---------- demo videos: started, and watched to the end ---------- */
+  // Media events do not bubble, so listen in the capture phase. Each video
+  // reports its start and its end once per page view.
+  function initVideoEvents() {
+    var reported = {};
+    function report(e, kind) {
+      var v = e.target;
+      if (!v || v.tagName !== 'VIDEO') return;
+      var src = v.currentSrc || (v.querySelector('source') || {}).src || '';
+      var name = src.split('/').pop().replace(/\.[a-z0-9]+$/i, '') || 'video';
+      var key = kind + ':' + name;
+      if (reported[key]) return;
+      reported[key] = true;
+      choTrack(kind, { video_name: name, page_path: pagePath() });
+    }
+    document.addEventListener('play', function (e) { report(e, 'video_start'); }, true);
+    document.addEventListener('ended', function (e) { report(e, 'video_complete'); }, true);
+  }
+
   function init() {
     getAnonymousId();
     captureAttribution();
     firePageView();
     initScrollDepth();
+    initVideoEvents();
     document.addEventListener(
       'click',
       function (e) {
