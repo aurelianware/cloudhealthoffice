@@ -10,6 +10,7 @@
 #   ./scripts/demo/texas/demo.sh up        # add the node, wait for the services, apply the Texas settings
 #   ./scripts/demo/texas/demo.sh connect   # port-forwards for the portal and the APIs (leave running)
 #   ./scripts/demo/texas/demo.sh seed      # plans, providers, today's file drop, Texas PA clocks
+#   ./scripts/demo/texas/demo.sh fresh-findings  # clear the recovery worklist, then seed (before a recording)
 #   ./scripts/demo/texas/demo.sh codesets  # CMS ICD-10-CM/PCS and HCPCS releases into terminology-service (seed does this)
 #   ./scripts/demo/texas/demo.sh clocks    # today's Texas PA requests only, fresh (before a showing)
 #   ./scripts/demo/texas/demo.sh appeals   # sample appeals, a grievance and an acknowledgment letter (seed does this)
@@ -306,8 +307,37 @@ cmd_appeals() {
   return "$rc"
 }
 
+# Clear the recovery worklist, then seed. A finding stays on the worklist until
+# someone reviews it, and each day's sample file is a different set of claims,
+# so after a few days the worklist holds findings from files no longer loaded.
+# Before a recording, this leaves only what today's file produces. Deletes
+# shadow findings for the demo tenant only; claims, runs and reports are kept.
+cmd_fresh_findings() {
+  need kubectl python3 curl
+  say "Clearing the recovery worklist for tenant '$TENANT'"
+  local user pass
+  user="$(kubectl get secret mongodb-auth -n "$NAMESPACE" -o jsonpath='{.data.username}' | base64 -d)"
+  pass="$(kubectl get secret mongodb-auth -n "$NAMESPACE" -o jsonpath='{.data.password}' | base64 -d)"
+  kubectl exec -n "$NAMESPACE" mongodb-0 -c mongodb -- mongosh --quiet \
+    --username "$user" --password "$pass" --authenticationDatabase admin --eval "
+const filter = { \$or: [{ TenantId: '$TENANT' }, { tenantId: '$TENANT' }] };
+let total = 0;
+for (const { name } of db.adminCommand({ listDatabases: 1, nameOnly: true }).databases) {
+  if (['admin', 'config', 'local'].includes(name)) continue;
+  const d = db.getSiblingDB(name);
+  if (!d.getCollectionNames().includes('ShadowFindings')) continue;
+  const n = d.getCollection('ShadowFindings').deleteMany(filter).deletedCount;
+  print('  deleted ' + n + ' findings from ' + name + '.ShadowFindings');
+  total += n;
+}
+print('  ' + total + ' findings cleared');
+"
+  cmd_seed
+}
+
 case "${1:-}" in
   up) cmd_up ;;
+  fresh-findings) cmd_fresh_findings ;;
   down) cmd_down ;;
   status) cmd_status ;;
   overlay) cmd_overlay ;;
@@ -317,5 +347,5 @@ case "${1:-}" in
   clocks) cmd_clocks ;;
   appeals) cmd_appeals ;;
   codesets) cmd_codesets ;;
-  *) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

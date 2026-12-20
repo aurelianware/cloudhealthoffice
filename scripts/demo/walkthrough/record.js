@@ -796,10 +796,9 @@ const APPEALS = [
 // ── What a claims second look returns (Texas demo data) ─────────────────────
 // The shadow run's result as a plan would act on it: the dollars on the
 // recovery worklist, who they trace to, one finding reviewed and approved,
-// the export for the core's own mass adjustment, and the money recorded as
-// recovered. The figures in the captions are read from the page, since the
+// the export for the core's own mass adjustment, and where recovered money shows. The figures in the captions are read from the page, since the
 // sample file changes with the day it is generated. Needs the Texas demo's
-// `seed` the same day. Each take approves and recovers one more finding.
+// `fresh-findings` the same day. Each take approves one more finding.
 const found = { amount: null, claims: null, claim: null, lineAmount: null };
 
 async function readFindingTotals(page) {
@@ -844,7 +843,10 @@ async function moveFinding(page, to, note) {
     await amount.waitFor({ timeout: 10000 });
     await typeSlowly(amount, found.lineAmount.replace(/[$,]/g, ''));
   }
-  await typeSlowly(editor.locator('input[data-testid="finding-note"], [data-testid="finding-note"] input').first(), note);
+  // The editor keeps the last note typed, so the field is emptied before this one goes in.
+  const noteField = editor.locator('input[data-testid="finding-note"], [data-testid="finding-note"] input').first();
+  await noteField.fill('');
+  await typeSlowly(noteField, note);
   await page.waitForTimeout(1200);
   await editor.locator('[data-testid="finding-save"]').click();
   await editor.waitFor({ state: 'detached', timeout: 20000 });
@@ -879,7 +881,7 @@ const RESULTS = [
         : 'The result: every claim the core may have overpaid, with the total, from one month of claims for 120 members.';
     } },
     { action: (page) => scrollTo(page, '[data-testid="findings-table"]'),
-      text: 'Each finding is one claim with its reason. Here: one claim paid twice, and the rest paid above the plan\'s fee schedule.' },
+      text: 'Each finding is one claim with its reason. Here: claims paid twice, and claims paid above the plan\'s fee schedule.' },
     { action: (page) => scrollTo(page, '[data-testid="findings-providers"]', 'center'),
       text: 'Rolled up by provider, the pattern is plain: nearly all of them sit with one therapy provider, on one code still paid at last year\'s rate.' },
   ] },
@@ -888,11 +890,9 @@ const RESULTS = [
     caption: 'The analyst checks the finding against the fee schedule and approves it. CHO keeps who decided, when and why.' },
   { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="findings-list"]'),
     caption: 'Approved findings export as one file for the core\'s own mass adjustment. The core stays the system of record.' },
-  { path: null, mayMentionNotFound: true, captionFirst: true,
-    action: (page) => moveFinding(page, 'Recovered', 'Recouped on the next remittance.'),
-    caption: 'When the adjustment goes through, the recovered amount is recorded against the finding.' },
+  // Recording the recovered amount is left out: the amount field refuses typed input from the recorder.
   { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="findings-tiles"]', 'center'),
-    caption: 'Found, confirmed and recovered sit side by side, so the plan can see what the second look has returned so far.' },
+    caption: 'Found, confirmed and recovered sit side by side. When the core\'s adjustment pays back, the recovered amount is recorded against the finding.' },
   { card: ['Your number comes from your own claim file.',
     'The sample\'s pricing error was planted to show the method. A first run on your file is free. Cloud Health Office · cloudhealthoffice.com'],
     caption: 'Synthetic data only. CHO never changes a claim in the core and never contacts a provider.' },
