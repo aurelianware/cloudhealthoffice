@@ -436,3 +436,15 @@ def test_seed_appeals_says_to_run_the_drop_when_there_are_no_claims(monkeypatch,
     monkeypatch.setattr(tx_demo, "_call", _FakeServices({}))
     assert tx_demo.cmd_seed_appeals(None) == 1
     assert "demo.sh drop" in capsys.readouterr().out
+
+
+def test_the_rate_change_raises_one_code_and_leaves_the_rest():
+    original = (tx_demo.FIXTURES / "fee-schedule.csv").read_bytes()
+    changed = tx_demo.rate_change_csv(original)
+    before, after = original.decode().splitlines(), changed.decode().splitlines()
+    assert len(before) == len(after)
+    differing = [(b, a) for b, a in zip(before, after) if b != a]
+    assert len(differing) == 1
+    old, new = (row.split(",") for row in differing[0])
+    assert old[0] == new[0] == tx_demo.RATE_CHANGE["code"]
+    assert float(new[3]) > float(old[3]) and float(new[4]) > float(old[4])

@@ -1229,6 +1229,73 @@ def cmd_fhir(args) -> int:
     return 0
 
 
+# ── a retroactive rate change ────────────────────────────────────────────────
+# The State raises one rate and backdates it. Loading the new schedule records
+# the change; Rate change reprocessing (/retro-rate) then measures it against
+# the claims already paid. "seed" loads the original schedule again.
+RATE_CHANGE = {"code": "99214", "non_facility": 82.40, "facility": 60.20}
+
+
+def rate_change_csv(original: bytes) -> bytes:
+    """The sample fee schedule with RATE_CHANGE applied to its one code."""
+    out, hit = [], False
+    for line in original.decode().splitlines():
+        cells = line.split(",")
+        if cells[0] == RATE_CHANGE["code"] and len(cells) >= 5:
+            cells[3], cells[4] = f"{RATE_CHANGE['non_facility']:.2f}", f"{RATE_CHANGE['facility']:.2f}"
+            hit = True
+        out.append(",".join(cells))
+    if not hit:
+        raise ValueError(f"{RATE_CHANGE['code']} is not in the sample fee schedule")
+    return ("\n".join(out) + "\n").encode()
+
+
+def cmd_rate_change(_args) -> int:
+    token = cho_demo.mint_token(TENANT)
+    s = Steps()
+    code = RATE_CHANGE["code"]
+    print(f"Retroactive rate change for tenant '{TENANT}': {code} raised to ${RATE_CHANGE['non_facility']:.2f}, effective {EFFECTIVE}\n")
+    csv_bytes = rate_change_csv((FIXTURES / "fee-schedule.csv").read_bytes())
+    for program in PROGRAMS.values():
+        name = f"Sample Texas Medicaid {program['name']} {EFFECTIVE[:4]}".replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+        status, body = _multipart(
+            f"{BENEFIT_URL}/api/v1/fee-schedules/import/csv?name={name}&effectiveDate={EFFECTIVE}&type=Medicaid"
+            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false", token, "file", "fee-schedule.csv", csv_bytes)
+        if status == 200:
+            s.ok(f"{program['planId']}: new schedule loaded")
+        else:
+            s.fail(f"{program['planId']} fee schedule not replaced", status, body)
+
+    # What the change history recorded, then a dry run of each against paid claims,
+    # so the log shows whether the screen will have something to measure.
+    status, _, changes = _call("GET", f"{BENEFIT_URL}/api/v1/fee-schedules/changes?limit=30", token)
+    rows = changes if isinstance(changes, list) else (changes or {}).get("items") if isinstance(changes, dict) else None
+    if status != 200 or not isinstance(rows, list):
+        s.fail("read the fee schedule change history", status, changes)
+        return 1
+    seen = set()
+    for change in rows:
+        schedule = change.get("feeScheduleId")
+        if schedule in seen or code not in (change.get("changedCodes") or []):
+            continue
+        seen.add(schedule)
+        print(f"\n  {change.get('feeScheduleName')}: revision {change.get('previousRevision')} to {change.get('newRevision')}, "
+              f"codes {change.get('changedCodes')}, {change.get('linesRateIncreased')} up, {change.get('linesRateDecreased')} down")
+        status, _, run = _call("POST", f"{CLAIMS_URL}/api/v1/claims/retro-rate/impact-runs", token,
+                               {"feeScheduleId": schedule, "revision": change.get("newRevision")})
+        if status not in (200, 201) or not isinstance(run, dict):
+            s.fail(f"dry run for {schedule}", status, run)
+            continue
+        summary = {k: v for k, v in run.items() if not isinstance(v, (list, dict)) and k not in ("id", "tenantId")}
+        s.ok(f"dry run: {json.dumps(summary, default=str)[:900]}")
+        for note in (run.get("notes") or [])[:4]:
+            print(f"     note: {note}")
+    if not seen:
+        s.fail(f"no recorded change names {code}", status, rows[:2])
+    print(f"\nPortal: Rate change reprocessing ({PORTAL_URL}/retro-rate). Run 'seed' afterwards to load the original rates again.")
+    return 0 if s.failed == 0 else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1243,6 +1310,7 @@ def main() -> int:
     drop_run.set_defaults(func=cmd_drop_run)
     sub.add_parser("seed-pa").set_defaults(func=cmd_seed_pa)
     sub.add_parser("seed-appeals").set_defaults(func=cmd_seed_appeals)
+    sub.add_parser("rate-change").set_defaults(func=cmd_rate_change)
     sub.add_parser("call-prep").set_defaults(func=cmd_call_prep)
     sub.add_parser("report").set_defaults(func=cmd_report)
     fhir = sub.add_parser("fhir")

@@ -11,6 +11,7 @@
 #   ./scripts/demo/texas/demo.sh connect   # port-forwards for the portal and the APIs (leave running)
 #   ./scripts/demo/texas/demo.sh seed      # plans, providers, today's file drop, Texas PA clocks
 #   ./scripts/demo/texas/demo.sh fresh-findings  # clear the recovery worklist, then seed (before a recording)
+#   ./scripts/demo/texas/demo.sh rate-change  # load a backdated rate increase and measure it (seed undoes it)
 #   ./scripts/demo/texas/demo.sh codesets  # CMS ICD-10-CM/PCS and HCPCS releases into terminology-service (seed does this)
 #   ./scripts/demo/texas/demo.sh clocks    # today's Texas PA requests only, fresh (before a showing)
 #   ./scripts/demo/texas/demo.sh appeals   # sample appeals, a grievance and an acknowledgment letter (seed does this)
@@ -335,8 +336,21 @@ print('  ' + total + ' findings cleared');
   cmd_seed
 }
 
+# A retroactive rate change for the Rate change reprocessing screen: one code
+# raised on the sample fee schedule, then a dry run against the paid claims.
+# "seed" puts the original rates back.
+cmd_rate_change() {
+  need python3 curl
+  local own; own=$(open_ports)
+  local rc=0
+  python3 "$HERE/tx_demo.py" rate-change || rc=$?
+  [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  return "$rc"
+}
+
 case "${1:-}" in
   up) cmd_up ;;
+  rate-change) cmd_rate_change ;;
   fresh-findings) cmd_fresh_findings ;;
   down) cmd_down ;;
   status) cmd_status ;;
@@ -347,5 +361,5 @@ case "${1:-}" in
   clocks) cmd_clocks ;;
   appeals) cmd_appeals ;;
   codesets) cmd_codesets ;;
-  *) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

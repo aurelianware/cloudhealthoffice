@@ -30,6 +30,7 @@ on:
           - call-tracking
           - appeals-grievances
           - claims-results
+          - rate-change
         default: prior-auth
       connect:
         description: "How the runner reaches the portal"

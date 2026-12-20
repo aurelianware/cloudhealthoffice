@@ -914,12 +914,64 @@ const RESULTS = [
     caption: 'Synthetic data only. CHO never changes a claim in the core and never contacts a provider.' },
 ];
 
+// ── A backdated rate change, sized against paid claims (Texas demo data) ────
+// Rate change reprocessing: the recorded fee schedule change, one click to
+// measure it against claims already paid, who is owed what, and the step that
+// would correct them. Nothing is adjusted on camera. Needs the Texas demo's
+// `rate-change` action the same day (and `seed` afterwards to undo it).
+const owed = { claims: null, amount: null };
+
+async function measureRateChange(page) {
+  // The STAR schedule's change that raised a rate; each seed also records a no-change reload.
+  const row = page.locator('[data-testid="change-row"]').filter({ hasText: /STAR \(synthetic\)/ }).filter({ hasText: /1 up/ }).first();
+  await row.waitFor({ timeout: 30000 }).catch(() => {
+    throw new Error('No recorded rate increase on the STAR schedule; run the Texas demo workflow\'s "rate-change" action first');
+  });
+  await row.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  await row.locator('[data-testid="measure-button"]').click();
+  await page.locator('[data-testid="impact-detail"]').first().waitFor({ timeout: 120000 });
+  await page.locator('[data-testid="impact-underpaid"]').first().waitFor({ timeout: 30000 });
+  const tile = (await page.locator('[data-testid="impact-underpaid"]').first().innerText()).replace(/\s+/g, ' ');
+  const m = tile.match(/^\s*([\d,]+)\s+Underpaid\s*·\s*(\$[\d,]+(?:\.\d{2})?)/i);
+  if (m) [, owed.claims, owed.amount] = m;
+  await page.waitForTimeout(1200);
+}
+
+const RATE_CHANGE = [
+  { card: ['A backdated rate change, sized in a minute',
+    'The State raises a rate and makes it effective months ago. Which paid claims does it touch, and what is owed? Every record shown is synthetic.'],
+    caption: 'A retroactive rate change on a synthetic Texas Medicaid plan: from the new fee schedule to the list of claims that were paid too little.' },
+  { path: '/retro-rate', mayMentionNotFound: true,
+    action: (page) => page.locator('[data-testid="change-row"]').first().waitFor({ timeout: 30000 }),
+    caption: 'The new fee schedule is loaded, and the change is on record: which schedule, which codes, and whether each rate went up or down.' },
+  { path: null, mayMentionNotFound: true, captionFirst: true, action: measureRateChange,
+    caption: 'One click measures the change against claims already paid. Every affected claim is priced again. Nothing is changed.' },
+  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="impact-detail"]'), captions: [
+    { get text() {
+      return owed.amount
+        ? `The answer: ${owed.claims} claims were paid at the old rate, and providers are owed ${owed.amount}.`
+        : 'The answer: how many claims were paid at the old rate, and what providers are owed.';
+    } },
+    { action: (page) => scrollTo(page, '[data-testid="impact-providers"]', 'center'),
+      text: 'By provider, largest first: who is owed, and how much.' },
+    { action: (page) => scrollTo(page, '[data-testid="impact-results"]'),
+      text: 'And claim by claim: what was paid, what it pays at the new rate, and the difference.' },
+  ] },
+  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="propose-button"]', 'center'),
+    caption: 'Correcting them is a proposed run. Nothing changes until a second person approves it.' },
+  { card: ['What a rate change costs, before anyone opens a spreadsheet.',
+    'The sample rate change was made up to show the method. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'Synthetic data only. No claim was adjusted in this video.' },
+];
+
 const WALKTHROUGHS = {
   'prior-auth': PRIOR_AUTH, 'full-tour': FULL_TOUR, texas: TEXAS,
   'cms0057-prior-auth': CMS0057_PA, 'shadow-adjudication': SHADOW,
   'call-tracking': CALL_TRACKING,
   'appeals-grievances': APPEALS,
   'claims-results': RESULTS,
+  'rate-change': RATE_CHANGE,
 };
 
 async function showCaption(page, text, index, total) {
