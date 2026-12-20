@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-12-19T07:12:47Z",
-  "sourceCommit": "979e267389fc826cb3058ee4cbfadb28bb5ec8ad",
-  "sourceCommitShort": "979e267389fc",
-  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/979e267389fc826cb3058ee4cbfadb28bb5ec8ad",
+  "generatedAtUtc": "2026-12-20T07:20:46Z",
+  "sourceCommit": "1087158d3c3eb24d10b3e493bdebbb6d5cddecad",
+  "sourceCommitShort": "1087158d3c3e",
+  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/1087158d3c3eb24d10b3e493bdebbb6d5cddecad",
   "dataClassification": "synthetic",
   "relationshipToCmsAcceptance": "Independent of CMS-0057-F acceptance evidence and of the Da Vinci interoperability snapshot. A kit result never changes a CMS-0057-F scenario status, and no result here is CMS, ONC or HL7 certification.",
   "kits": [
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T06:52:20.0623756+00:00",
+      "testedAtUtc": "2026-12-20T06:57:32.1741852+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -112,18 +112,29 @@
         "pdex_workflow_member_match",
         "pdex_no_member_matches"
       ],
-      "status": "Passed",
+      "status": "Failed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T07:04:55.0712368+00:00",
+      "testedAtUtc": "2026-12-20T07:11:26.4438333+00:00",
       "tests": {
-        "passed": 13,
-        "failed": 0,
+        "passed": 12,
+        "failed": 1,
         "skipped": 0,
         "omitted": 0,
         "knownKitIssue": 0,
         "total": 13
       },
-      "failingTests": [],
+      "failingTests": [
+        {
+          "test": "pdex_one_match_profile_validation",
+          "result": "error",
+          "message": "Unable to connect to validator at http://inferno-validator:3500."
+        },
+        {
+          "test": "pdex_workflow_member_match",
+          "result": "error",
+          "message": "(no message)"
+        }
+      ],
       "notRunTests": [],
       "knownKitIssues": []
     },
@@ -151,7 +162,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T07:12:07.8247875+00:00",
+      "testedAtUtc": "2026-12-20T07:19:45.3221626+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -232,7 +243,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T06:41:19.7451787+00:00",
+      "testedAtUtc": "2026-12-20T06:44:20.9119369+00:00",
       "tests": {
         "passed": 41,
         "failed": 0,
@@ -387,7 +398,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T07:06:54.9067057+00:00",
+      "testedAtUtc": "2026-12-20T07:13:41.0060785+00:00",
       "tests": {
         "passed": 180,
         "failed": 0,
@@ -791,7 +802,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T06:38:54.3458605+00:00",
+      "testedAtUtc": "2026-12-20T06:41:19.2892494+00:00",
       "tests": {
         "passed": 31,
         "failed": 0,
@@ -836,7 +847,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T06:46:13.9414324+00:00",
+      "testedAtUtc": "2026-12-20T06:50:33.2308481+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1041,7 +1052,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T07:01:32.8595469+00:00",
+      "testedAtUtc": "2026-12-20T07:07:28.6568200+00:00",
       "tests": {
         "passed": 83,
         "failed": 0,
@@ -1100,7 +1111,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-19T07:09:50.6346848+00:00",
+      "testedAtUtc": "2026-12-20T07:16:54.8838207+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1156,15 +1167,15 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-19T07:12:07.8266226+00:00",
+    "generatedAtUtc": "2026-12-20T07:19:45.3254271+00:00",
     "environment": "CI",
-    "choCommit": "979e267389fc826cb3058ee4cbfadb28bb5ec8ad",
-    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/979e267389fc826cb3058ee4cbfadb28bb5ec8ad",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/50454154677",
+    "choCommit": "1087158d3c3eb24d10b3e493bdebbb6d5cddecad",
+    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/1087158d3c3eb24d10b3e493bdebbb6d5cddecad",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/50591054159",
     "dataClassification": "synthetic",
     "summary": {
-      "passed": 9,
-      "failed": 0,
+      "passed": 8,
+      "failed": 1,
       "skipped": 0,
       "notRun": 0,
       "total": 9
