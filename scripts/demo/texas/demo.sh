@@ -316,26 +316,32 @@ cmd_appeals() {
 # so after a few days the worklist holds findings from files no longer loaded.
 # Before a recording, this leaves only what today's file produces. Deletes
 # shadow findings for the demo tenant only; claims, runs and reports are kept.
-cmd_fresh_findings() {
-  need kubectl python3 curl
-  say "Clearing the recovery worklist for tenant '$TENANT'"
-  local user pass
+# Delete the demo tenant's documents from the named collections, in whichever
+# service database holds them. Only for synthetic demo data.
+clear_tenant_collections() {
+  local user pass list
   user="$(kubectl get secret mongodb-auth -n "$NAMESPACE" -o jsonpath='{.data.username}' | base64 -d)"
   pass="$(kubectl get secret mongodb-auth -n "$NAMESPACE" -o jsonpath='{.data.password}' | base64 -d)"
+  list="$(printf "'%s'," "$@")"
   kubectl exec -n "$NAMESPACE" mongodb-0 -c mongodb -- mongosh --quiet \
     --username "$user" --password "$pass" --authenticationDatabase admin --eval "
 const filter = { \$or: [{ TenantId: '$TENANT' }, { tenantId: '$TENANT' }] };
-let total = 0;
+const wanted = [${list%,}];
 for (const { name } of db.adminCommand({ listDatabases: 1, nameOnly: true }).databases) {
   if (['admin', 'config', 'local'].includes(name)) continue;
   const d = db.getSiblingDB(name);
-  if (!d.getCollectionNames().includes('ShadowFindings')) continue;
-  const n = d.getCollection('ShadowFindings').deleteMany(filter).deletedCount;
-  print('  deleted ' + n + ' findings from ' + name + '.ShadowFindings');
-  total += n;
+  for (const c of wanted) {
+    if (!d.getCollectionNames().includes(c)) continue;
+    print('  deleted ' + d.getCollection(c).deleteMany(filter).deletedCount + ' from ' + name + '.' + c);
+  }
 }
-print('  ' + total + ' findings cleared');
 "
+}
+
+cmd_fresh_findings() {
+  need kubectl python3 curl
+  say "Clearing the recovery worklist for tenant '$TENANT'"
+  clear_tenant_collections ShadowFindings
   cmd_seed
 }
 
@@ -343,7 +349,11 @@ print('  ' + total + ' findings cleared');
 # raised on the sample fee schedule, then a dry run against the paid claims.
 # "seed" puts the original rates back.
 cmd_rate_change() {
-  need python3 curl
+  need kubectl python3 curl
+  # Earlier measurements stay on the Impact runs tab; clear them so a recording
+  # shows only today's.
+  say "Clearing earlier impact runs for tenant '$TENANT'"
+  clear_tenant_collections RetroRateImpactRuns RetroRateImpactResults
   local own; own=$(open_ports)
   local rc=0
   python3 "$HERE/tx_demo.py" rate-change || rc=$?
