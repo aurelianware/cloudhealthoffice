@@ -122,6 +122,70 @@ public static class RetroRateMatcher
         return fallback.Count == 0 ? null : new MatchResult(RetroRateMatch.PlanFallback, fallback, null);
     }
 
+    /// <summary>
+    /// Procedure codes to narrow the read of core claims to, or empty when
+    /// the change cannot be narrowed that way (every code moved, or a changed
+    /// line is keyed by revenue code).
+    /// </summary>
+    public static IReadOnlyList<string> CoreProcedureCodes(FeeScheduleChange change)
+    {
+        var codes = change.ChangedCodes ?? [];
+        if (change.AllCodes || change.Kind != FeeScheduleChangeKind.Replaced || codes.Count == 0) return [];
+        return codes.Any(c => c.StartsWith("rev:", StringComparison.OrdinalIgnoreCase))
+            ? []
+            : codes.Select(c => c.Trim()).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// The lines of a claim loaded from the core that the change could reach:
+    /// in its dates and, for a replaced schedule, billing a changed code. The
+    /// core's file names no plan, so this is only a first cut:
+    /// <see cref="ConfirmCoreClaim"/> settles it after re-pricing. Empty for a
+    /// claim that is not from the core, names a plan, or records how it was priced.
+    /// </summary>
+    public static IReadOnlyList<int> CoreClaimLines(Claim claim, FeeScheduleChange change)
+    {
+        ArgumentNullException.ThrowIfNull(claim);
+        ArgumentNullException.ThrowIfNull(change);
+        if (claim.ExternalSource is null || !string.IsNullOrWhiteSpace(claim.BenefitPlanId)) return [];
+        if ((claim.AdjudicationResult?.LinePricing?.Count ?? 0) > 0) return [];
+
+        var (from, before) = ServiceWindow(change);
+        var codes = new HashSet<string>(change.ChangedCodes ?? [], StringComparer.OrdinalIgnoreCase);
+        var everyCode = change.AllCodes || change.Kind == FeeScheduleChangeKind.Created;
+
+        bool Reached(ClaimLine l)
+        {
+            var date = LineDate(claim, l).Date;
+            if (date < from.Date || (before is not null && date >= before.Value.Date)) return false;
+            if (everyCode) return true;
+            return (!string.IsNullOrWhiteSpace(l.ProcedureCode) && codes.Contains(l.ProcedureCode.Trim()))
+                   || (!string.IsNullOrWhiteSpace(l.RevenueCode) && codes.Contains($"rev:{l.RevenueCode.Trim()}"));
+        }
+
+        return claim.ClaimLines.Where(Reached).Select(l => l.LineNumber).Distinct().Order().ToList();
+    }
+
+    /// <summary>
+    /// Whether re-pricing a core claim used the changed schedule on any of
+    /// the lines <see cref="CoreClaimLines"/> picked. A claim priced on
+    /// something else (another plan's schedule, a provider contract) is not
+    /// touched by the change, whatever code it bills.
+    /// </summary>
+    public static MatchResult? ConfirmCoreClaim(
+        IReadOnlyList<int> lines, IEnumerable<ClaimLinePricing>? repriced, FeeScheduleChange change)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(change);
+        var onSchedule = (repriced ?? [])
+            .Where(p => string.Equals(p.FeeScheduleId, change.FeeScheduleId, StringComparison.Ordinal) && lines.Contains(p.LineNumber))
+            .Select(p => p.LineNumber)
+            .Distinct()
+            .Order()
+            .ToList();
+        return onSchedule.Count == 0 ? null : new MatchResult(RetroRateMatch.CoreClaim, onSchedule, null);
+    }
+
     private static DateTime LineDate(Claim claim, ClaimLine line) =>
         line.ServiceDateFrom != default ? line.ServiceDateFrom : claim.ServiceDateFrom;
 

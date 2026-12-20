@@ -1,6 +1,7 @@
 @page "/retro-rate"
 @attribute [Authorize]
 @using CloudHealthOffice.Portal.Services
+@using CloudHealthOffice.Portal.Infrastructure
 @inject IRetroRateService RetroRate
 @inject IUserContextService UserContextService
 @inject ISnackbar Snackbar
@@ -139,6 +140,8 @@
 
                             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-3">
                                 <MudText Typo="Typo.h6">Claims</MudText>
+                                <MudButton Href="@RetroRateImpactDownloadEndpoint.PathFor(run.Id)" Target="_blank" Variant="Variant.Outlined" Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.Download" data-testid="impact-csv">Claim list (CSV)</MudButton>
                                 <MudSelect T="string" Value="_direction" ValueChanged="FilterAsync" Label="Direction" Dense="true" Margin="Margin.Dense"
                                            Variant="Variant.Outlined" Clearable="true" Style="max-width: 200px;" data-testid="impact-direction">
                                     @foreach (var d in Directions)
@@ -157,7 +160,7 @@
                                             <td>@c.ServiceDateFrom.ToString("MM/dd/yyyy")</td>
                                             <td>@c.BillingProviderNpi</td>
                                             <td>@c.BenefitPlanId</td>
-                                            <td>@c.Match</td>
+                                            <td>@MatchText(c.Match)</td>
                                             <td>@Money(c.Paid)</td>
                                             <td>@(c.Direction == "Undecided" ? "-" : Money(c.Repriced))</td>
                                             <td>@(c.Direction == "Undecided" ? "-" : Money(c.NetPaidDelta))</td>
@@ -181,6 +184,13 @@
                                 @if (run.Count("Underpaid") + run.Count("Overpaid") == 0)
                                 {
                                     <MudText Color="Color.Secondary">Nothing to adjust: no claim's payment changes.</MudText>
+                                }
+                                else if (run.ClaimsAffected > 0 && run.CountsByMatch.GetValueOrDefault("CoreClaim") == run.ClaimsAffected)
+                                {
+                                    @* Every claim was paid by the plan's core: there is nothing here to adjust. *@
+                                    <MudText Typo="Typo.body2" data-testid="impact-core-only">
+                                        These claims were paid by your core system, so they are corrected there. Download the claim list above for its mass adjustment. Nothing here was changed.
+                                    </MudText>
                                 }
                                 else
                                 {
@@ -490,6 +500,17 @@
         _ => Color.Default,
     };
 
+    /// <summary>How a claim was tied to the rate change, in words.</summary>
+    internal static string MatchText(string match) => match switch
+    {
+        "Provenance" => "Priced on this schedule",
+        "Supplemental" => "Supplemental payment",
+        "PlanFallback" => "Plan, date and code",
+        "NewSchedule" => "New schedule for the plan",
+        "CoreClaim" => "Core claim, re-priced here",
+        _ => match,
+    };
+
     internal static string ActionText(string action) => action switch
     {
         "PayDifference" => "Pay difference",
@@ -497,6 +518,7 @@
         "SkipRecoupmentNotOptedIn" => "Skip (plan does not recoup)",
         "SkipUndecided" => "Skip (needs review)",
         "SkipNotYetPaid" => "Skip (not paid yet)",
+        "SkipCoreClaim" => "Skip (paid by the core)",
         "SkipReportOnly" => "Skip (report only plan)",
         "SkipOutsideLookback" => "Skip (outside lookback)",
         "SkipBelowMinimum" => "Skip (below minimum)",
@@ -508,6 +530,7 @@
         "SkipRecoupmentNotOptedIn" => "overpaid claim(s) left as paid: the plan has not opted in to recoupment.",
         "SkipUndecided" => "claim(s) left alone: the re-price pended or denied and needs a person.",
         "SkipNotYetPaid" => "claim(s) left alone: approved but not paid yet. Measure again once they are paid.",
+        "SkipCoreClaim" => "claim(s) left alone: they were paid by your core system. Adjust them there, from the claim list.",
         "SkipReportOnly" => "claim(s) reported only: the plan settles these rate changes outside claims.",
         "SkipOutsideLookback" => "claim(s) left as paid: the date of service is older than the plan's lookback.",
         "SkipBelowMinimum" => "claim(s) left as paid: the difference is below the plan's minimum adjustment.",

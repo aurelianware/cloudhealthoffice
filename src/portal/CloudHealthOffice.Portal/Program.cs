@@ -542,6 +542,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = Dat
 app.MapMemberDocumentDownload();
 app.MapDocumentDownload();
 app.MapShadowDiscrepancyDownload();
+app.MapRetroRateImpactDownload();
 app.MapShadowFindingsExport();
 
 app.MapControllers();

@@ -42,6 +42,15 @@ public static class RetroRateMatch
     /// claim was priced on another schedule before it existed.
     /// </summary>
     public const string NewSchedule = "NewSchedule";
+
+    /// <summary>
+    /// The claim was loaded from the plan's core system (a claim file), which
+    /// does not say which plan or schedule priced it. It bills a changed code
+    /// in the change's dates, and re-pricing it here used this schedule. It is
+    /// compared with what the core paid, and it is corrected in the core: a
+    /// reprocessing run leaves it alone.
+    /// </summary>
+    public const string CoreClaim = "CoreClaim";
 }
 
 /// <summary>What re-pricing would do to a paid claim.</summary>
@@ -219,4 +228,17 @@ public sealed record RetroRateCandidateQuery
 
     /// <summary>Dates of service before this are in scope; null = open.</summary>
     public DateTime? ServiceBefore { get; init; }
+
+    /// <summary>
+    /// Also read claims loaded from the core that carry no plan (the core's
+    /// file does not name one). Which of them the change touches is settled
+    /// by re-pricing: <see cref="RetroRateMatch.CoreClaim"/>.
+    /// </summary>
+    public bool IncludeCoreClaimsWithoutPlan { get; init; }
+
+    /// <summary>
+    /// Procedure codes a core claim must bill to be read; empty reads every
+    /// core claim in the dates (a schedule-level change, or revenue-code lines).
+    /// </summary>
+    public IReadOnlyList<string> CoreProcedureCodes { get; init; } = [];
 }
