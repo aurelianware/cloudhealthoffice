@@ -36,10 +36,10 @@
         "description": "Medicare claims repricing engine supporting RBRVS physician fee schedule, OPPS APC rates, and MS-DRG weights, with a sample RVU demo on this page. API access on request.",
         "offers": {
           "@type": "Offer",
-          "name": "Free Tier",
+          "name": "Self-hosted evaluation",
           "price": "0",
           "priceCurrency": "USD",
-          "description": "1,000 claims per month, all three Medicare fee schedules, full RVU breakdown"
+          "description": "Free for non-production use, run locally from the source. Hosted API access is arranged on request for pilots."
         },
         "author": {
           "@type": "Organization",
@@ -96,7 +96,7 @@
         "name": "Is the claims repricing tool really free?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. The free tier includes 1,000 claims per month across all three Medicare fee schedules with full RVU breakdown, modifier adjustments, and facility/non-facility rate differentiation. No credit card is required to get started."
+          "text": "The sample lookup on this page is free. The pricing engine can also be run locally from the source for non-production evaluation at no charge. Hosted API access is arranged on request for pilots; there is no self-serve hosted free tier yet."
         }
       },
       {
@@ -666,12 +666,8 @@
             <div class="trust-label">Fee Schedules</div>
           </div>
           <div class="trust-item">
-            <div class="trust-number">1,000</div>
-            <div class="trust-label">Free Claims / Month</div>
-          </div>
-          <div class="trust-item">
-            <div class="trust-number">0</div>
-            <div class="trust-label">Credit Card Required</div>
+            <div class="trust-number">$0</div>
+            <div class="trust-label">Self-hosted evaluation</div>
           </div>
         </div>
       </section>
@@ -707,12 +703,9 @@
 
       <!-- ===== FREE TIER DETAILS ===== -->
       <section class="assessment-section">
-        <h2>What's Included Free</h2>
+        <h2>Evaluate it free</h2>
         <div style="max-width:600px; margin:0 auto;">
           <ul style="list-style:none; padding:0;">
-            <li style="padding:12px 0; border-bottom:1px solid rgba(11, 31, 51, 0.075); color:#334155; font-size:0.95rem;">
-              <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> 1,000 claims per month
-            </li>
             <li style="padding:12px 0; border-bottom:1px solid rgba(11, 31, 51, 0.075); color:#334155; font-size:0.95rem;">
               <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> All three Medicare fee schedules (RBRVS, OPPS, MS-DRG)
             </li>
@@ -726,10 +719,10 @@
               <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> Multiple procedure payment reduction (MPPR)
             </li>
             <li style="padding:12px 0; border-bottom:1px solid rgba(11, 31, 51, 0.075); color:#334155; font-size:0.95rem;">
-              <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> REST API with JSON responses
+              <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> Run locally as a REST API, free for non-production use
             </li>
             <li style="padding:12px 0; color:#334155; font-size:0.95rem;">
-              <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> No credit card, no contract, no vendor lock-in
+              <span style="color:#0F766E; margin-right:10px; font-weight:700;">&#10003;</span> Hosted API access on request for pilots
             </li>
           </ul>
         </div>
