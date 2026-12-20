@@ -1268,6 +1268,16 @@ public class ClaimRepositoryMongo : IClaimRepository
         };
         if (query.PlanKeys.Count > 0)
             ties.Add(b.In(c => c.BenefitPlanId, query.PlanKeys));
+        if (query.IncludeCoreClaimsWithoutPlan)
+        {
+            // A claim loaded from the core's file names no plan; re-pricing decides whether the change reaches it.
+            var core = b.And(
+                b.Ne(c => c.ExternalSource, null),
+                b.Or(b.Eq(c => c.BenefitPlanId, null), b.Eq(c => c.BenefitPlanId, string.Empty)));
+            if (query.CoreProcedureCodes.Count > 0)
+                core &= b.ElemMatch(c => c.ClaimLines, Builders<ClaimLine>.Filter.In(l => l.ProcedureCode, query.CoreProcedureCodes));
+            ties.Add(core);
+        }
 
         var filter = b.And(
             b.Eq(c => c.TenantId, GetTenantId()),
