@@ -10,8 +10,11 @@
 #   ./scripts/demo/texas/demo.sh up        # add the node, wait for the services, apply the Texas settings
 #   ./scripts/demo/texas/demo.sh connect   # port-forwards for the portal and the APIs (leave running)
 #   ./scripts/demo/texas/demo.sh seed      # plans, providers, today's file drop, Texas PA clocks
+#   ./scripts/demo/texas/demo.sh fresh-findings  # clear the recovery worklist, then seed (before a recording)
+#   ./scripts/demo/texas/demo.sh rate-change  # load a backdated rate increase and measure it (seed undoes it)
 #   ./scripts/demo/texas/demo.sh codesets  # CMS ICD-10-CM/PCS and HCPCS releases into terminology-service (seed does this)
 #   ./scripts/demo/texas/demo.sh clocks    # today's Texas PA requests only, fresh (before a showing)
+#   ./scripts/demo/texas/demo.sh appeals   # sample appeals, a grievance and an acknowledgment letter (seed does this)
 #   ./scripts/demo/texas/demo.sh status    # nodes, pods and what it is costing
 #   ./scripts/demo/texas/demo.sh down      # remove the node: back to near-zero cost
 #
@@ -111,19 +114,22 @@ cmd_down() {
   credentials
   say "Removing every node from $POOL. Data stays on the volumes."
   # Draining can outlast gcloud's own wait (the nightly run of Nov 23 gave up
-  # while GKE was still removing the node), so start the resize and wait on
-  # the operation ourselves, for up to 50 minutes.
-  local op status i
-  op="$(gcloud container clusters resize "$CLUSTER" --node-pool "$POOL" --num-nodes 0 \
-    --location "$LOCATION" --project "$(project)" --quiet --async --format='value(name)')"
+  # while GKE was still removing the node), so start the resize without
+  # waiting and count the nodes ourselves, for up to 50 minutes. The resize
+  # prints no operation name with --async, so there is no operation to poll.
+  local nodes i
+  gcloud container clusters resize "$CLUSTER" --node-pool "$POOL" --num-nodes 0 \
+    --location "$LOCATION" --project "$(project)" --quiet --async
+  nodes=unknown
   for i in $(seq 1 100); do
-    status="$(gcloud container operations describe "$op" --location "$LOCATION" \
-      --project "$(project)" --format='value(status)')"
-    [[ "$status" == DONE ]] && break
+    if nodes="$(kubectl get nodes --no-headers --request-timeout=20s 2>/dev/null | wc -l | tr -d ' ')" \
+       && [[ "$nodes" == 0 ]]; then
+      break
+    fi
     sleep 30
   done
-  if [[ "$status" != DONE ]]; then
-    echo "GKE is still removing the node (operation $op). Run '$0 status' later to confirm it is off." >&2
+  if [[ "$nodes" != 0 ]]; then
+    echo "GKE is still removing the node ($nodes left). Run '$0 status' later to confirm it is off." >&2
     return 1
   fi
   echo "Off. The VM is no longer billed; '$0 up' brings it back with the same data."
@@ -178,7 +184,7 @@ cmd_overlay() {
 
 FORWARDS=("portal 8080" "claims-service 5001" "benefit-plan-service 5002" "provider-service 5004"
           "authorization-service 5006" "coverage-service 5012" "tenant-service 5013" "fhir-service 5023"
-          "terminology-service 5030")
+          "terminology-service 5030" "appeals-service 5008" "correspondence-service 5033")
 
 cmd_connect() {
   need kubectl
@@ -246,6 +252,8 @@ cmd_seed() {
   python3 "$HERE/tx_demo.py" setup
   cmd_drop ""
   python3 "$HERE/tx_demo.py" seed-pa
+  # Sample cases for the Appeals screens and one letter; a failure here must not fail the seed.
+  python3 "$HERE/tx_demo.py" seed-appeals || echo "  Appeals and the sample letter not loaded (see above). Rerun: demo.sh appeals"
   [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
   # The code sets come from cms.gov; a CMS outage must not fail the seed.
   cmd_codesets || echo "  Code sets not loaded (see above); the date-of-service check answers 'unknown' until they are. Rerun: demo.sh codesets"
@@ -283,8 +291,70 @@ cmd_clocks() {
   [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
 }
 
+# Sample appeals, a grievance and one acknowledgment letter, for the Appeals
+# and Correspondence screens. Needs the claims "drop" loaded.
+cmd_appeals() {
+  need python3 curl
+  local own; own=$(open_ports)
+  local rc=0
+  python3 "$HERE/tx_demo.py" seed-appeals || rc=$?
+  [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  if [[ "$rc" -ne 0 ]] && command -v kubectl >/dev/null; then
+    # Why a letter was refused is in the two services' own logs (synthetic data only).
+    local svc
+    for svc in correspondence-service document-service token-service; do
+      say "Recent warnings and errors from $svc"
+      kubectl logs -n "$NAMESPACE" "deploy/$svc" --since=10m --tail=400 2>/dev/null \
+        | grep -iE "warn|fail|error|401|403|unauthor|forbidden|denied|token|issuer|audience" | tail -25 | cut -c1-400 || true
+    done
+  fi
+  return "$rc"
+}
+
+# Clear the recovery worklist, then seed. A finding stays on the worklist until
+# someone reviews it, and each day's sample file is a different set of claims,
+# so after a few days the worklist holds findings from files no longer loaded.
+# Before a recording, this leaves only what today's file produces. Deletes
+# shadow findings for the demo tenant only; claims, runs and reports are kept.
+cmd_fresh_findings() {
+  need kubectl python3 curl
+  say "Clearing the recovery worklist for tenant '$TENANT'"
+  local user pass
+  user="$(kubectl get secret mongodb-auth -n "$NAMESPACE" -o jsonpath='{.data.username}' | base64 -d)"
+  pass="$(kubectl get secret mongodb-auth -n "$NAMESPACE" -o jsonpath='{.data.password}' | base64 -d)"
+  kubectl exec -n "$NAMESPACE" mongodb-0 -c mongodb -- mongosh --quiet \
+    --username "$user" --password "$pass" --authenticationDatabase admin --eval "
+const filter = { \$or: [{ TenantId: '$TENANT' }, { tenantId: '$TENANT' }] };
+let total = 0;
+for (const { name } of db.adminCommand({ listDatabases: 1, nameOnly: true }).databases) {
+  if (['admin', 'config', 'local'].includes(name)) continue;
+  const d = db.getSiblingDB(name);
+  if (!d.getCollectionNames().includes('ShadowFindings')) continue;
+  const n = d.getCollection('ShadowFindings').deleteMany(filter).deletedCount;
+  print('  deleted ' + n + ' findings from ' + name + '.ShadowFindings');
+  total += n;
+}
+print('  ' + total + ' findings cleared');
+"
+  cmd_seed
+}
+
+# A retroactive rate change for the Rate change reprocessing screen: one code
+# raised on the sample fee schedule, then a dry run against the paid claims.
+# "seed" puts the original rates back.
+cmd_rate_change() {
+  need python3 curl
+  local own; own=$(open_ports)
+  local rc=0
+  python3 "$HERE/tx_demo.py" rate-change || rc=$?
+  [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  return "$rc"
+}
+
 case "${1:-}" in
   up) cmd_up ;;
+  rate-change) cmd_rate_change ;;
+  fresh-findings) cmd_fresh_findings ;;
   down) cmd_down ;;
   status) cmd_status ;;
   overlay) cmd_overlay ;;
@@ -292,6 +362,7 @@ case "${1:-}" in
   drop) cmd_drop "${2:-}" ;;
   seed) cmd_seed ;;
   clocks) cmd_clocks ;;
+  appeals) cmd_appeals ;;
   codesets) cmd_codesets ;;
-  *) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

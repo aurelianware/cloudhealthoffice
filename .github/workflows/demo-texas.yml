@@ -8,6 +8,7 @@ name: Texas Medicaid demo (on / off)
 #   up      add the node, wait for the services, apply the Texas settings
 #   seed    load plans, providers, today's CPCDS file drop and the Texas PA clocks
 #   up+seed both, in that order
+#   appeals sample appeals, a grievance and an acknowledgment letter only
 #   clocks  reopen today's Texas PA requests only (a minute; the
 #           poststabilization request runs out ~40 minutes later)
 #   status  nodes, pods and running cost
@@ -26,7 +27,7 @@ on:
       action:
         description: "What to do"
         type: choice
-        options: [status, up, seed, up+seed, clocks, codesets, down]
+        options: [status, up, seed, up+seed, fresh-findings, rate-change, clocks, appeals, codesets, down]
         default: status
   schedule:
     - cron: "0 8 * * *" # 02:00 CST / 03:00 CDT
@@ -65,7 +66,7 @@ jobs:
           install_components: gke-gcloud-auth-plugin
 
       - name: Python packages (CMS code-set loader)
-        if: ${{ contains(env.ACTION, 'seed') || env.ACTION == 'codesets' }}
+        if: ${{ contains(env.ACTION, 'seed') || env.ACTION == 'codesets' || env.ACTION == 'fresh-findings' }}
         run: pip install openpyxl
 
       - name: ${{ env.ACTION }}
@@ -77,5 +78,8 @@ jobs:
             seed) "$demo" status; "$demo" seed ;;
             clocks) "$demo" status; "$demo" clocks ;; # status fetches the cluster credentials
             codesets) "$demo" status; "$demo" codesets ;;
+            appeals) "$demo" status; "$demo" appeals ;;
+            rate-change) "$demo" status; "$demo" rate-change ;;
+            fresh-findings) "$demo" status; "$demo" fresh-findings ;; # clears the recovery worklist, then seeds
             *) "$demo" "$ACTION" ;;
           esac

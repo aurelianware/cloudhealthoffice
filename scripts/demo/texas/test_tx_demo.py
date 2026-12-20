@@ -273,3 +273,178 @@ def test_tidy_closes_earlier_runs_and_long_overdue_requests_only():
     ]
     closed = {a["id"] for a in tx_demo.stale_open_requests(open_requests, now)}
     assert closed == {"txpa-poststab-11221142", "CMS0057-E05"}
+
+
+# ── appeals and the sample letter ────────────────────────────────────────────
+
+def _appeal_inputs(day=dt.date(2026, 12, 18)):
+    members, _ = tx_demo.build_members(random.Random(48), 120, day)
+    claims = {m["Member id"]: [{"id": f"claim-{i}", "claimNumber": f"TXC-{i:05d}", "totalChargeAmount": 181.5,
+                                "billingProviderNPI": tx_demo.PROVIDERS[i % len(tx_demo.PROVIDERS)]["npi"]}]
+              for i, m in enumerate(members[:8])}
+    return day, members, claims
+
+
+def test_appeal_fixtures_fit_appeals_service_limits_and_cover_every_scenario():
+    day, members, claims = _appeal_inputs()
+    fixtures = tx_demo.build_appeal_fixtures(day, members, claims)
+    assert len(fixtures) == len(tx_demo.APPEAL_SCENARIOS)
+    numbers = [fx["body"]["appealNumber"] for fx in fixtures]
+    assert len(set(numbers)) == len(numbers) and all(n.startswith("TXA-20261218-") for n in numbers)
+    assert len({fx["body"]["memberId"] for fx in fixtures}) == len(fixtures), "one member per case"
+    limits = {"appealNumber": 50, "claimId": 50, "claimNumber": 50, "memberId": 50, "patientName": 200,
+              "providerNPI": 10, "providerName": 300, "denialReasonCode": 5, "grievanceCategory": 80,
+              "denialReason": 4000, "appealReason": 8000, "state": 2}
+    for fx in fixtures:
+        body = fx["body"]
+        for field, limit in limits.items():
+            assert len(body.get(field) or "") <= limit, (field, body.get(field))
+        assert tx_demo.is_valid_npi(body["providerNPI"])
+        assert body["lineOfBusiness"] == "Medicaid" and body["state"] == "TX"
+        # appeals-service refuses a grievance category on anything but a grievance.
+        assert ("grievanceCategory" in body) == (body["appealType"] == "Grievance")
+        assert set(fx["advance"]) <= {"submit", "begin-review"}
+    assert any(fx["body"]["isUrgent"] for fx in fixtures)
+    assert any(fx["body"]["appealType"] == "Grievance" for fx in fixtures)
+
+
+def test_an_expedited_appeal_is_against_a_denied_authorization_of_that_member():
+    day, members, claims = _appeal_inputs()
+    auths = {a["authorization_number"]: a for a in tx_demo.build_authorization_history(random.Random(49), members, day)}
+    fixtures = tx_demo.build_appeal_fixtures(day, members, claims)
+    urgent = [fx["body"] for fx in fixtures if fx["body"]["isUrgent"]]
+    assert urgent, "the walkthrough opens the expedited case"
+    for body in urgent:
+        auth = auths[body["claimNumber"]]  # an expedited appeal is pre-service: never a paid claim
+        assert auth["status"] == "denied" and auth["member_id"] == body["memberId"]
+        assert body["denialReason"] == auth["denial_reason"]
+    # Every case against a claim is one the core paid, so it is a payment dispute, not a denial.
+    for fx in fixtures:
+        body = fx["body"]
+        if body["claimNumber"] not in auths and body["appealType"] != "Grievance":
+            assert body["denialReasonCode"] in ("45", "59")
+
+
+def test_appeal_fixtures_skip_members_without_claims():
+    day, members, claims = _appeal_inputs()
+    del claims[members[0]["Member id"]]
+    fixtures = tx_demo.build_appeal_fixtures(day, members, claims)
+    assert members[0]["Member id"] not in {fx["body"]["memberId"] for fx in fixtures}
+
+
+def _fk_grade(text):
+    """correspondence-service's Readability.FleschKincaidGrade, restated."""
+    import re
+
+    def syllables(word):
+        w = word.lower()
+        if len(w) <= 3:
+            return 1
+        w = w[:-2] if w.endswith(("es", "ed")) else (w[:-1] if w.endswith("e") else w)
+        return max(1, len(re.findall(r"[aeiouy]+", w)))
+
+    words = re.findall(r"[A-Za-z][A-Za-z'-]*", text)
+    sentences = max(1, len(re.findall(r"[.!?]+(\s|$)", text)))
+    return round(0.39 * len(words) / sentences + 11.8 * sum(map(syllables, words)) / len(words) - 15.59, 1)
+
+
+def test_acknowledgment_template_meets_the_draft_rules_and_its_own_reading_level():
+    import re
+    template = tx_demo.ack_template_body(dt.date(2026, 1, 1))
+    ids = [b["id"] for b in template["blocks"]]
+    assert len(set(ids)) == len(ids) and all(re.fullmatch(r"[A-Za-z0-9_-]{1,64}", i) for i in ids)
+    assert set(template["requiredBlocks"]) <= set(ids)
+    assert template["kind"] == "PlanAuthored", "a State-prescribed kind would claim to be HHSC's form"
+    locked = [b for b in template["blocks"] if b.get("locked")]
+    assert locked and "sample" in locked[0]["text"].lower()
+    # The fields the seed supplies, plus letter.date which the service fills.
+    fields = set(re.findall(r"{{\s*([a-zA-Z.]+)\s*}}", " ".join(b.get("text", "") for b in template["blocks"])))
+    assert fields <= {"letter.date", "member.name", "appeal.id", "appeal.receivedDate", "appeal.dueDate"}
+    measured = " ".join(b["text"] for b in template["blocks"]
+                        if not b.get("locked") and b.get("kind", "Paragraph") == "Paragraph")
+    rendered = (measured.replace("{{ letter.date }}", "December 18, 2026")
+                .replace("{{ member.name }}", "Valentina Villarreal").replace("{{ appeal.id }}", "TXA-20261218-01")
+                .replace("{{ appeal.receivedDate }}", "December 18, 2026").replace("{{ appeal.dueDate }}", "January 17, 2027"))
+    assert _fk_grade(rendered) <= template["readingLevelMax"]
+
+
+class _FakeServices:
+    """Answers the calls seed-appeals makes, remembering what it was asked to create."""
+
+    def __init__(self, claims):
+        self.claims, self.appeals, self.calls, self.templates, self.letters = claims, {}, [], [], []
+
+    def __call__(self, method, url, token, body=None):
+        self.calls.append((method, url.split("/api/", 1)[1], token))
+        path = url.split("/api/", 1)[1]
+        if path.startswith("claims/search"):
+            member = url.split("memberId=")[1].split("&")[0]
+            return 200, {}, self.claims.get(member, [])
+        if path.startswith("appeals/number/"):
+            found = self.appeals.get(path.rsplit("/", 1)[1])
+            return (200, {}, found) if found else (404, {}, "")
+        if path == "appeals":
+            appeal = {"id": f"id-{len(self.appeals) + 1}", "appealNumber": body["appealNumber"],
+                      "targetResponseDate": "2027-01-17T18:00:00Z", "rulePackVersion": "medicaid/tx@2026-10-17"}
+            self.appeals[body["appealNumber"]] = appeal
+            return 201, {}, appeal
+        if path.startswith("appeals/"):
+            return 200, {}, {}
+        if path.endswith("letter-types"):
+            return 201, {}, {}
+        if "templates?letterType" in path:
+            return 200, {}, list(self.templates)
+        if path.endswith("/templates"):
+            self.templates.append({"templateId": "t1", "version": 1, "name": body["name"], "status": "Draft", "author": token})
+            return 201, {}, self.templates[-1]
+        if path.endswith("/approve"):
+            if token == self.templates[-1]["author"]:
+                return 422, {}, "A template version must be approved by someone other than its author."
+            self.templates[-1]["status"] = "Approved"
+            return 200, {}, self.templates[-1]
+        if path.endswith("/letters"):
+            # The service upper-cases a type's code when it is created and looks it up exactly.
+            if body["letterTypeCode"] != body["letterTypeCode"].upper():
+                return 422, {}, f"Letter type '{body['letterTypeCode']}' does not exist."
+            self.letters.append(body)
+            return 201, {}, {"id": "letter-1", "status": "Rendered"}
+        raise AssertionError(f"unexpected call {method} {url}")
+
+
+def test_seed_appeals_creates_the_cases_and_one_letter_then_changes_nothing_on_a_rerun(monkeypatch, capsys):
+    _, members, claims = _appeal_inputs()
+    fake = _FakeServices(claims)
+    monkeypatch.setattr(tx_demo, "_call", fake)
+    assert tx_demo.cmd_seed_appeals(None) == 0
+    assert len(fake.appeals) == len(tx_demo.APPEAL_SCENARIOS)
+    assert len(fake.letters) == 1
+    letter = fake.letters[0]
+    assert [s["kind"] for s in letter["subjects"]] == ["Member", "Appeal"]
+    assert letter["subjects"][1]["id"] == "id-1", "the Documents panel on the appeal reads by appeal id"
+    assert letter["recipient"]["postalCode"] and letter["recipient"]["addressLine1"]
+    assert fake.templates[-1]["status"] == "Approved"
+    out = capsys.readouterr().out
+    assert "approved by another" in out and "/appeals/id-1" in out
+
+    creates = sum(1 for m, p, _ in fake.calls if (m, p) == ("POST", "appeals"))
+    assert tx_demo.cmd_seed_appeals(None) == 0
+    assert sum(1 for m, p, _ in fake.calls if (m, p) == ("POST", "appeals")) == creates, "a rerun the same day adds no cases"
+    assert "already approved" in capsys.readouterr().out
+
+
+def test_seed_appeals_says_to_run_the_drop_when_there_are_no_claims(monkeypatch, capsys):
+    monkeypatch.setattr(tx_demo, "_call", _FakeServices({}))
+    assert tx_demo.cmd_seed_appeals(None) == 1
+    assert "demo.sh drop" in capsys.readouterr().out
+
+
+def test_the_rate_change_raises_one_code_and_leaves_the_rest():
+    original = (tx_demo.FIXTURES / "fee-schedule.csv").read_bytes()
+    changed = tx_demo.rate_change_csv(original)
+    before, after = original.decode().splitlines(), changed.decode().splitlines()
+    assert len(before) == len(after)
+    differing = [(b, a) for b, a in zip(before, after) if b != a]
+    assert len(differing) == 1
+    old, new = (row.split(",") for row in differing[0])
+    assert old[0] == new[0] == tx_demo.RATE_CHANGE["code"]
+    assert float(new[3]) > float(old[3]) and float(new[4]) > float(old[4])

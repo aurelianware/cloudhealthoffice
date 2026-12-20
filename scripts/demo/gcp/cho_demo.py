@@ -68,19 +68,22 @@ def b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def mint_token(tenant: str = TENANT, hours: float = 12, platform_admin: bool = False) -> str:
+def mint_token(tenant: str = TENANT, hours: float = 12, platform_admin: bool = False,
+               subject: str | None = None, name: str = "Demo Presenter") -> str:
     now = int(time.time())
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {
         "iss": DEV_USER_ISSUER,
         "aud": AUDIENCE,
-        "sub": f"demo-user-{tenant}",
+        # A second subject is how the demo shows a template approved by someone
+        # other than its author (correspondence-service refuses self-approval).
+        "sub": subject or f"demo-user-{tenant}",
         "tenant_id": tenant,
         # platform:admin is reserved and not covered by *:* (ChoRolePermissions);
         # only PlatformAdmin holds it.
         "roles": ROLES + (["PlatformAdmin"] if platform_admin else []),
         "permissions": PERMISSIONS + (["platform:admin"] if platform_admin else []),
-        "name": "Demo Presenter",
+        "name": name,
         "jti": uuid.uuid4().hex,
         "iat": now,
         "nbf": now,

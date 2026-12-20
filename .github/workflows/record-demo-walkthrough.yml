@@ -3,8 +3,10 @@ name: Record demo walkthrough
 # Records a captioned video and per-step screenshots of the demo portal, for
 # prospect follow-ups. Run `cho_demo.py seed-story` against the demo first so
 # the prior-auth steps have their records; for `texas`, `cms0057-prior-auth`
-# and `shadow-adjudication`, run the Texas Medicaid demo workflow's `seed` the
+# `shadow-adjudication`, `claims-results` and `call-tracking`, run the Texas Medicaid demo workflow's `seed` the
 # same day (the prior auth video submits a new request on the Texas tenant).
+# For `appeals-grievances`, also run that workflow's `appeals` action (the sample
+# cases) and record `call-tracking` first, so a case opened from a call exists.
 #
 # connect: port-forward (default) reaches the GKE demo's portal from the
 # runner with kubectl, as the Texas demo workflow does (Workload Identity
@@ -25,6 +27,10 @@ on:
           - texas
           - cms0057-prior-auth
           - shadow-adjudication
+          - call-tracking
+          - appeals-grievances
+          - claims-results
+          - rate-change
         default: prior-auth
       connect:
         description: "How the runner reaches the portal"
@@ -106,6 +112,17 @@ jobs:
             token="$(python3 ../gcp/cho_demo.py token)"
             echo "::add-mask::$token"
             { echo "CRD_URL=http://localhost:5023"; echo "CHO_TOKEN=$token"; } >> "$GITHUB_ENV"
+          fi
+          if [ "$WALKTHROUGH" = call-tracking ]; then
+            # The plan's contact reasons, and the claim the caller asks about,
+            # found through the APIs so the video opens on the rep's screen.
+            ( while true; do kubectl port-forward -n cloudhealthoffice svc/claims-service 5001:80 >/dev/null 2>&1 || true; sleep 1; done ) &
+            ( while true; do kubectl port-forward -n cloudhealthoffice svc/contact-service 5034:80 >/dev/null 2>&1 || true; sleep 1; done ) &
+            for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && curl -s -o /dev/null http://localhost:5034/ && break; sleep 2; done
+            python3 ../texas/tx_demo.py call-prep
+            token="$(python3 ../gcp/cho_demo.py token)"
+            echo "::add-mask::$token"
+            { echo "CLAIMS_URL=http://localhost:5001"; echo "CHO_TOKEN=$token"; } >> "$GITHUB_ENV"
           fi
 
       - name: Record
