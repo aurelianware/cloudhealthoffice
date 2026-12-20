@@ -878,9 +878,9 @@ const RESULTS = [
       // The two tables that answer "where do the differences come from", just below the report's notes.
       const tables = page.getByText('How the answers compare', { exact: true }).first();
       await tables.waitFor({ timeout: 15000 });
-      await tables.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-      await page.evaluate(() => window.scrollBy({ top: -90, behavior: 'smooth' }));
-      await page.waitForTimeout(900);
+      // One jump, not two smooth scrolls: a second scroll started at once cancels the first.
+      await tables.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }));
+      await page.waitForTimeout(1200);
     },
     caption: 'The core\'s claim file came in last night\'s drop. CHO priced every claim again against the plan\'s own fee schedule and compared the answers.' },
   { path: '/shadow-adjudication/findings', action: readFindingTotals, mayMentionNotFound: true, captions: [
@@ -900,9 +900,10 @@ const RESULTS = [
   { path: null, mayMentionNotFound: true,
     action: async (page) => {
       // The export button and the approved row together, clear of the app bar.
-      await scrollTo(page, '[data-testid="findings-export"]');
-      await page.evaluate(() => window.scrollBy({ top: -110, behavior: 'smooth' }));
-      await page.waitForTimeout(700);
+      const exportButton = page.locator('[data-testid="findings-export"]').first();
+      await exportButton.waitFor({ timeout: 15000 });
+      await exportButton.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' }));
+      await page.waitForTimeout(1000);
     },
     caption: 'Approved findings export as one file for the core\'s own mass adjustment. The core stays the system of record.' },
   // Recording the recovered amount is left out: the amount field refuses typed input from the recorder.
