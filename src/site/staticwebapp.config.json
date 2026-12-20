@@ -59,6 +59,15 @@
       "rewrite": "/services/qnxt-cms-0057-f-adapter.html"
     },
     {
+      "route": "/services/claims-audit-software.html",
+      "redirect": "/services/claims-audit-software",
+      "statusCode": 301
+    },
+    {
+      "route": "/services/claims-audit-software",
+      "rewrite": "/services/claims-audit-software.html"
+    },
+    {
       "route": "/services/qnxt-call-tracking-replacement.html",
       "redirect": "/services/qnxt-call-tracking-replacement",
       "statusCode": 301
