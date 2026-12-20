@@ -100,6 +100,19 @@ public class RetroRateReprocessingServiceTests
     }
 
     [Fact]
+    public void Plan_LeavesClaimsPaidByTheCoreAlone()
+    {
+        var core = Result("core", RetroRateDirection.Underpaid, 3.50m);
+        core.Match = RetroRateMatch.CoreClaim;
+
+        var run = RetroRateReprocessingService.Plan(Impact, [core, Result("here", RetroRateDirection.Underpaid, 2m)], new RetroRateTenantOptions(), Today);
+
+        Assert.Equal(1, run.ClaimsToAdjust);
+        Assert.Equal(2m, run.PlannedAdditionalPayment);
+        Assert.Equal(RetroRateItemAction.SkipCoreClaim, run.Items.Single(i => i.ClaimId == "core").Action);
+    }
+
+    [Fact]
     public void Plan_WithoutOptIn_NeverRecoups()
     {
         var run = RetroRateReprocessingService.Plan(Impact, [Result("b", RetroRateDirection.Overpaid, -4m)], new RetroRateTenantOptions(), Today);

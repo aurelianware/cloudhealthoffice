@@ -20,6 +20,9 @@ public interface IRetroRateService
     Task<RetroRateResult<RetroRateImpactRunView>> RunImpactAsync(string feeScheduleId, long? revision);
     Task<List<RetroRateImpactResultView>> ListImpactResultsAsync(string runId, string? direction, int limit = 200);
 
+    /// <summary>The run's claims as CSV (largest paid difference first), or null when the run is not found or not permitted.</summary>
+    Task<byte[]?> GetImpactClaimsCsvAsync(string runId);
+
     Task<List<RetroRateReprocessingRunView>> ListReprocessingRunsAsync(int limit = 50);
     Task<RetroRateResult<RetroRateReprocessingRunView>> ProposeAsync(string impactRunId);
     Task<RetroRateResult<RetroRateReprocessingRunView>> ApproveAsync(string runId);
@@ -64,6 +67,14 @@ public sealed class RetroRateService : IRetroRateService
         if (response.StatusCode == HttpStatusCode.NotFound) return new List<RetroRateImpactResultView>();
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<List<RetroRateImpactResultView>>(Json) ?? new();
+    });
+
+    public Task<byte[]?> GetImpactClaimsCsvAsync(string runId) => Call(ClaimsServiceName, async () =>
+    {
+        using var response = await _http.GetAsync($"{RetroRate}/impact-runs/{Uri.EscapeDataString(runId)}/claims.csv");
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return null;
+        response.EnsureSuccessStatusCode();
+        return (byte[]?)await response.Content.ReadAsByteArrayAsync();
     });
 
     public Task<List<RetroRateReprocessingRunView>> ListReprocessingRunsAsync(int limit = 50) => Call(ClaimsServiceName, async () =>

@@ -164,4 +164,78 @@ public class RetroRateMatcherTests
     [InlineData(false, 5.00, "Undecided")]
     public void Direction_FollowsThePaidDifference(bool decided, double delta, string expected) =>
         Assert.Equal(expected, RetroRateMatcher.Direction(decided, (decimal)delta, 0.01m));
+
+    // ── claims loaded from the plan's core ──────────────────────────────────
+
+    internal static Claim CoreClaim(string code = "99213")
+    {
+        var claim = PaidClaim();
+        claim.BenefitPlanId = null!;
+        claim.ExternalSource = new ClaimExternalSource();
+        claim.AdjudicationResult = new AdjudicationResult { AllowedAmount = 33.95m, PayerPayment = 33.95m };
+        claim.ClaimLines = [new ClaimLine { LineNumber = 1, ProcedureCode = code, ServiceDateFrom = claim.ServiceDateFrom }];
+        return claim;
+    }
+
+    [Fact]
+    public void ACoreClaimWithNoPlan_IsNotMatchedByPlan_ButItsChangedLinesAreCandidates()
+    {
+        var change = Replaced("99213");
+        var claim = CoreClaim();
+
+        Assert.Null(RetroRateMatcher.Match(claim, change));
+        Assert.Equal([1], RetroRateMatcher.CoreClaimLines(claim, change));
+        Assert.Empty(RetroRateMatcher.CoreClaimLines(CoreClaim("99499"), change));
+    }
+
+    [Fact]
+    public void CoreClaimLines_AreOnlyForCoreClaimsWithoutAPlan()
+    {
+        var change = Replaced("99213");
+
+        var paidHere = PaidClaim();
+        Assert.Empty(RetroRateMatcher.CoreClaimLines(paidHere, change));
+
+        var corePlanKnown = CoreClaim();
+        corePlanKnown.BenefitPlanId = "another-plan";
+        Assert.Empty(RetroRateMatcher.CoreClaimLines(corePlanKnown, change));
+
+        var outOfWindow = CoreClaim();
+        outOfWindow.ServiceDateFrom = change.EffectiveDate.AddDays(-10);
+        outOfWindow.ClaimLines[0].ServiceDateFrom = outOfWindow.ServiceDateFrom;
+        Assert.Empty(RetroRateMatcher.CoreClaimLines(outOfWindow, change));
+    }
+
+    [Fact]
+    public void ACoreClaimCounts_OnlyWhenRepricingUsedTheChangedSchedule()
+    {
+        var change = Replaced("99213");
+
+        var onSchedule = RetroRateMatcher.ConfirmCoreClaim(
+            [1], [new ClaimLinePricing { LineNumber = 1, ProcedureCode = "99213", FeeScheduleId = change.FeeScheduleId }], change);
+        Assert.NotNull(onSchedule);
+        Assert.Equal(RetroRateMatch.CoreClaim, onSchedule!.Match);
+        Assert.Equal([1], onSchedule.AffectedLines);
+
+        // Priced on another plan's schedule or a contract: the change does not reach it.
+        Assert.Null(RetroRateMatcher.ConfirmCoreClaim(
+            [1], [new ClaimLinePricing { LineNumber = 1, ProcedureCode = "99213", FeeScheduleId = "t1:other:20260101" }], change));
+        // The schedule priced a different line than the one billing the changed code.
+        Assert.Null(RetroRateMatcher.ConfirmCoreClaim(
+            [1], [new ClaimLinePricing { LineNumber = 2, ProcedureCode = "87880", FeeScheduleId = change.FeeScheduleId }], change));
+        Assert.Null(RetroRateMatcher.ConfirmCoreClaim([1], null, change));
+    }
+
+    [Fact]
+    public void CoreProcedureCodes_NarrowTheRead_UnlessTheChangeCannotBeNarrowed()
+    {
+        Assert.Equal(["99213"], RetroRateMatcher.CoreProcedureCodes(Replaced("99213")));
+
+        var everyCode = Replaced("99213");
+        everyCode.AllCodes = true;
+        Assert.Empty(RetroRateMatcher.CoreProcedureCodes(everyCode));
+
+        var byRevenueCode = Replaced("rev:0450");
+        Assert.Empty(RetroRateMatcher.CoreProcedureCodes(byRevenueCode));
+    }
 }

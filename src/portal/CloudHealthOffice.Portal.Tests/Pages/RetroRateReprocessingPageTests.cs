@@ -96,6 +96,44 @@ public class RetroRateReprocessingPageTests : TestContext
     }
 
     [Fact]
+    public void An_impact_run_offers_its_claim_list_as_a_download()
+    {
+        _retro.Setup(r => r.RunImpactAsync("t:TX FFS:20260101", 3)).ReturnsAsync(new RetroRateResult<RetroRateImpactRunView> { Value = Impact });
+        var cut = RenderComponent<RetroRateReprocessing>();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=measure-button]"));
+
+        cut.Find("[data-testid=measure-button]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=impact-csv]").GetAttribute("href")
+            .Should().Be("/retro-rate/impact-runs/imp-1/claims.csv"));
+        cut.Find("[data-testid=impact-results]").TextContent.Should().Contain("Priced on this schedule").And.NotContain("Provenance");
+    }
+
+    [Fact]
+    public void Claims_paid_by_the_core_are_sent_back_to_the_core_not_proposed_for_adjustment()
+    {
+        var core = new RetroRateImpactRunView
+        {
+            Id = "imp-2", FeeScheduleId = "t:TX FFS:20260101", FeeScheduleName = "TX FFS", NewRevision = 3, ChangeKind = "Replaced",
+            EffectiveDate = new DateTime(2026, 1, 1), CandidatesRead = 40, ClaimsAffected = 2,
+            CountsByDirection = new() { ["Underpaid"] = 2 }, CountsByMatch = new() { ["CoreClaim"] = 2 }, TotalUnderpaid = 7m, NetPaidDelta = 7m,
+        };
+        _retro.Setup(r => r.RunImpactAsync("t:TX FFS:20260101", 3)).ReturnsAsync(new RetroRateResult<RetroRateImpactRunView> { Value = core });
+        _retro.Setup(r => r.ListImpactResultsAsync("imp-2", null, It.IsAny<int>())).ReturnsAsync(
+        [
+            new RetroRateImpactResultView { ClaimId = "c1", ClaimNumber = "TXC-1", Direction = "Underpaid", Match = "CoreClaim", Paid = 78.90m, Repriced = 82.40m, NetPaidDelta = 3.50m },
+        ]);
+        var cut = RenderComponent<RetroRateReprocessing>();
+        cut.WaitForAssertion(() => cut.Find("[data-testid=measure-button]"));
+
+        cut.Find("[data-testid=measure-button]").Click();
+
+        cut.WaitForAssertion(() => cut.Find("[data-testid=impact-core-only]").TextContent.Should().Contain("paid by your core system"));
+        cut.FindAll("[data-testid=propose-button]").Should().BeEmpty();
+        cut.Find("[data-testid=impact-results]").TextContent.Should().Contain("Core claim, re-priced here");
+    }
+
+    [Fact]
     public void A_refused_impact_run_shows_the_reason()
     {
         _retro.Setup(r => r.RunImpactAsync(It.IsAny<string>(), It.IsAny<long?>()))

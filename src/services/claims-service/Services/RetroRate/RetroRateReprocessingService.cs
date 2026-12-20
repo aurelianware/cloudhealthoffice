@@ -100,6 +100,7 @@ public sealed class RetroRateReprocessingService : IRetroRateReprocessingService
             var action = r.Direction switch
             {
                 RetroRateDirection.Undecided => RetroRateItemAction.SkipUndecided,
+                _ when string.Equals(r.Match, RetroRateMatch.CoreClaim, StringComparison.Ordinal) => RetroRateItemAction.SkipCoreClaim,
                 _ when tenant.ReportOnly(r.BenefitPlanId) => RetroRateItemAction.SkipReportOnly,
                 _ when lookbackStart is { } start && r.ServiceDateFrom.Date < start => RetroRateItemAction.SkipOutsideLookback,
                 _ when minimum > 0m && r.AbsoluteNetPaidDelta < minimum => RetroRateItemAction.SkipBelowMinimum,

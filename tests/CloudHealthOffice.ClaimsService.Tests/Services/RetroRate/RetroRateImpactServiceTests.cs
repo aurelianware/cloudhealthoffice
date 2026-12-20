@@ -83,6 +83,48 @@ public class RetroRateImpactServiceTests
     }
 
     [Fact]
+    public async Task Run_MeasuresClaimsLoadedFromTheCore_WhenRepricingUsesTheChangedSchedule()
+    {
+        var change = RetroRateMatcherTests.Replaced("99213");
+        _changes.GetChangeAsync("t1", change.FeeScheduleId, null, Arg.Any<CancellationToken>()).Returns(change);
+        RetroRateCandidateQuery? query = null;
+
+        Claim Core(string number, decimal corePaid)
+        {
+            var claim = RetroRateMatcherTests.CoreClaim();
+            claim.Id = claim.ClaimVersionId = claim.ClaimNumber = number;
+            claim.BillingProviderNPI = "1111111111";
+            claim.AdjudicationResult = new AdjudicationResult { AllowedAmount = corePaid, PayerPayment = corePaid };
+            return claim;
+        }
+
+        ClaimAdjudicationContext RepricedOn(string scheduleId)
+        {
+            var context = Repriced(35.10m, 35.10m);
+            context.AdjudicationResult!.LinePricing = [new ClaimLinePricing { LineNumber = 1, ProcedureCode = "99213", FeeScheduleId = scheduleId }];
+            return context;
+        }
+
+        _claims.FindRetroRateCandidatesAsync(Arg.Do<RetroRateCandidateQuery>(q => query = q), 2001, Arg.Any<CancellationToken>())
+            .Returns([Core("OLD-RATE", 33.95m), Core("OTHER-PLAN", 33.95m)]);
+        _pipeline.EvaluateShadowAsync("t1", Arg.Any<AdapterClaim>(), "u1", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(RepricedOn(change.FeeScheduleId), RepricedOn("t1:another-plan:20260101"));
+
+        var run = await Service().RunAsync("t1", new RetroRateImpactRunRequest { FeeScheduleId = change.FeeScheduleId }, "u1", CancellationToken.None);
+
+        Assert.True(query!.IncludeCoreClaimsWithoutPlan);
+        Assert.Equal(["99213"], query.CoreProcedureCodes);
+        Assert.Equal(2, run.CandidatesRead);
+        Assert.Equal(1, run.ClaimsAffected); // the claim priced on another plan's schedule is not this change's
+        Assert.Equal(1, run.CountsByMatch[RetroRateMatch.CoreClaim]);
+        Assert.Equal(1.15m, run.TotalUnderpaid);
+        var result = Assert.Single(_saved);
+        Assert.Equal("OLD-RATE", result.ClaimNumber);
+        Assert.Equal(change.DefaultForPlanId, result.BenefitPlanId);
+        Assert.Contains(run.Notes, n => n.Contains("core system's claim file"));
+    }
+
+    [Fact]
     public async Task Run_PassesTheChangesWindowAndPlans_AndFlagsTruncation()
     {
         var change = RetroRateMatcherTests.Replaced("99213");
