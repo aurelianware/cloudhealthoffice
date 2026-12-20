@@ -872,7 +872,16 @@ const RESULTS = [
   { card: ['What a claims second look returns',
     'One claim file from the core. No integration, nothing changed in the core. Every record shown is synthetic.'],
     caption: 'A claims second look on a synthetic Texas Medicaid plan: what it finds, in dollars, and what the plan does with it.' },
-  { path: '/shadow-adjudication', action: openShadowReport, mayMentionNotFound: true,
+  { path: '/shadow-adjudication', mayMentionNotFound: true,
+    action: async (page) => {
+      await openShadowReport(page);
+      // The two tables that answer "where do the differences come from", just below the report's notes.
+      const tables = page.getByText('How the answers compare', { exact: true }).first();
+      await tables.waitFor({ timeout: 15000 });
+      await tables.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      await page.evaluate(() => window.scrollBy({ top: -90, behavior: 'smooth' }));
+      await page.waitForTimeout(900);
+    },
     caption: 'The core\'s claim file came in last night\'s drop. CHO priced every claim again against the plan\'s own fee schedule and compared the answers.' },
   { path: '/shadow-adjudication/findings', action: readFindingTotals, mayMentionNotFound: true, captions: [
     { get text() {
@@ -881,14 +890,20 @@ const RESULTS = [
         : 'The result: every claim the core may have overpaid, with the total, from one month of claims for 120 members.';
     } },
     { action: (page) => scrollTo(page, '[data-testid="findings-table"]'),
-      text: 'Each finding is one claim with its reason. Here: claims paid twice, and claims paid above the plan\'s fee schedule.' },
+      text: 'Each finding is one claim with its reason. Here: a duplicate payment, and claims paid above the plan\'s fee schedule.' },
     { action: (page) => scrollTo(page, '[data-testid="findings-providers"]', 'center'),
       text: 'Rolled up by provider, the pattern is plain: nearly all of them sit with one therapy provider, on one code still paid at last year\'s rate.' },
   ] },
   { path: null, mayMentionNotFound: true, captionFirst: true,
     action: async (page) => { await scrollTo(page, '[data-testid="findings-list"]'); await approveOneFinding(page); },
     caption: 'The analyst checks the finding against the fee schedule and approves it. CHO keeps who decided, when and why.' },
-  { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="findings-list"]'),
+  { path: null, mayMentionNotFound: true,
+    action: async (page) => {
+      // The export button and the approved row together, clear of the app bar.
+      await scrollTo(page, '[data-testid="findings-export"]');
+      await page.evaluate(() => window.scrollBy({ top: -110, behavior: 'smooth' }));
+      await page.waitForTimeout(700);
+    },
     caption: 'Approved findings export as one file for the core\'s own mass adjustment. The core stays the system of record.' },
   // Recording the recovered amount is left out: the amount field refuses typed input from the recorder.
   { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="findings-tiles"]', 'center'),
