@@ -114,19 +114,22 @@ cmd_down() {
   credentials
   say "Removing every node from $POOL. Data stays on the volumes."
   # Draining can outlast gcloud's own wait (the nightly run of Nov 23 gave up
-  # while GKE was still removing the node), so start the resize and wait on
-  # the operation ourselves, for up to 50 minutes.
-  local op status i
-  op="$(gcloud container clusters resize "$CLUSTER" --node-pool "$POOL" --num-nodes 0 \
-    --location "$LOCATION" --project "$(project)" --quiet --async --format='value(name)')"
+  # while GKE was still removing the node), so start the resize without
+  # waiting and count the nodes ourselves, for up to 50 minutes. The resize
+  # prints no operation name with --async, so there is no operation to poll.
+  local nodes i
+  gcloud container clusters resize "$CLUSTER" --node-pool "$POOL" --num-nodes 0 \
+    --location "$LOCATION" --project "$(project)" --quiet --async
+  nodes=unknown
   for i in $(seq 1 100); do
-    status="$(gcloud container operations describe "$op" --location "$LOCATION" \
-      --project "$(project)" --format='value(status)')"
-    [[ "$status" == DONE ]] && break
+    if nodes="$(kubectl get nodes --no-headers --request-timeout=20s 2>/dev/null | wc -l | tr -d ' ')" \
+       && [[ "$nodes" == 0 ]]; then
+      break
+    fi
     sleep 30
   done
-  if [[ "$status" != DONE ]]; then
-    echo "GKE is still removing the node (operation $op). Run '$0 status' later to confirm it is off." >&2
+  if [[ "$nodes" != 0 ]]; then
+    echo "GKE is still removing the node ($nodes left). Run '$0 status' later to confirm it is off." >&2
     return 1
   fi
   echo "Off. The VM is no longer billed; '$0 up' brings it back with the same data."
