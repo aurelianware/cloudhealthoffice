@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Reprice claims to Medicare RBRVS, OPPS APC and MS-DRG rates, with a sample RVU lookup for CPT 99213, 27447 and 43239. API access on request.">
+  <meta name="description" content="Claims repricing software for health plans: price claims to Medicare RBRVS, OPPS and MS-DRG rates, or re-price claims already paid and see what was overpaid.">
   <meta name="keywords" content="claims repricing, Medicare fee schedule lookup, RBRVS rate lookup, Medicare allowed amount, CMS physician fee schedule, RVU lookup, HCPCS pricing lookup, OPPS APC payment rate, MS-DRG weight lookup, free claims repricing tool, healthcare repricing engine, medical billing rate check">
   <meta name="author" content="Aurelianware">
   <link rel="canonical" href="https://cloudhealthoffice.com/claims-repricing">
@@ -12,18 +12,18 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cloud Health Office">
   <meta property="og:url" content="https://cloudhealthoffice.com/claims-repricing">
-  <meta property="og:title" content="Medicare Claims Repricing &amp; Sample RVU Demo — Cloud Health Office">
-  <meta property="og:description" content="How Cloud Health Office reprices claims to Medicare RBRVS, OPPS APC and MS-DRG rates, with a sample RVU demo for CPT 99213, 27447 and 43239. API access on request.">
+  <meta property="og:title" content="Medicare-Based Claims Repricing Software — Cloud Health Office">
+  <meta property="og:description" content="Claims repricing software for health plans: price claims to Medicare RBRVS, OPPS and MS-DRG rates, or re-price claims already paid and see what was overpaid.">
   <meta property="og:image" content="https://cloudhealthoffice.com/graphics/cloudhealthoffice/medicare-repricing-engine.jpg">
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://cloudhealthoffice.com/claims-repricing">
-  <meta name="twitter:title" content="Medicare Claims Repricing &amp; Sample RVU Demo — Cloud Health Office">
-  <meta name="twitter:description" content="How Cloud Health Office reprices claims to Medicare RBRVS, OPPS APC and MS-DRG rates, with a sample RVU demo for CPT 99213, 27447 and 43239. API access on request.">
+  <meta name="twitter:title" content="Medicare-Based Claims Repricing Software — Cloud Health Office">
+  <meta name="twitter:description" content="Claims repricing software for health plans: price claims to Medicare RBRVS, OPPS and MS-DRG rates, or re-price claims already paid and see what was overpaid.">
   <meta name="twitter:image" content="https://cloudhealthoffice.com/graphics/cloudhealthoffice/medicare-repricing-engine.jpg">
 
-  <title>Medicare Claims Repricing &amp; RVU Lookup Demo | Cloud Health Office</title>
+  <title>Medicare-Based Claims Repricing Software | Cloud Health Office</title>
 
   <script type="application/ld+json">
   {
@@ -121,6 +121,22 @@
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "A wRVU is the work relative value unit on its own: the part of a code's RVUs that reflects the clinician's time, skill and effort. Physician groups often use wRVUs to measure productivity and set compensation."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can claims that were already paid be repriced?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Cloud Health Office prices a file of paid claims a second time against the fee schedule a plan loads and lists each claim where the core system's allowed amount differs, with the reason and the dollar difference. The core system is not changed, and an analyst approves each finding before anything is recovered."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is Medicare-based claim repricing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Medicare-based repricing sets a claim's allowed amount from Medicare's own payment methods, usually as a percentage of the Medicare rate: the Physician Fee Schedule (RBRVS) for professional claims, OPPS for hospital outpatient claims and MS-DRG for inpatient stays."
         }
       },
       {
@@ -386,32 +402,42 @@
     <!-- ===== HERO ===== -->
     <div class="hero circuit-veins">
       <div class="hero-content">
-        <span class="free-banner">Free — No Credit Card Required</span>
-        <h1>Medicare Claims Repricing</h1>
+        <span class="free-banner">For health plans and TPAs</span>
+        <h1>Medicare-based claims repricing software</h1>
         <p class="tagline" style="max-width: 680px; margin: 0 auto;">
-          Look up allowed amounts across CMS physician, outpatient, and inpatient fee schedules.
-          Verify what Medicare pays for any procedure — instantly.
+          Price claims to Medicare physician, outpatient and inpatient rates, or to your own fee schedules.
+          Re-price the claims your core system already paid and see what was overpaid, claim by claim.
         </p>
         <div style="margin-top: 30px;">
-          <a href="#try-it" class="button">Try It Free</a>
-          <a href="/pricing-api" class="button button-secondary">View API Docs</a>
+          <a href="/demo-claims-results" class="button" data-ga-event="repricing_results_video_click">Watch it find overpayments (2 min)</a>
+          <a href="#try-it" class="button button-secondary">Look up a sample rate</a>
         </div>
       </div>
     </div>
 
     <div class="container-narrow">
 
-      <!-- ===== PRODUCT LINE CONTEXT (W3.2) ===== -->
-      <section class="assessment-section">
-        <div class="section-label" style="color:#0E7490; font-size:0.85rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:16px;">Product Line Context</div>
-        <h2>Public Tools &amp; Transactional Services</h2>
-        <p>The free Medicare claims repricing surface on this page is part of Cloud Health Office (CHO)'s <strong>Public Tools</strong> product line &mdash; free utilities that establish credibility and serve as the top of the commercial funnel. No signup, no commercial relationship required.</p>
-        <p style="margin-top:12px;">The same calculation engine is also available as a metered, self-serve API: the <strong>Claims Repricing API</strong>, part of CHO's <strong>Transactional Services</strong> product line. Free tier flows naturally into paid tier as call volume grows. Both surfaces run the same <code>FeeScheduleEngine</code> code that powers payer-scale deployments under <strong>Platform Engagement</strong>.</p>
+      <!-- ===== REPRICE PAID CLAIMS ===== -->
+      <section class="assessment-section" id="paid-claims">
+        <h2>Re-price the claims you already paid</h2>
+        <p>Most repricing happens once, when the claim is adjudicated. If a fee schedule in the core system is out of date, every claim priced from it is wrong by the same few dollars, and nobody sees it. Cloud Health Office takes a file of claims your core already paid, prices each one again against the fee schedule you load, and lists every claim where the two amounts differ, with the reason and the dollar difference.</p>
+        <p style="margin-top:12px;">Your core system stays as it is. Nothing is re-adjudicated in production, and no payment changes until one of your analysts approves a finding.</p>
+        <figure style="margin:24px 0 0;">
+          <video controls playsinline preload="none" width="1280" height="800" poster="/media/demo/claims-results-poster.jpg"
+                 style="width:100%;height:auto;border:1px solid rgba(15,39,66,.15);border-radius:10px;" data-ga-event="demo_video_click">
+            <source src="/media/demo/claims-results.mp4" type="video/mp4">
+            <p>Your browser can't play this video. <a href="/media/demo/claims-results.mp4">Download the MP4</a>.</p>
+          </video>
+          <figcaption style="margin-top:10px; font-size:0.9rem; color:#475569;">A sample claim file is priced a second time and the overpayments are listed with their reasons. The pricing error in the sample was planted to show the method; your number comes from your own claims. All data shown is synthetic.</figcaption>
+        </figure>
         <p style="margin-top:16px; font-size:0.95rem; color:#475569;">
-          <a href="/pricing" style="color:#0E7490;">See full pricing</a> &middot;
-          <a href="/pricing-api" style="color:#0E7490;">API documentation</a> &middot;
-          <a href="https://github.com/aurelianware/cloudhealthoffice/blob/main/docs/POSITIONING.md" target="_blank" rel="noopener noreferrer" style="color:#0E7490;">Canonical positioning &rarr;</a>
+          <a href="/services/cms-0057-f-cpcds-trial" style="color:#0E7490;">How the paid-claims check works</a> &middot;
+          <a href="/demo-claims-results" style="color:#0E7490;">Results video with a step-by-step summary</a> &middot;
+          <a href="/pricing" style="color:#0E7490;">Pricing</a>
         </p>
+        <div style="margin-top: 24px;">
+          <a href="/contact?interest=cms0057-assessment" class="button" data-ga-event="repricing_contact_click">See what it would return on your claims</a>
+        </div>
       </section>
 
       <!-- ===== WHAT IS REPRICING ===== -->
@@ -711,14 +737,14 @@
 
       <!-- ===== CTA ===== -->
       <section class="cta-section">
-        <h2>Start Repricing Claims for Free</h2>
+        <h2>See what repricing returns on your own claims</h2>
         <p>
-          Get your API key in 30 seconds. Use the free tier as long as you want —
-          upgrade only when your volume grows.
+          Send a file of paid claims and the fee schedules they should have been priced from.
+          You get back each claim where the amounts differ, with the reason and the dollars.
         </p>
         <div style="margin-top: 24px;">
-          <a href="/pricing-api#signup" class="button button-green">Get Free API Key</a>
-          <a href="/pricing" class="button button-secondary">See Full Platform Pricing</a>
+          <a href="/contact?interest=cms0057-assessment" class="button button-green" data-ga-event="repricing_contact_click">Talk about a claims check</a>
+          <a href="/pricing-api" class="button button-secondary">Repricing API details</a>
         </div>
       </section>
 
