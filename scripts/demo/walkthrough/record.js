@@ -20,7 +20,8 @@
 // cms0057-prior-auth (CRD answer -> DTR form -> PAS request -> decision clock
 // -> metrics) and shadow-adjudication (report -> discrepancy CSV -> claim line
 // -> fee schedule), and call-tracking (a member call -> linked claim and its
-// note -> grievance opened from the call -> member service cases). cms0057-prior-auth also calls CRD directly, as an EHR
+// note -> grievance opened from the call -> member service cases), and documents
+// (`tx_demo.py seed-documents` too, which the workflow runs). cms0057-prior-auth also calls CRD directly, as an EHR
 // would: set CRD_URL to fhir-service (http://localhost:5023 through
 // `demo.sh connect`) and CHO_TOKEN to `python3 scripts/demo/gcp/cho_demo.py token`.
 
@@ -582,6 +583,7 @@ async function pickCallClaim(page) {
     const medical = claims.find((c) => String(c.claimNumber || '').startsWith('TXC-')) || claims.at(0);
     if (!medical) throw new Error(`no claim loaded for ${TX_MEMBER}; run the Texas demo seed first`);
     call.claimId = medical.id;
+    call.npi = String(medical.billingProviderNPI || '').trim();
     return;
   }
   const browser = page.context().browser();
@@ -981,6 +983,99 @@ const RATE_CHANGE = [
     caption: 'Synthetic data only. No claim was adjusted in this video.' },
 ];
 
+// ── Documents (Texas demo data) ─────────────────────────────────────────────
+// Provider records and plan letters in one catalog: the payment dispute's 275
+// records (also linked to the disputed claim) beside its acknowledgment
+// letter, the access log, a 275 that no claim has announced held for filing,
+// filed by hand on the claim, and the letters the plan has sent. Needs the
+// Texas demo's `seed` and `tx_demo.py seed-documents` (the workflow runs it).
+// Each take files the held 275; seed-documents holds a new one.
+
+// Outline one thing on screen, clearing the last outline.
+// Centred, so the caption at the foot of the screen never covers it.
+async function highlight(locator) {
+  const target = locator.first();
+  await target.waitFor({ timeout: 30000 });
+  await target.evaluate((el) => {
+    document.querySelectorAll('[data-wt-highlight]').forEach((n) => {
+      n.style.outline = ''; n.removeAttribute('data-wt-highlight');
+    });
+    el.setAttribute('data-wt-highlight', '1');
+    el.style.outline = '3px solid #f59e0b';
+    el.style.outlineOffset = '-3px';
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  await target.page().waitForTimeout(900);
+}
+
+const docRow = (page, text) => page.locator('[data-testid="documents-table"] tbody tr').filter({ hasText: text }).first();
+
+async function openDisputeDocuments(page) {
+  await page.goto(`${BASE_URL}/appeals`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await listOpenAppeals(page);
+  await openAppeal('04', 'documents')(page);
+  await docRow(page, 'X12-275').waitFor({ timeout: 30000 }).catch(() => {
+    throw new Error('No 275 on the payment dispute; run tx_demo.py seed-documents first');
+  });
+  await highlight(docRow(page, 'X12-275'));
+}
+
+async function openHeldAttachment(page) {
+  await page.locator('[data-testid="held-table"]').first().waitFor({ timeout: 30000 }).catch(() => {
+    throw new Error('Nothing is held; run tx_demo.py seed-documents first');
+  });
+  const rows = page.locator('[data-testid="held-table"] tbody tr');
+  call.heldRow = call.npi ? rows.filter({ hasText: call.npi }).first() : rows.first();
+  await highlight(call.heldRow);
+}
+
+async function fileHeldAttachment(page) {
+  if (!call.claimId) throw new Error('no claim to file the held attachment on');
+  await call.heldRow.locator('[data-testid^="held-file-"]').first().click();
+  const claimId = testInput(page, 'held-claim-id');
+  await claimId.waitFor({ timeout: 15000 });
+  await typeSlowly(claimId, call.claimId);
+  await typeSlowly(testInput(page, 'held-reason'), 'Same patient, date of service and provider as the claim; the control number was mistyped.');
+  await page.locator('[data-testid="held-confirm"]').first().click();
+  await page.locator('[data-testid="held-filed"]').first().waitFor({ timeout: 30000 });
+  await highlight(page.locator('[data-testid="held-filed"]'));
+}
+
+async function openClaimDocuments(page) {
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(call.claimId)}/documents`, { waitUntil: 'load' });
+  await page.locator('[data-testid="claim-tab-documents"]').first().waitFor({ timeout: 30000 });
+  await docRow(page, 'X12-275').waitFor({ timeout: 30000 });
+  await highlight(docRow(page, 'X12-275'));
+}
+
+const DOCUMENTS = [
+  { card: ['Documents on Cloud Health Office',
+    'Provider records, plan letters and case files, each on the records it belongs to, with every read logged. Every record shown is synthetic.'],
+    action: pickCallClaim,
+    caption: 'Where a plan\'s documents live: attachments, letters and case files for claims, authorizations and appeals.' },
+  { path: null, action: openDisputeDocuments, captions: [
+    { text: 'A payment dispute in review. The provider\'s records arrived as an X12 275 naming this case, and were filed on it.' },
+    { action: (page) => highlight(docRow(page, 'X12-275').locator('td[data-label="Also linked to"]')),
+      text: 'The same file is linked to the disputed claim. One copy, opened from either record.' },
+    { action: (page) => highlight(docRow(page, 'Generated')),
+      text: 'The acknowledgment letter, rendered from a template a second person approved, is stored on the case as it was sent.' },
+  ] },
+  { path: null, action: openAppeal('04', 'access-log'),
+    caption: 'The access log: every read of this appeal, its history and its documents, with who and when.' },
+  { path: '/admin/unmatched-attachments', action: openHeldAttachment,
+    caption: 'This 275 names an attachment control number no claim has sent. It is held under its provider, with the days left before it must be rejected.' },
+  { path: null, captionFirst: true, action: fileHeldAttachment,
+    caption: 'A staff member files it on the right claim. It can only go on a claim billed by the same provider, so one provider\'s records never land on another\'s patient.' },
+  { path: null, action: openClaimDocuments,
+    caption: 'The records are now on the claim, where the examiner works it.' },
+  { path: '/correspondence', mayMentionNotFound: true,
+    caption: 'Every letter the plan sends: from versioned, approved templates, checked, and stored write-once in the same catalog.' },
+  { card: ['Every document on the record it belongs to.',
+    'Runs beside QNXT, Facets or HealthEdge. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'Synthetic data only. No real patient, provider or plan.' },
+];
+
 const WALKTHROUGHS = {
   'prior-auth': PRIOR_AUTH, 'full-tour': FULL_TOUR, texas: TEXAS,
   'cms0057-prior-auth': CMS0057_PA, 'shadow-adjudication': SHADOW,
@@ -988,6 +1083,7 @@ const WALKTHROUGHS = {
   'appeals-grievances': APPEALS,
   'claims-results': RESULTS,
   'rate-change': RATE_CHANGE,
+  documents: DOCUMENTS,
 };
 
 async function showCaption(page, text, index, total) {

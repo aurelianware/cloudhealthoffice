@@ -15,6 +15,7 @@
 #   ./scripts/demo/texas/demo.sh codesets  # CMS ICD-10-CM/PCS and HCPCS releases into terminology-service (seed does this)
 #   ./scripts/demo/texas/demo.sh clocks    # today's Texas PA requests only, fresh (before a showing)
 #   ./scripts/demo/texas/demo.sh appeals   # sample appeals, a grievance and an acknowledgment letter (seed does this)
+#   ./scripts/demo/texas/demo.sh documents # 275 records on the payment dispute, and one 275 held for filing (after seed)
 #   ./scripts/demo/texas/demo.sh status    # nodes, pods and what it is costing
 #   ./scripts/demo/texas/demo.sh down      # remove the node: back to near-zero cost
 #
@@ -193,7 +194,8 @@ cmd_overlay() {
 
 FORWARDS=("portal 8080" "claims-service 5001" "benefit-plan-service 5002" "provider-service 5004"
           "authorization-service 5006" "coverage-service 5012" "tenant-service 5013" "fhir-service 5023"
-          "terminology-service 5030" "appeals-service 5008" "correspondence-service 5033")
+          "terminology-service 5030" "appeals-service 5008" "correspondence-service 5033"
+          "attachment-service 5035" "document-service 5036")
 
 cmd_connect() {
   need kubectl
@@ -320,6 +322,19 @@ cmd_appeals() {
   return "$rc"
 }
 
+# Provider records for the documents walkthrough: a 275 filed on the payment
+# dispute (and linked to its claim) beside its acknowledgment letter, and a 275
+# that no claim has announced, held for filing. Needs "seed" (claims, appeals).
+# Each take of the walkthrough files the held one; run this again for the next.
+cmd_documents() {
+  need python3 curl
+  local own; own=$(open_ports)
+  local rc=0
+  python3 "$HERE/tx_demo.py" seed-documents || rc=$?
+  [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  return "$rc"
+}
+
 # Clear the recovery worklist, then seed. A finding stays on the worklist until
 # someone reviews it, and each day's sample file is a different set of claims,
 # so after a few days the worklist holds findings from files no longer loaded.
@@ -382,6 +397,7 @@ case "${1:-}" in
   seed) cmd_seed ;;
   clocks) cmd_clocks ;;
   appeals) cmd_appeals ;;
+  documents) cmd_documents ;;
   codesets) cmd_codesets ;;
-  *) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
