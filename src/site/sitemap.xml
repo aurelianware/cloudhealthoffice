@@ -265,6 +265,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://cloudhealthoffice.com/demo-rate-change</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://cloudhealthoffice.com/demo-prior-authorization</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
