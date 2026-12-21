@@ -1375,7 +1375,7 @@ def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
         s.fail("list the held attachments", status, _problem_title(held))
         return
     if any(str(h.get("providerId")) == npi and h.get("subscriberId") == DOCUMENTS_MEMBER for h in held):
-        s.ok(f"a 275 from provider {npi} for {DOCUMENTS_MEMBER} is already held")
+        s.ok(f"a 275 for {DOCUMENTS_MEMBER} is already held, from that claim's billing provider")
     else:
         members, _ = build_members(random.Random(48), 120, today)
         member = next((m for m in members if m["Member id"] == DOCUMENTS_MEMBER), None)
@@ -1397,7 +1397,7 @@ def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
         if attachment.get("status") != "Unmatched":
             s.fail(f"the 275 was {attachment.get('status')}, not held", status, "")
             return
-        s.ok(f"a 275 ({control}) from provider {npi} held: no claim has announced its control number")
+        s.ok(f"a 275 ({control}) held: no claim has announced its control number")
     print(f"     to file it on: claim {claim.get('claimNumber')} (id {claim.get('id')})")
     print(f"     {PORTAL_URL}/admin/unmatched-attachments")
 
