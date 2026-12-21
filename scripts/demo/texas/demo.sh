@@ -117,7 +117,16 @@ cmd_down() {
   # while GKE was still removing the node), so start the resize without
   # waiting and count the nodes ourselves, for up to 50 minutes. The resize
   # prints no operation name with --async, so there is no operation to poll.
-  local nodes i
+  local nodes i node
+  # GKE's own drain honours PodDisruptionBudgets and can hold the node for an
+  # hour (the nightly run of Dec 21 still had it after 50 minutes). This is
+  # demo data on volumes that outlive the node, so delete the pods ourselves,
+  # without eviction, before asking GKE to remove the node.
+  for node in $(kubectl get nodes -o name --request-timeout=20s 2>/dev/null); do
+    kubectl drain "$node" --ignore-daemonsets --delete-emptydir-data --force \
+      --disable-eviction --grace-period=30 --timeout=10m >/dev/null \
+      || echo "  $node did not drain cleanly; GKE will finish it" >&2
+  done
   gcloud container clusters resize "$CLUSTER" --node-pool "$POOL" --num-nodes 0 \
     --location "$LOCATION" --project "$(project)" --quiet --async
   nodes=unknown
