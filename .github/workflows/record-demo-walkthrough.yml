@@ -7,6 +7,8 @@ name: Record demo walkthrough
 # same day (the prior auth video submits a new request on the Texas tenant).
 # For `appeals-grievances`, also run that workflow's `appeals` action (the sample
 # cases) and record `call-tracking` first, so a case opened from a call exists.
+# `documents` needs the same `seed`; the recording itself files fresh 275s
+# (`tx_demo.py seed-documents`) before it starts, so each take has one held.
 #
 # connect: port-forward (default) reaches the GKE demo's portal from the
 # runner with kubectl, as the Texas demo workflow does (Workload Identity
@@ -31,6 +33,7 @@ on:
           - appeals-grievances
           - claims-results
           - rate-change
+          - documents
         default: prior-auth
       connect:
         description: "How the runner reaches the portal"
@@ -120,6 +123,21 @@ jobs:
             ( while true; do kubectl port-forward -n cloudhealthoffice svc/contact-service 5034:80 >/dev/null 2>&1 || true; sleep 1; done ) &
             for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && curl -s -o /dev/null http://localhost:5034/ && break; sleep 2; done
             python3 ../texas/tx_demo.py call-prep
+            token="$(python3 ../gcp/cho_demo.py token)"
+            echo "::add-mask::$token"
+            { echo "CLAIMS_URL=http://localhost:5001"; echo "CHO_TOKEN=$token"; } >> "$GITHUB_ENV"
+          fi
+          if [ "$WALKTHROUGH" = documents ]; then
+            # The provider's 275s: one filed on the payment dispute, one held
+            # for the video to file. The claim it goes on is found through the API.
+            for entry in "claims-service 5001" "appeals-service 5008" "correspondence-service 5033" \
+                         "attachment-service 5035" "document-service 5036"; do
+              read -r svc port <<<"$entry"
+              ( while true; do kubectl port-forward -n cloudhealthoffice "svc/$svc" "$port:80" >/dev/null 2>&1 || true; sleep 1; done ) &
+            done
+            for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && curl -s -o /dev/null http://localhost:5035/ \
+              && curl -s -o /dev/null http://localhost:5036/ && break; sleep 2; done
+            python3 ../texas/tx_demo.py seed-documents
             token="$(python3 ../gcp/cho_demo.py token)"
             echo "::add-mask::$token"
             { echo "CLAIMS_URL=http://localhost:5001"; echo "CHO_TOKEN=$token"; } >> "$GITHUB_ENV"

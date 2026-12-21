@@ -448,3 +448,72 @@ def test_the_rate_change_raises_one_code_and_leaves_the_rest():
     old, new = (row.split(",") for row in differing[0])
     assert old[0] == new[0] == tx_demo.RATE_CHANGE["code"]
     assert float(new[3]) > float(old[3]) and float(new[4]) > float(old[4])
+
+
+class _FakeDocumentServices(_FakeServices):
+    """seed-appeals' services plus the attachment and document catalogs seed-documents uses."""
+
+    def __init__(self, claims):
+        super().__init__(claims)
+        self.documents, self.attachments, self.links = {}, [], []
+
+    def __call__(self, method, url, token, body=None):
+        path = url.split("/api/", 1)[1]
+        if path.startswith("v1/documents?"):
+            subject = url.split("subjectId=")[1]
+            return 200, {}, {"documents": self.documents.get(subject, []), "withheld": 0}
+        if path.startswith("v1/documents/") and path.split("?")[0].endswith("/links"):
+            self.links.append((url, body))
+            return 200, {}, {}
+        if path == "attachments/unmatched":
+            return 200, {}, [a for a in self.attachments if a["status"] == "Unmatched"]
+        if path.endswith("/letters"):
+            subject = body["subjects"][1]["id"]
+            self.documents.setdefault(subject, []).append({"source": {"channel": "Generated"}})
+        return super().__call__(method, url, token, body)
+
+    def post_form(self, url, token, fields, file=None):
+        assert url.endswith("/api/attachments") and file and file[1].startswith(b"%PDF-")
+        held = not fields.get("AppealId")
+        attachment = {"id": f"att-{len(self.attachments) + 1}", "documentId": f"doc-{len(self.attachments) + 1}",
+                      "status": "Unmatched" if held else "Validated", "providerId": fields["ProviderId"],
+                      "subscriberId": fields["SubscriberId"], "fields": fields}
+        self.attachments.append(attachment)
+        if not held:
+            self.documents.setdefault(fields["AppealId"], []).append({"source": {"channel": "X12-275"}})
+        return 201, attachment
+
+
+def test_seed_documents_files_the_dispute_records_and_holds_one_275_then_changes_nothing(monkeypatch, capsys):
+    _, members, claims = _appeal_inputs()
+    fake = _FakeDocumentServices(claims)
+    monkeypatch.setattr(tx_demo, "_call", fake)
+    monkeypatch.setattr(tx_demo, "_post_form", fake.post_form)
+    assert tx_demo.cmd_seed_appeals(None) == 0
+    capsys.readouterr()
+
+    assert tx_demo.cmd_seed_documents(None) == 0, capsys.readouterr().out
+    dispute, held = fake.attachments
+    number = next(n for n in fake.appeals if n.endswith("-04"))
+    assert dispute["fields"]["AppealId"] == fake.appeals[number]["id"]
+    assert dispute["fields"]["RawX12"].startswith("ISA*"), "a 275 is filed with channel X12-275"
+    (link_url, link_body), = fake.links
+    assert link_body["link"].startswith("Claim:claim-") and "subjectKind=Appeal" in link_url
+    assert held["status"] == "Unmatched" and held["subscriberId"] == tx_demo.DOCUMENTS_MEMBER
+    first_claim = claims[tx_demo.DOCUMENTS_MEMBER][0]
+    assert held["providerId"] == first_claim["billingProviderNPI"], "only a claim from the same provider can take it"
+    assert len(fake.letters) == 2, "the dispute gets its own acknowledgment letter"
+    assert f"id {first_claim['id']}" in capsys.readouterr().out
+
+    assert tx_demo.cmd_seed_documents(None) == 0
+    assert len(fake.attachments) == 2 and len(fake.letters) == 2, "a rerun with one still held adds nothing"
+
+
+def test_demo_pdf_is_a_well_formed_pdf():
+    pdf = tx_demo.demo_pdf("Progress notes (synthetic)", ["Line one", "A \\ backslash"])
+    assert pdf.startswith(b"%PDF-1.4") and pdf.rstrip().endswith(b"%%EOF")
+    xref = int(pdf.rsplit(b"startxref\n", 1)[1].split(b"\n")[0])
+    assert pdf[xref:].startswith(b"xref")
+    offsets = [int(line[:10]) for line in pdf[xref:].split(b"\n")[3:8]]
+    for n, offset in enumerate(offsets, start=1):
+        assert pdf[offset:].startswith(b"%d 0 obj" % n)

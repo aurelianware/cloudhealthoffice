@@ -9,6 +9,8 @@ name: Texas Medicaid demo (on / off)
 #   seed    load plans, providers, today's CPCDS file drop and the Texas PA clocks
 #   up+seed both, in that order
 #   appeals sample appeals, a grievance and an acknowledgment letter only
+#   documents  275 records on the payment dispute and one 275 held for filing
+#           (after seed; the documents recording also does this itself)
 #   clocks  reopen today's Texas PA requests only (a minute; the
 #           poststabilization request runs out ~40 minutes later)
 #   status  nodes, pods and running cost
@@ -27,7 +29,7 @@ on:
       action:
         description: "What to do"
         type: choice
-        options: [status, up, seed, up+seed, fresh-findings, rate-change, clocks, appeals, codesets, down]
+        options: [status, up, seed, up+seed, fresh-findings, rate-change, clocks, appeals, documents, codesets, down]
         default: status
   schedule:
     - cron: "0 8 * * *" # 02:00 CST / 03:00 CDT
@@ -79,6 +81,7 @@ jobs:
             clocks) "$demo" status; "$demo" clocks ;; # status fetches the cluster credentials
             codesets) "$demo" status; "$demo" codesets ;;
             appeals) "$demo" status; "$demo" appeals ;;
+            documents) "$demo" status; "$demo" documents ;;
             rate-change) "$demo" status; "$demo" rate-change ;;
             fresh-findings) "$demo" status; "$demo" fresh-findings ;; # clears the recovery worklist, then seeds
             *) "$demo" "$ACTION" ;;

@@ -60,6 +60,8 @@ PORTAL_URL = os.environ.get("PORTAL_URL", "http://localhost:8080")
 APPEALS_URL = os.environ.get("APPEALS_URL", "http://localhost:5008")
 CORRESPONDENCE_URL = os.environ.get("CORRESPONDENCE_URL", "http://localhost:5033")
 CONTACT_URL = os.environ.get("CONTACT_URL", "http://localhost:5034")
+ATTACHMENT_URL = os.environ.get("ATTACHMENT_URL", "http://localhost:5035")
+DOCUMENT_URL = os.environ.get("DOCUMENT_URL", "http://localhost:5036")
 
 FIXTURES = HERE / "fixtures"
 CENTRAL = ZoneInfo("America/Chicago")
@@ -1102,13 +1104,10 @@ def _approved_template(s: Steps, author: str, approver: str, today: dt.date) -> 
     return True
 
 
-def cmd_seed_appeals(_args) -> int:
-    token = cho_demo.mint_token(TENANT)
-    approver = cho_demo.mint_token(TENANT, subject=f"demo-compliance-{TENANT}", name="Demo Compliance Officer")
-    today = dt.datetime.now(dt.timezone.utc).date()
+def _appeal_fixture_set(token: str, today: dt.date) -> list[dict] | None:
+    """Today's appeal fixtures, built from the claims loaded for the first members
+    (the same members and claims each time, so other commands find the same cases)."""
     members, _ = build_members(random.Random(48), 120, today)
-    s = Steps()
-
     claims_by_member: dict[str, list[dict]] = {}
     for member in members[:20]:
         if len(claims_by_member) >= len(APPEAL_SCENARIOS):
@@ -1120,9 +1119,41 @@ def cmd_seed_appeals(_args) -> int:
                 claims_by_member[member["Member id"]] = medical
     if len(claims_by_member) < len(APPEAL_SCENARIOS):
         print(f"Found claims for only {len(claims_by_member)} member(s). Run 'demo.sh drop' first so there are claims to appeal.")
-        return 1
+        return None
+    return build_appeal_fixtures(today, members, claims_by_member)
 
-    fixtures = build_appeal_fixtures(today, members, claims_by_member)
+
+def _ack_letter(s: Steps, token: str, member: dict, appeal: dict, today: dt.date) -> None:
+    """Renders the acknowledgment letter for one appeal; it is stored on the appeal in the catalog."""
+    name = f"{member['First name']} {member['Last name']}"
+    due = _parse_utc(appeal.get("targetResponseDate"))
+    status, _, letter = _call("POST", f"{CORRESPONDENCE_URL}/api/v1/correspondence/letters", token, {
+        "letterTypeCode": LETTER_TYPE,
+        "subjects": [{"kind": "Member", "id": member["Member id"]}, {"kind": "Appeal", "id": appeal["id"]}],
+        "recipient": {"name": name, "addressLine1": member["Home_Address line"], "city": member["Home_City"],
+                      "state": member["Home_State"], "postalCode": member["Home_Zip code"]},
+        "data": {"member": {"name": name},
+                 "appeal": {"id": appeal.get("appealNumber"), "receivedDate": f"{today:%B} {today.day}, {today.year}",
+                            "dueDate": f"{due:%B} {due.day}, {due.year}" if due else "the date in your plan's rules"}},
+        "state": "TX", "lineOfBusiness": "Medicaid", "letterDate": today.isoformat(),
+        "reason": "Demo acknowledgment letter",
+    })
+    if status in (200, 201) and isinstance(letter, dict) and str(letter.get("status")) in ("Rendered", "0"):
+        s.ok(f"letter {letter.get('id')} rendered, checked and stored with appeal {appeal.get('appealNumber')}")
+        print(f"     {PORTAL_URL}/correspondence   and the Documents panel on {PORTAL_URL}/appeals/{appeal['id']}")
+    else:
+        s.fail("render the acknowledgment letter", status, letter)
+
+
+def cmd_seed_appeals(_args) -> int:
+    token = cho_demo.mint_token(TENANT)
+    approver = cho_demo.mint_token(TENANT, subject=f"demo-compliance-{TENANT}", name="Demo Compliance Officer")
+    today = dt.datetime.now(dt.timezone.utc).date()
+    s = Steps()
+
+    fixtures = _appeal_fixture_set(token, today)
+    if fixtures is None:
+        return 1
     print(f"Appeals and grievances for tenant '{TENANT}':\n")
     first = None
     for fx in fixtures:
@@ -1150,30 +1181,230 @@ def cmd_seed_appeals(_args) -> int:
     print("\nSample letter:\n")
     if first and _approved_template(s, token, approver, today):
         fx, appeal = first
-        member = fx["member"]
-        name = f"{member['First name']} {member['Last name']}"
-        due = _parse_utc(appeal.get("targetResponseDate"))
-        status, _, letter = _call("POST", f"{CORRESPONDENCE_URL}/api/v1/correspondence/letters", token, {
-            "letterTypeCode": LETTER_TYPE,
-            "subjects": [{"kind": "Member", "id": member["Member id"]}, {"kind": "Appeal", "id": appeal["id"]}],
-            "recipient": {"name": name, "addressLine1": member["Home_Address line"], "city": member["Home_City"],
-                          "state": member["Home_State"], "postalCode": member["Home_Zip code"]},
-            "data": {"member": {"name": name},
-                     "appeal": {"id": appeal.get("appealNumber"), "receivedDate": f"{today:%B} {today.day}, {today.year}",
-                                "dueDate": f"{due:%B} {due.day}, {due.year}" if due else "the date in your plan's rules"}},
-            "state": "TX", "lineOfBusiness": "Medicaid", "letterDate": today.isoformat(),
-            "reason": "Demo acknowledgment letter",
-        })
-        if status in (200, 201) and isinstance(letter, dict) and str(letter.get("status")) in ("Rendered", "0"):
-            s.ok(f"letter {letter.get('id')} rendered, checked and stored with appeal {appeal.get('appealNumber')}")
-            print(f"     {PORTAL_URL}/correspondence   and the Documents panel on {PORTAL_URL}/appeals/{appeal['id']}")
-        else:
-            s.fail("render the acknowledgment letter", status, letter)
+        _ack_letter(s, token, fx["member"], appeal, today)
 
     if s.failed:
         print(f"\n{s.failed} step(s) failed. Appeals need 'demo.sh drop' first; letters need correspondence-service and document-service running.")
         return 1
     print("\nPortal: Appeals for the list and Appeals Insights; Correspondence for the letter and its template.")
+    return 0
+
+
+# ── documents ────────────────────────────────────────────────────────────────
+# For the documents walkthrough: provider records that arrive as X12 275s.
+# One is filed on the payment-dispute appeal (scenario 04) and linked to the
+# claim it disputes, beside that appeal's acknowledgment letter. Another names
+# an attachment control number no claim has announced, so it is held under
+# its provider until someone files it on a claim. Synthetic data only.
+
+DOCUMENTS_MEMBER = "TXM7100001"  # the walkthrough files the held 275 on this member's first TXC- claim
+DEMO_PAYER = ("TXDEMO", "Synthetic Texas Medicaid plan")
+
+
+def demo_pdf(title: str, lines: list[str]) -> bytes:
+    """A one-page PDF with a title and a few lines of text, marked synthetic."""
+    def esc(text: str) -> str:
+        return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    text = [f"BT /F1 16 Tf 72 720 Td ({esc(title)}) Tj ET"]
+    y = 690
+    for line in lines + ["", "SYNTHETIC DEMO DOCUMENT. No real patient, provider or plan."]:
+        text.append(f"BT /F1 11 Tf 72 {y} Td ({esc(line)}) Tj ET")
+        y -= 18
+    stream = "\n".join(text).encode("latin-1", errors="replace")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for n, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % n + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    for offset in offsets:
+        out += b"%010d 00000 n \n" % offset
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+    return bytes(out)
+
+
+def synthetic_275(control_number: str, provider_npi: str, member_id: str, when: dt.datetime) -> str:
+    """A short 275 envelope for the record: the attachment-service files it as channel X12-275."""
+    d, t = when.strftime("%y%m%d"), when.strftime("%H%M")
+    return "~".join([
+        f"ISA*00*          *00*          *ZZ*{provider_npi:<15}*ZZ*{DEMO_PAYER[0]:<15}*{d}*{t}*^*00501*000000275*0*T*:",
+        f"GS*PI*{provider_npi}*{DEMO_PAYER[0]}*{when:%Y%m%d}*{t}*275*X*005010X210",
+        "ST*275*0001*005010X210", "BGN*02*" + control_number + f"*{when:%Y%m%d}",
+        f"NM1*PR*2*{DEMO_PAYER[1]}*****PI*{DEMO_PAYER[0]}", f"NM1*41*2*SYNTHETIC PROVIDER*****XX*{provider_npi}",
+        f"NM1*QC*1*SYNTHETIC*MEMBER****MI*{member_id}", f"TRN*2*{control_number}",
+        "SE*8*0001", "GE*1*275", "IEA*1*000000275", ""])
+
+
+def _post_form(url: str, token: str, fields: dict, file: tuple[str, bytes] | None = None):
+    """multipart/form-data POST: text fields and one PDF file."""
+    import urllib.error
+    import urllib.request
+    boundary = uuid.uuid4().hex
+    body = bytearray()
+    for key, value in fields.items():
+        if value is None:
+            continue
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n").encode()
+    if file:
+        name, content = file
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+                 "Content-Type: application/pdf\r\n\r\n").encode() + content + b"\r\n"
+    body += f"--{boundary}--\r\n".encode()
+    req = urllib.request.Request(url, data=bytes(body), method="POST", headers={
+        "Authorization": f"Bearer {token}", "X-Tenant-ID": TENANT, "Accept": "application/json",
+        "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            raw = resp.read()
+            return resp.status, json.loads(raw) if raw[:1] in (b"{", b"[") else raw.decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode(errors="replace")
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+        return 0, str(e)
+
+
+def _catalog_documents(token: str, kind: str, subject_id: str) -> list[dict] | None:
+    status, _, body = _call("GET", f"{DOCUMENT_URL}/api/v1/documents?subjectKind={kind}&subjectId={subject_id}", token)
+    if status != 200:
+        return None
+    docs = body.get("documents", body.get("items")) if isinstance(body, dict) else body
+    return docs if isinstance(docs, list) else None
+
+
+def _channel(doc: dict) -> str:
+    source = doc.get("source") or {}
+    return str(source.get("channel") or "") if isinstance(source, dict) else ""
+
+
+def _attachment_fields(control_number: str, npi: str, member: dict, document_type: str, when: dt.datetime) -> dict:
+    return {
+        "AttachmentControlNumber": control_number,
+        "PayerId": DEMO_PAYER[0], "PayerName": DEMO_PAYER[1],
+        "ProviderId": npi, "ProviderName": next((p["name"] for p in PROVIDERS if p["npi"] == npi), None),
+        "SubscriberId": member["Member id"],
+        "PatientFirstName": member["First name"], "PatientLastName": member["Last name"],
+        "DocumentType": document_type, "DocumentFormat": "PDF",
+        "RawX12": synthetic_275(control_number, npi, member["Member id"], when),
+        "SubmittedDate": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def _dispute_records(s: Steps, token: str, approver: str, fixtures: list[dict], today: dt.date) -> None:
+    """The payment dispute's 275 records, also linked to the disputed claim, and its acknowledgment letter."""
+    fx = next((f for f in fixtures if f["body"]["appealNumber"].endswith("-04")), None)
+    if fx is None:
+        s.fail("find the payment-dispute appeal fixture", "n/a", "no scenario 04")
+        return
+    number, claim_id, npi = fx["body"]["appealNumber"], fx["body"]["claimId"], fx["body"]["providerNPI"]
+    status, _, appeal = _call("GET", f"{APPEALS_URL}/api/appeals/number/{number}", token)
+    if status != 200 or not isinstance(appeal, dict):
+        s.fail(f"{number} is not loaded; run 'demo.sh appeals' first", status, appeal)
+        return
+    docs = _catalog_documents(token, "Appeal", appeal["id"])
+    if docs is None:
+        s.fail(f"list the documents on {number}", "n/a", "document-service did not answer")
+        return
+
+    if any(_channel(d) == "X12-275" for d in docs):
+        s.ok(f"{number}: the provider's 275 records are already on file")
+    else:
+        now = dt.datetime.now(dt.timezone.utc)
+        member = fx["member"]
+        pdf = demo_pdf("Operative report and itemized bill", [
+            f"Patient: {member['First name']} {member['Last name']}  (member {member['Member id']})",
+            f"Claim in dispute: {fx['body']['claimNumber']}",
+            "Two procedures in one session, each separately documented.",
+            "Submitted in support of a payment dispute (multiple procedure reduction)."])
+        status, attachment = _post_form(f"{ATTACHMENT_URL}/api/attachments", token,
+                                        {**_attachment_fields(f"TXR{today:%Y%m%d}04", npi, member,
+                                                              "Operative report and itemized bill", now),
+                                         "AppealId": appeal["id"]},
+                                        ("records.pdf", pdf))
+        if status not in (200, 201) or not isinstance(attachment, dict) or not attachment.get("documentId"):
+            s.fail(f"{number}: file the provider's 275", status, attachment)
+            return
+        s.ok(f"{number}: the provider's 275 records filed on the appeal")
+        status, _, linked = _call("POST", f"{DOCUMENT_URL}/api/v1/documents/{attachment['documentId']}/links"
+                                          f"?subjectKind=Appeal&subjectId={appeal['id']}", token, {"link": f"Claim:{claim_id}"})
+        if status != 200:
+            s.fail(f"{number}: link the records to claim {fx['body']['claimNumber']}", status, linked)
+        else:
+            s.ok(f"{number}: the same file linked to the disputed claim {fx['body']['claimNumber']}")
+
+    if any(_channel(d) == "Generated" for d in docs):
+        s.ok(f"{number}: the acknowledgment letter is already on file")
+    elif _approved_template(s, token, approver, today):
+        _ack_letter(s, token, fx["member"], appeal, today)
+    print(f"     {PORTAL_URL}/appeals/{appeal['id']}/documents")
+
+
+def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
+    """A 275 whose control number no claim has announced, from the billing provider of
+    the member's first TXC- claim (the claim the walkthrough files it on)."""
+    status, _, claims = _call("GET", f"{CLAIMS_URL}/api/claims/search?memberId={DOCUMENTS_MEMBER}&pageSize=20", token)
+    if status != 200 or not isinstance(claims, list) or not claims:
+        s.fail(f"find a claim for {DOCUMENTS_MEMBER}; run 'demo.sh seed' first", status, claims)
+        return
+    claim = next((c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")), claims[0])
+    npi = str(claim.get("billingProviderNPI") or "").strip()
+    if not npi:
+        s.fail(f"claim {claim.get('claimNumber')} has no billing provider NPI", "n/a", "")
+        return
+    status, _, held = _call("GET", f"{ATTACHMENT_URL}/api/attachments/unmatched", token)
+    if status != 200 or not isinstance(held, list):
+        s.fail("list the held attachments", status, held)
+        return
+    if any(str(h.get("providerId")) == npi and h.get("subscriberId") == DOCUMENTS_MEMBER for h in held):
+        s.ok(f"a 275 from provider {npi} for {DOCUMENTS_MEMBER} is already held")
+    else:
+        members, _ = build_members(random.Random(48), 120, today)
+        member = next((m for m in members if m["Member id"] == DOCUMENTS_MEMBER), None)
+        if member is None:
+            s.fail(f"member {DOCUMENTS_MEMBER} is not in the generated set", "n/a", "")
+            return
+        now = dt.datetime.now(dt.timezone.utc)
+        control = f"ACN{now:%Y%m%d%H%M%S}"
+        pdf = demo_pdf("Progress notes", [
+            f"Patient: {member['First name']} {member['Last name']}  (member {DOCUMENTS_MEMBER})",
+            f"Attachment control number: {control}",
+            "Office visit notes supporting the services billed."])
+        status, attachment = _post_form(f"{ATTACHMENT_URL}/api/attachments", token,
+                                        _attachment_fields(control, npi, member, "Progress notes", now),
+                                        ("notes.pdf", pdf))
+        if status not in (200, 201) or not isinstance(attachment, dict):
+            s.fail("send the 275 that no claim has announced", status, attachment)
+            return
+        if attachment.get("status") != "Unmatched":
+            s.fail(f"the 275 was {attachment.get('status')}, not held", status, attachment.get("notes"))
+            return
+        s.ok(f"a 275 ({control}) from provider {npi} held: no claim has announced its control number")
+    print(f"     to file it on: claim {claim.get('claimNumber')} (id {claim.get('id')})")
+    print(f"     {PORTAL_URL}/admin/unmatched-attachments")
+
+
+def cmd_seed_documents(_args) -> int:
+    token = cho_demo.mint_token(TENANT)
+    approver = cho_demo.mint_token(TENANT, subject=f"demo-compliance-{TENANT}", name="Demo Compliance Officer")
+    today = dt.datetime.now(dt.timezone.utc).date()
+    s = Steps()
+    print(f"Documents for tenant '{TENANT}':\n")
+    fixtures = _appeal_fixture_set(token, today)
+    if fixtures is None:
+        return 1
+    _dispute_records(s, token, approver, fixtures, today)
+    _held_attachment(s, token, today)
+    if s.failed:
+        print(f"\n{s.failed} step(s) failed. Documents need 'demo.sh seed' (claims and appeals) first, "
+              "and attachment-service, document-service and correspondence-service running.")
+        return 1
     return 0
 
 
@@ -1322,6 +1553,7 @@ def main() -> int:
     drop_run.set_defaults(func=cmd_drop_run)
     sub.add_parser("seed-pa").set_defaults(func=cmd_seed_pa)
     sub.add_parser("seed-appeals").set_defaults(func=cmd_seed_appeals)
+    sub.add_parser("seed-documents").set_defaults(func=cmd_seed_documents)
     sub.add_parser("rate-change").set_defaults(func=cmd_rate_change)
     sub.add_parser("call-prep").set_defaults(func=cmd_call_prep)
     sub.add_parser("report").set_defaults(func=cmd_report)
