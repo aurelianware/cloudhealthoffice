@@ -89,6 +89,30 @@
     },
     {
       "@type": "Question",
+      "name": "Who connects Cloud Health Office to our core system?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "We do. Your team gives us read access to files your core already produces: a claims extract, the 834, a prior authorization export. We set up the daily drop, map your layouts and run it. Cloud Health Office reads those files and never writes to QNXT, Facets or HealthEdge, so you need no in-house .NET or Kubernetes engineers. We can host it, or run it in your own cloud."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is Cloud Health Office best used for today?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Beside the core you already run: checking paid claims for overpayments and underpayments in dollars, including after a retroactive rate change; appeals and grievances on the deadlines your State sets; call tracking for member services; and the CMS-0057-F APIs, served from your core’s files."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is Cloud Health Office not ready for yet?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Paying providers. Payment runs, capitation and posting to your general ledger are partly built and have not been accepted at a live plan, so your core keeps paying providers while Cloud Health Office runs beside it."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Does CHO replace my existing core admin system?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -140,7 +164,7 @@
       "name": "What if my core admin system isn't listed?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The Generic DB and Generic REST adapters handle any system with a relational database or REST API — you configure the mapping between your schema and CHO’s domain model. For proprietary or mainframe-based systems, custom adapter development is available for Platform Engagement customers with specific integration needs — contact sales for scope."
+        "text": "Send the files it can already produce: a claims extract in the CARIN CPCDS layout or your own, the 834 and a prior authorization export. We map your layout; you configure nothing. Configuration-driven adapters for direct database and REST access are planned for 2027. For mainframe or proprietary systems, contact sales for scope."
       }
     },
     {
@@ -1158,7 +1182,7 @@
 <!-- ADAPTERS -->
 <section class="adapters-section">
   <h2>Connecting to Your Core</h2>
-  <p>Most plans start with the files their core already produces. CHO loads them from a daily drop, so CMS-0057-F work and shadow runs need no change to your legacy platform and no adapter project. Where an implementation needs direct integration, a core adapter is scoped as engagement work, because core version, deployment topology, and configuration differ per payer.</p>
+  <p>Most plans start with the files their core already produces. CHO loads them from a daily drop, so CMS-0057-F work and shadow runs need no change to your legacy platform and no adapter project. We set up the drop and map your layouts; your team gives us read access to the files. Where an implementation needs direct integration, a core adapter is scoped as engagement work, because core version, deployment topology, and configuration differ per payer.</p>
 
   <div class="adapter-grid">
     <div class="adapter-card">
@@ -1225,6 +1249,21 @@
   </div>
 
   <div class="faq-item">
+    <div class="faq-q">Who connects Cloud Health Office to our core system?</div>
+    <div class="faq-a">We do. Your team gives us read access to files your core already produces: a claims extract, the 834, a prior authorization export. We set up the daily drop, map your layouts and run it. Cloud Health Office reads those files and never writes to QNXT, Facets or HealthEdge, so you need no in-house .NET or Kubernetes engineers. We can host it, or run it in your own cloud.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">What is Cloud Health Office best used for today?</div>
+    <div class="faq-a">Beside the core you already run: checking paid claims for overpayments and underpayments in dollars, including after a retroactive rate change; appeals and grievances on the deadlines your State sets; call tracking for member services; and the CMS-0057-F APIs, served from your core&rsquo;s files.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">What is Cloud Health Office not ready for yet?</div>
+    <div class="faq-a">Paying providers. Payment runs, capitation and posting to your general ledger are partly built and have not been accepted at a live plan, so your core keeps paying providers while Cloud Health Office runs beside it.</div>
+  </div>
+
+  <div class="faq-item">
     <div class="faq-q">Does CHO replace my existing core admin system?</div>
     <div class="faq-a">Not unless you want it to. Most health plans deploy CHO in augmentation mode &mdash; it sits alongside your QNXT, Facets, HealthEdge, or other CAPS and provides the FHIR interoperability layer for CMS-0057-F compliance. Your core system continues operating as-is. Over time, you can activate modular capabilities and gradually reduce legacy dependency. Full standalone replacement is available when and if your organization is ready.</div>
   </div>
@@ -1256,7 +1295,7 @@
 
   <div class="faq-item">
     <div class="faq-q">What if my core admin system isn't listed?</div>
-    <div class="faq-a">The Generic DB and Generic REST adapters handle any system with a relational database or REST API &mdash; you configure the mapping between your schema and CHO&rsquo;s domain model. For proprietary or mainframe-based systems, custom adapter development is available for Platform Engagement customers with specific integration needs &mdash; contact sales for scope.</div>
+    <div class="faq-a">Send the files it can already produce: a claims extract in the CARIN CPCDS layout or your own, the 834 and a prior authorization export. We map your layout; you configure nothing. Configuration-driven adapters for direct database and REST access are planned for 2027. For mainframe or proprietary systems, contact sales for scope.</div>
   </div>
   <div class="faq-item">
     <div class="faq-q">How much does CMS-0057-F compliance cost a health plan?</div>
