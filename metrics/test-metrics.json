@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-21T18:13:52Z",
-  "git_sha": "19b351639fa65dc57c6b26811fb620a8d4cb798e",
+  "generated_at": "2026-12-21T20:14:41Z",
+  "git_sha": "21a8f4098bdf9cc2484b37a9e6c720bf559d589f",
   "git_ref": "main",
   "summary": {
     "total_tests": 21623,
     "passed": 21474,
     "failed": 0,
     "skipped": 0,
-    "duration_ms": 2330107,
+    "duration_ms": 2763136,
     "coverage_pct": 76.11,
     "all_passing": true
   },
@@ -18,7 +18,7 @@
       "passed": 20796,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 2316546,
+      "duration_ms": 2748816,
       "coverage_pct": 75.7
     },
     "jest": {
@@ -27,7 +27,7 @@
       "passed": 678,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 11842,
+      "duration_ms": 12896,
       "coverage_pct": 88.75
     },
     "python": {
@@ -36,7 +36,7 @@
       "passed": 0,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 1719,
+      "duration_ms": 1424,
       "coverage_pct": 0
     }
   }
