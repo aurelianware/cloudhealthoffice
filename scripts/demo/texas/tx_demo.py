@@ -1138,11 +1138,12 @@ def _ack_letter(s: Steps, token: str, member: dict, appeal: dict, today: dt.date
         "state": "TX", "lineOfBusiness": "Medicaid", "letterDate": today.isoformat(),
         "reason": "Demo acknowledgment letter",
     })
+    # The answer echoes the recipient's name and address: report the outcome, not the letter.
     if status in (200, 201) and isinstance(letter, dict) and str(letter.get("status")) in ("Rendered", "0"):
-        s.ok(f"letter {letter.get('id')} rendered, checked and stored with appeal {appeal.get('appealNumber')}")
+        s.ok(f"letter rendered, checked and stored with appeal {appeal.get('appealNumber')}")
         print(f"     {PORTAL_URL}/correspondence   and the Documents panel on {PORTAL_URL}/appeals/{appeal['id']}")
     else:
-        s.fail("render the acknowledgment letter", status, letter)
+        s.fail("render the acknowledgment letter", status, _problem_title(letter))
 
 
 def cmd_seed_appeals(_args) -> int:
@@ -1271,6 +1272,17 @@ def _post_form(url: str, token: str, fields: dict, file: tuple[str, bytes] | Non
         return 0, str(e)
 
 
+def _problem_title(body) -> str:
+    """What went wrong, without the record: attachment and claim answers carry the
+    patient's name and member id, so only a problem's title or a short plain-text
+    error is reported."""
+    if isinstance(body, dict):
+        return str(body.get("title") or body.get("detail") or "")[:200]
+    if isinstance(body, str) and not body.lstrip().startswith(("{", "[")):
+        return body[:200]
+    return ""
+
+
 def _catalog_documents(token: str, kind: str, subject_id: str) -> list[dict] | None:
     status, _, body = _call("GET", f"{DOCUMENT_URL}/api/v1/documents?subjectKind={kind}&subjectId={subject_id}", token)
     if status != 200:
@@ -1329,7 +1341,7 @@ def _dispute_records(s: Steps, token: str, approver: str, fixtures: list[dict], 
                                          "AppealId": appeal["id"]},
                                         ("records.pdf", pdf))
         if status not in (200, 201) or not isinstance(attachment, dict) or not attachment.get("documentId"):
-            s.fail(f"{number}: file the provider's 275", status, attachment)
+            s.fail(f"{number}: file the provider's 275", status, _problem_title(attachment))
             return
         s.ok(f"{number}: the provider's 275 records filed on the appeal")
         status, _, linked = _call("POST", f"{DOCUMENT_URL}/api/v1/documents/{attachment['documentId']}/links"
@@ -1351,7 +1363,7 @@ def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
     the member's first TXC- claim (the claim the walkthrough files it on)."""
     status, _, claims = _call("GET", f"{CLAIMS_URL}/api/claims/search?memberId={DOCUMENTS_MEMBER}&pageSize=20", token)
     if status != 200 or not isinstance(claims, list) or not claims:
-        s.fail(f"find a claim for {DOCUMENTS_MEMBER}; run 'demo.sh seed' first", status, claims)
+        s.fail(f"find a claim for {DOCUMENTS_MEMBER}; run 'demo.sh seed' first", status, _problem_title(claims))
         return
     claim = next((c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")), claims[0])
     npi = str(claim.get("billingProviderNPI") or "").strip()
@@ -1360,7 +1372,7 @@ def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
         return
     status, _, held = _call("GET", f"{ATTACHMENT_URL}/api/attachments/unmatched", token)
     if status != 200 or not isinstance(held, list):
-        s.fail("list the held attachments", status, held)
+        s.fail("list the held attachments", status, _problem_title(held))
         return
     if any(str(h.get("providerId")) == npi and h.get("subscriberId") == DOCUMENTS_MEMBER for h in held):
         s.ok(f"a 275 from provider {npi} for {DOCUMENTS_MEMBER} is already held")
@@ -1380,10 +1392,10 @@ def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
                                         _attachment_fields(control, npi, member, "Progress notes", now),
                                         ("notes.pdf", pdf))
         if status not in (200, 201) or not isinstance(attachment, dict):
-            s.fail("send the 275 that no claim has announced", status, attachment)
+            s.fail("send the 275 that no claim has announced", status, _problem_title(attachment))
             return
         if attachment.get("status") != "Unmatched":
-            s.fail(f"the 275 was {attachment.get('status')}, not held", status, attachment.get("notes"))
+            s.fail(f"the 275 was {attachment.get('status')}, not held", status, "")
             return
         s.ok(f"a 275 ({control}) from provider {npi} held: no claim has announced its control number")
     print(f"     to file it on: claim {claim.get('claimNumber')} (id {claim.get('id')})")
