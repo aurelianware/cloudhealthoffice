@@ -1114,9 +1114,9 @@ def _appeal_fixture_set(token: str, today: dt.date) -> list[dict] | None:
             break
         status, _, claims = _call("GET", f"{CLAIMS_URL}/api/claims/search?memberId={member['Member id']}&pageSize=5", token)
         if status == 200 and isinstance(claims, list):
-            medical = [c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")] or claims
-            if medical:
-                claims_by_member[member["Member id"]] = medical
+            txc_claims = [c for c in claims if str(c.get("claimNumber", "")).startswith("TXC-")] or claims
+            if txc_claims:
+                claims_by_member[member["Member id"]] = txc_claims
     if len(claims_by_member) < len(APPEAL_SCENARIOS):
         print(f"Found claims for only {len(claims_by_member)} member(s). Run 'demo.sh drop' first so there are claims to appeal.")
         return None
@@ -1347,9 +1347,9 @@ def _dispute_records(s: Steps, token: str, approver: str, fixtures: list[dict], 
         status, _, linked = _call("POST", f"{DOCUMENT_URL}/api/v1/documents/{attachment['documentId']}/links"
                                           f"?subjectKind=Appeal&subjectId={appeal['id']}", token, {"link": f"Claim:{claim_id}"})
         if status != 200:
-            s.fail(f"{number}: link the records to claim {fx['body']['claimNumber']}", status, linked)
+            s.fail(f"{number}: link the records to the disputed claim", status, _problem_title(linked))
         else:
-            s.ok(f"{number}: the same file linked to the disputed claim {fx['body']['claimNumber']}")
+            s.ok(f"{number}: the same file linked to the disputed claim")
 
     if any(_channel(d) == "Generated" for d in docs):
         s.ok(f"{number}: the acknowledgment letter is already on file")
