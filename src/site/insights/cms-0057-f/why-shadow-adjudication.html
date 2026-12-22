@@ -86,7 +86,7 @@
         },
         {
           "@type": "Question",
-          "name": "Does a shadow pilot run on historical claims or on new claims?",
+          "name": "Does a shadow run use historical claims or new claims?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Both, historical first. Phase 1 re-adjudicates 6 to 12 months of claims the core already paid, with the contracts, fee schedules, benefits and authorizations in effect on each date of service, and produces payment-integrity and authorization findings within weeks. Phase 2, optional, runs for 60 to 90 days on the core's daily files and measures whether the second engine keeps agreeing with the core on new claims, which is the proof a core replacement needs."
@@ -299,7 +299,7 @@
             <li><a href="#auth">It checks authorizations against claims</a></li>
             <li><a href="#worklist">What your claims team gets, and what Cloud Health Office never does</a></li>
             <li><a href="#takes">What it takes</a></li>
-            <li><a href="#pilot">How a shadow pilot runs: historical first, then concurrent</a></li>
+            <li><a href="#pilot">How a shadow run works: historical first, then concurrent</a></li>
           </ol>
         </div>
 
@@ -366,17 +366,17 @@
         </ul>
         <p>Expect most claims to be undecided on the first run. That is the point of the first run: it tells you which of those inputs to load next. The files, columns and loaders are listed on the <a href="/services/cms-0057-f-cpcds-trial">trial page</a>.</p>
 
-        <h2 id="pilot"><span class="num">07</span>How a shadow pilot runs: historical first, then concurrent</h2>
+        <h2 id="pilot"><span class="num">07</span>How a shadow run works: historical first, then concurrent</h2>
         <p>Historical first for quick dollars. Concurrent if you want proof Cloud Health Office can carry your core.</p>
         <ul>
-          <li><strong>Phase 1, a historical batch.</strong> Send 6 to 12 months of claims your core already paid, with the authorizations, contracts, fee schedules and benefit designs that were in effect on each date of service. Cloud Health Office applies what was in force on each claim&rsquo;s date, so a rate that changed mid-year is not a false finding. Because the claims already exist, the payment-integrity and authorization findings come within weeks, not after months of new claims. How far back you can recover an overpayment is set by your provider contracts and state rules, so choose a window inside that limit; the findings report shows the dollars by month.</li>
-          <li><strong>Phase 2, a concurrent run (optional).</strong> For 60 to 90 days, your core&rsquo;s daily file is shadow-run each night. This is the parity proof a core replacement needs: how often Cloud Health Office agrees with your core on new claims, line of business by line of business. It also surfaces a finding the day after the core decided the claim, often before the provider has been paid.</li>
+          <li><strong>Step 1, a historical batch.</strong> Send 6 to 12 months of claims your core already paid, with the authorizations, contracts, fee schedules and benefit designs that were in effect on each date of service. Cloud Health Office applies what was in force on each claim&rsquo;s date, so a rate that changed mid-year is not a false finding. Because the claims already exist, the payment-integrity and authorization findings come within weeks, not after months of new claims. How far back you can recover an overpayment is set by your provider contracts and state rules, so choose a window inside that limit; the findings report shows the dollars by month.</li>
+          <li><strong>Step 2, a concurrent run (optional).</strong> For 60 to 90 days, your core&rsquo;s daily file is shadow-run each night. This is the parity proof a core replacement needs: how often Cloud Health Office agrees with your core on new claims, line of business by line of business. It also surfaces a finding the day after the core decided the claim, often before the provider has been paid.</li>
         </ul>
-        <p>A plan that wants payment-integrity findings only can stop after phase 1. Everything loaded for it carries into phase 2. At the end you have:</p>
+        <p>A plan that wants payment-integrity findings only can stop after step 1. Everything loaded for it carries into step 2. At the end you have:</p>
         <ul>
           <li>a payment-integrity report in dollars, possible overpayments and underpayments kept separate;</li>
           <li>an authorization-mismatch report in dollars;</li>
-          <li>after phase 2, a measured answer to whether Cloud Health Office can carry your core, line of business by line of business, and the list of what it would still need.</li>
+          <li>after step 2, a measured answer to whether Cloud Health Office can carry your core, line of business by line of business, and the list of what it would still need.</li>
         </ul>
         <p>Your core keeps paying claims the whole time, in your own tenant, dedicated to your plan.</p>
 
@@ -401,7 +401,7 @@
         <h2>See what a shadow run finds on your claims</h2>
         <p>We will walk through the files, the report and the discrepancy worklist with your claims and payment-integrity leads, using synthetic data first.</p>
         <div class="cta-actions">
-          <a href="/contact?interest=cms0057-assessment" class="btn btn-primary" data-ga-event="cpcds_trial_cta_click">Talk about a shadow pilot →</a>
+          <a href="/free-estimate#claims" class="btn btn-primary" data-ga-event="free_estimate_cta_click">Get a free claims savings estimate →</a>
           <a href="/demo-shadow-adjudication" class="btn btn-ghost">Watch the shadow adjudication demo</a>
           <a href="/services/cms-0057-f-cpcds-trial" class="btn btn-ghost">See the trial on your own claims</a>
         </div>
