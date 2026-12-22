@@ -48,7 +48,7 @@ ENV LOG_LEVEL=INFO
 ENV SFTP_HOST=""
 ENV SFTP_PORT=22
 ENV SFTP_USERNAME=""
-ENV SSH_KEY_PATH=/secrets/ssh-key
+# SSH_KEY_PATH defaults to /secrets/ssh-key in fetch_sftp.py.
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

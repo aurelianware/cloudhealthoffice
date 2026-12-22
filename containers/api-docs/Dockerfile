@@ -1,4 +1,8 @@
-FROM nginx:1.27-alpine
+# nginx-unprivileged: the official nginx build that runs as a non-root user
+# (UID 101) and listens on 8080.
+FROM nginxinc/nginx-unprivileged:1.27-alpine
+
+USER root
 
 # Add YAML MIME type (not included in nginx defaults)
 RUN sed -i 's|text/plain\s*txt;|text/plain  txt;\n    text/yaml   yaml yml;|' /etc/nginx/mime.types
@@ -14,4 +18,6 @@ COPY src/api-docs/robots.txt /usr/share/nginx/html/robots.txt
 # OpenAPI YAML specs
 COPY api/openapi/ /usr/share/nginx/html/specs/
 
-EXPOSE 80
+USER 101
+
+EXPOSE 8080

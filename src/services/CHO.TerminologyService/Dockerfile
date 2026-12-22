@@ -22,12 +22,17 @@ RUN dotnet publish src/services/CHO.TerminologyService/CHO.TerminologyService.cs
 FROM ${REGISTRY}/dotnet/aspnet:8.0-alpine AS runtime
 WORKDIR /app
 
+# Take the OS package fixes published since the base image was built.
+RUN apk upgrade --no-cache
+
 # Create directory for map file mounts
 RUN mkdir -p /data/maps
 
 COPY --from=build /app/publish .
 
-RUN addgroup -S appuser && adduser -S appuser -G appuser \
+# UID/GID 999, the same as the Debian-based service images, so one Kubernetes
+# securityContext (runAsUser: 999) fits every CHO service.
+RUN addgroup -S -g 999 appuser && adduser -S -u 999 -G appuser appuser \
     && chown -R appuser:appuser /app
 USER appuser
 

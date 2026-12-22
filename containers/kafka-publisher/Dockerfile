@@ -39,8 +39,8 @@ ENV LOG_LEVEL=INFO
 ENV KAFKA_BOOTSTRAP_SERVERS=""
 ENV KAFKA_SECURITY_PROTOCOL=PLAINTEXT
 ENV KAFKA_SASL_MECHANISM=""
-ENV KAFKA_SASL_USERNAME=""
-ENV KAFKA_SASL_PASSWORD=""
+# KAFKA_SASL_USERNAME and KAFKA_SASL_PASSWORD come from the runtime environment
+# (a Kubernetes Secret); the image sets no default for credentials.
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
