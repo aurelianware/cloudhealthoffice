@@ -314,7 +314,8 @@
     '/services': 'services_page_view',
     '/services/qnxt-cms-0057-f-adapter': 'qnxt_adapter_page_view',
     '/services/dental-payers': 'dental_payer_page_view',
-    '/deploy': 'deployment_page_view'
+    '/deploy': 'deployment_page_view',
+    '/free-estimate': 'free_estimate_page_view'
   };
 
   /* ---------- page_view ---------- */
@@ -363,6 +364,7 @@
 
   /* ---------- high-intent link instrumentation ---------- */
   var CTA_DESTINATIONS = [
+    { match: '/free-estimate', event: 'free_estimate_cta_click' },
     { match: '/schedule-demo', event: 'demo_cta_click' },
     { match: '/contact', event: 'contact_cta_click' },
     { match: '/start', event: 'start_cta_click' },
