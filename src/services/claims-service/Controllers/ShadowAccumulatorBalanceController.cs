@@ -43,7 +43,7 @@ public class ShadowAccumulatorBalanceController : ControllerBase
     [ProducesResponseType(typeof(ShadowAccumulatorBalanceImportResult), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ShadowAccumulatorBalanceImportResult>> Import(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? sourceSystem = null,
         [FromForm] bool dryRun = false,
         CancellationToken ct = default)

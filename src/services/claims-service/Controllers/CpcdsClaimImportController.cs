@@ -49,7 +49,7 @@ public class CpcdsClaimImportController : ControllerBase
     [ProducesResponseType(typeof(CpcdsImportResult), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CpcdsImportResult>> Import(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? sourceSystem = null,
         [FromForm] DateTime? extractedAt = null,
         [FromForm] string? lineOfBusiness = null,

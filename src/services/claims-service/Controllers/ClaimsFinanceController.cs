@@ -133,7 +133,7 @@ public sealed class ClaimsFinanceController : ControllerBase
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(XlsxTemplate.MaxBytes + 1024 * 1024)]
     public async Task<ActionResult> TexasClaimsLagWorkbook(
-        [FromForm] IFormFile? template,
+        IFormFile? template,
         [FromForm] string? request,
         [FromServices] IExpectedRateCellSource rateCells,
         [FromServices] ICurrentActor actor,
@@ -250,7 +250,7 @@ public sealed class ClaimsFinanceController : ControllerBase
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(XlsxTemplate.MaxBytes + 1024 * 1024)]
     public async Task<ActionResult> TexasTprWorkbook(
-        [FromForm] IFormFile? template,
+        IFormFile? template,
         [FromForm] string? request,
         [FromServices] IExpectedRateCellSource rateCells,
         [FromServices] ClaimsService.Services.Tpl.ITplRecoveryRepository recoveries,
