@@ -449,11 +449,7 @@
     private async Task OnOverride(string claimId)
     {
         var item = _allItems.FirstOrDefault(i => i.ClaimId == claimId);
-        var agreement = item?.AiRecommendedDisposition is null
-            ? null
-            : string.Equals(item.AiRecommendedDisposition, "Approve", StringComparison.OrdinalIgnoreCase)
-                ? "Accepted"
-                : "Overridden";
+        var agreement = AiExaminerAgreement.For(item?.AiRecommendedDisposition, "Approved");
         var user = await UserContextService.GetCurrentUserAsync();
 
         // A COB pend — the routing pend or an additional one — needs the
