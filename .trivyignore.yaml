@@ -33,3 +33,28 @@ vulnerabilities:
       docs/security/DEPENDENCY-AUDIT-EXCEPTIONS.md. Remove when @azure/identity
       publishes a release taking @azure/msal-node 7.1.0 or later.
     expiredAt: 2027-04-24
+
+# Configuration-scan exceptions (Trivy misconfigurations).
+#
+# KSV-0109 ("ConfigMap with secrets") matches on key names. In each file below
+# the ConfigMap keys that trip it hold no secret: they are key *names* or key
+# vault prefixes (…KeySecretPrefix, …KeyVaultKeyId), version labels, token
+# lifetimes, issuer and audience names, service URLs, an OAuth scope, a public
+# key placeholder, or a secret-provider choice. The secrets themselves live in
+# Kubernetes Secrets or Key Vault. deploy/gcp/cho-service-tokens.demo.yaml is
+# deliberately not listed: it holds the public development signing key.
+misconfigurations:
+  - id: KSV-0109
+    paths:
+      - "src/services/token-service/k8s/token-service-deployment.yaml"
+      - "src/services/smart-auth-service/k8s/smart-auth-service-deployment.yaml"
+      - "src/services/personal-representative-service/k8s/personal-representative-service-deployment.yaml"
+      - "src/services/consent-service/k8s/consent-service-deployment.yaml"
+      - "src/services/appeals-service/k8s/appeals-service-deployment.yaml"
+      - "src/portal/CloudHealthOffice.Portal/k8s/portal-deployment.yaml"
+      - "k8s/idcard-service.yaml"
+      - "infrastructure/k8s/configmaps/cho-service-tokens.yaml"
+      - "deploy/local/contact-workflow/config.yaml"
+    statement: >-
+      Key names, key-vault prefixes, labels, URLs and a public-key placeholder;
+      no secret values. Reviewed Dec 2026.
