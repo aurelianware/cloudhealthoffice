@@ -1334,7 +1334,10 @@ def _dispute_records(s: Steps, token: str, approver: str, fixtures: list[dict], 
             f"Patient: {member['First name']} {member['Last name']}  (member {member['Member id']})",
             f"Claim in dispute: {fx['body']['claimNumber']}",
             "Two procedures in one session, each separately documented.",
-            "Submitted in support of a payment dispute (multiple procedure reduction)."])
+            "Submitted in support of a payment dispute (multiple procedure reduction).",
+            # The catalog merges identical files into one document, so each day's dispute
+            # gets its own copy instead of joining the earlier appeals' file.
+            f"Appeal {number}, sent {now:%Y-%m-%d %H:%M} UTC."])
         status, attachment = _post_form(f"{ATTACHMENT_URL}/api/attachments", token,
                                         {**_attachment_fields(f"TXR{today:%Y%m%d}04", npi, member,
                                                               "Operative report and itemized bill", now),

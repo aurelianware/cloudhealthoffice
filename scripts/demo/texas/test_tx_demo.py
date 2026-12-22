@@ -534,3 +534,19 @@ def test_seed_documents_after_midnight_utc_uses_the_appeals_seeded_the_day_befor
     assert tx_demo.cmd_seed_documents(None) == 0, capsys.readouterr().out
     dispute = next(a for a in fake.attachments if a["fields"].get("AppealId"))
     assert dispute["fields"]["AppealId"] == fake.appeals[f"TXA-{yesterday:%Y%m%d}-04"]["id"]
+
+
+def test_each_dispute_gets_its_own_file_so_the_catalog_does_not_merge_it_with_an_earlier_one(monkeypatch, capsys):
+    _, members, claims = _appeal_inputs()
+    fake = _FakeDocumentServices(claims)
+    pdfs = []
+    real_post = fake.post_form
+    def post_form(url, token, fields, file=None):
+        pdfs.append(file[1])
+        return real_post(url, token, fields, file)
+    monkeypatch.setattr(tx_demo, "_call", fake)
+    monkeypatch.setattr(tx_demo, "_post_form", post_form)
+    assert tx_demo.cmd_seed_appeals(None) == 0
+    assert tx_demo.cmd_seed_documents(None) == 0
+    number = next(n for n in fake.appeals if n.endswith("-04"))
+    assert f"Appeal {number}".encode() in pdfs[0]
