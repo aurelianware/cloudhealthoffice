@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-12-21T07:28:37Z",
-  "sourceCommit": "363cae2cb54fa6cae85905688e6d5438d7885a1d",
-  "sourceCommitShort": "363cae2cb54f",
-  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/363cae2cb54fa6cae85905688e6d5438d7885a1d",
+  "generatedAtUtc": "2026-12-22T07:09:59Z",
+  "sourceCommit": "4e65dbb835de8aad81d5a5f3c2446dfb2e81fe1f",
+  "sourceCommitShort": "4e65dbb835de",
+  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/4e65dbb835de8aad81d5a5f3c2446dfb2e81fe1f",
   "dataClassification": "synthetic",
   "relationshipToCmsAcceptance": "Independent of CMS-0057-F acceptance evidence and of the Da Vinci interoperability snapshot. A kit result never changes a CMS-0057-F scenario status, and no result here is CMS, ONC or HL7 certification.",
   "kits": [
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T07:06:15.8397902+00:00",
+      "testedAtUtc": "2026-12-22T06:53:07.0501361+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -114,7 +114,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T07:19:24.3630648+00:00",
+      "testedAtUtc": "2026-12-22T07:02:47.5335308+00:00",
       "tests": {
         "passed": 13,
         "failed": 0,
@@ -151,7 +151,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T07:27:46.5788114+00:00",
+      "testedAtUtc": "2026-12-22T07:09:21.7166700+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -232,7 +232,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T06:53:42.1632368+00:00",
+      "testedAtUtc": "2026-12-22T06:44:25.0113819+00:00",
       "tests": {
         "passed": 41,
         "failed": 0,
@@ -387,7 +387,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T07:21:48.8044171+00:00",
+      "testedAtUtc": "2026-12-22T07:04:27.4031794+00:00",
       "tests": {
         "passed": 180,
         "failed": 0,
@@ -791,7 +791,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T06:50:43.2815779+00:00",
+      "testedAtUtc": "2026-12-22T06:42:10.0712605+00:00",
       "tests": {
         "passed": 31,
         "failed": 0,
@@ -836,7 +836,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T06:59:15.6390071+00:00",
+      "testedAtUtc": "2026-12-22T06:48:17.3470712+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1041,7 +1041,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T07:15:49.9573905+00:00",
+      "testedAtUtc": "2026-12-22T07:00:16.3058893+00:00",
       "tests": {
         "passed": 83,
         "failed": 0,
@@ -1100,7 +1100,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-21T07:25:02.2020937+00:00",
+      "testedAtUtc": "2026-12-22T07:07:10.4247561+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1156,11 +1156,11 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-21T07:27:46.5821909+00:00",
+    "generatedAtUtc": "2026-12-22T07:09:21.7223665+00:00",
     "environment": "CI",
-    "choCommit": "363cae2cb54fa6cae85905688e6d5438d7885a1d",
-    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/363cae2cb54fa6cae85905688e6d5438d7885a1d",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/50744192172",
+    "choCommit": "4e65dbb835de8aad81d5a5f3c2446dfb2e81fe1f",
+    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/4e65dbb835de8aad81d5a5f3c2446dfb2e81fe1f",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/50990601806",
     "dataClassification": "synthetic",
     "summary": {
       "passed": 9,
