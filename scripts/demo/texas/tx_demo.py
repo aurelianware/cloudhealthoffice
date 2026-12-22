@@ -1402,16 +1402,32 @@ def _held_attachment(s: Steps, token: str, today: dt.date) -> None:
     print(f"     {PORTAL_URL}/admin/unmatched-attachments")
 
 
+def _latest_appeal_day(token: str, today: dt.date, days: int = 7) -> dt.date | None:
+    """The most recent UTC day whose payment-dispute appeal (scenario 04) is loaded."""
+    for back in range(days + 1):
+        day = today - dt.timedelta(days=back)
+        status, _, _ = _call("GET", f"{APPEALS_URL}/api/appeals/number/TXA-{day:%Y%m%d}-04", token)
+        if status == 200:
+            return day
+    return None
+
+
 def cmd_seed_documents(_args) -> int:
     token = cho_demo.mint_token(TENANT)
     approver = cho_demo.mint_token(TENANT, subject=f"demo-compliance-{TENANT}", name="Demo Compliance Officer")
     today = dt.datetime.now(dt.timezone.utc).date()
     s = Steps()
     print(f"Documents for tenant '{TENANT}':\n")
-    fixtures = _appeal_fixture_set(token, today)
-    if fixtures is None:
-        return 1
-    _dispute_records(s, token, approver, fixtures, today)
+    # The appeals carry the UTC date they were seeded on, so after midnight UTC
+    # (5 p.m. in Phoenix) today's numbers don't exist yet: use the latest day loaded.
+    seeded = _latest_appeal_day(token, today)
+    if seeded is None:
+        s.fail("find the sample appeals; run 'demo.sh appeals' first", "n/a", "none in the last 7 days")
+    else:
+        fixtures = _appeal_fixture_set(token, seeded)
+        if fixtures is None:
+            return 1
+        _dispute_records(s, token, approver, fixtures, seeded)
     _held_attachment(s, token, today)
     if s.failed:
         print(f"\n{s.failed} step(s) failed. Documents need 'demo.sh seed' (claims and appeals) first, "

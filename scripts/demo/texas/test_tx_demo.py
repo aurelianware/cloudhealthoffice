@@ -517,3 +517,20 @@ def test_demo_pdf_is_a_well_formed_pdf():
     offsets = [int(line[:10]) for line in pdf[xref:].split(b"\n")[3:8]]
     for n, offset in enumerate(offsets, start=1):
         assert pdf[offset:].startswith(b"%d 0 obj" % n)
+
+
+def test_seed_documents_after_midnight_utc_uses_the_appeals_seeded_the_day_before(monkeypatch, capsys):
+    _, members, claims = _appeal_inputs()
+    fake = _FakeDocumentServices(claims)
+    monkeypatch.setattr(tx_demo, "_call", fake)
+    monkeypatch.setattr(tx_demo, "_post_form", fake.post_form)
+    assert tx_demo.cmd_seed_appeals(None) == 0
+    today = dt.datetime.now(dt.timezone.utc).date()
+    yesterday = today - dt.timedelta(days=1)
+    # The appeals were loaded "yesterday" (UTC): same cases, yesterday's numbers.
+    fake.appeals = {n.replace(f"{today:%Y%m%d}", f"{yesterday:%Y%m%d}"): a for n, a in fake.appeals.items()}
+    capsys.readouterr()
+
+    assert tx_demo.cmd_seed_documents(None) == 0, capsys.readouterr().out
+    dispute = next(a for a in fake.attachments if a["fields"].get("AppealId"))
+    assert dispute["fields"]["AppealId"] == fake.appeals[f"TXA-{yesterday:%Y%m%d}-04"]["id"]
