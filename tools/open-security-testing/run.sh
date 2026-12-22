@@ -133,17 +133,23 @@ stack_up() {
 }
 
 stack_down() {
+  # Service logs can mention routes and inputs the scans used: keep them in the
+  # private results folder, not the CI log.
+  "${COMPOSE[@]}" logs --no-color >"$OUT/stack.log" 2>&1 || true
   log "Removing the disposable stack and its data"
   "${COMPOSE[@]}" down --volumes --remove-orphans >&2 || true
 }
 
 wait_for_schema() {
-  local port="$1"
+  local port="$1" code=000
   for _ in $(seq 1 60); do
-    if curl -fsS -o /dev/null "http://127.0.0.1:$port/swagger/v1/swagger.json"; then return 0; fi
+    code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/swagger/v1/swagger.json" || true)"
+    if [[ "$code" == 200 ]]; then return 0; fi
+    # A 5xx will not clear by waiting: the service could not build its document.
+    if [[ "$code" == 5* ]]; then break; fi
     sleep 2
   done
-  echo "::warning::No OpenAPI document on 127.0.0.1:$port; skipping that service." >&2
+  echo "::warning::No OpenAPI document on 127.0.0.1:$port (HTTP $code); skipping that service. Its container log is in the results folder." >&2
   return 1
 }
 

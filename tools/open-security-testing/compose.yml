@@ -12,7 +12,7 @@
 # is also why this stack must never be exposed beyond loopback.
 #
 # Downstream service URLs point at 127.0.0.1:1 inside each container (connection
-# refused), and Kafka and OpenTelemetry export are switched off, so a scan can
+# refused), and Kafka and OTLP telemetry export are switched off, so a scan can
 # only reach the service under test and its throwaway MongoDB.
 #
 # Usage: tools/open-security-testing/run.sh dast   (see docs/security/open-security-testing.md)
