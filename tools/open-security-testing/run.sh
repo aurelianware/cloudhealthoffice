@@ -141,7 +141,7 @@ stack_down() {
 }
 
 wait_for_schema() {
-  local port="$1" code=000
+  local name="$1" port="$2" code=000
   for _ in $(seq 1 60); do
     code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/swagger/v1/swagger.json" || true)"
     if [[ "$code" == 200 ]]; then return 0; fi
@@ -149,7 +149,12 @@ wait_for_schema() {
     if [[ "$code" == 5* ]]; then break; fi
     sleep 2
   done
-  echo "::warning::No OpenAPI document on 127.0.0.1:$port (HTTP $code); skipping that service. Its container log is in the results folder." >&2
+  echo "::warning::No OpenAPI document from $name (HTTP $code); skipping that service. Its container log is in the results folder." >&2
+  # Say why the document failed to build: a Swashbuckle error names the
+  # controller or type, which is public source, not a finding.
+  "${COMPOSE[@]}" logs --no-color "$name" 2>/dev/null \
+    | grep -oE '(Swashbuckle[A-Za-z.]*Exception|SwaggerGeneratorException|InvalidOperationException)[^|]{0,300}' \
+    | head -n 3 >&2 || true
   return 1
 }
 
@@ -164,7 +169,7 @@ run_dast() {
   local reports=()
   for t in "${TARGETS[@]}"; do
     read -r name port auth <<<"$t"
-    wait_for_schema "$port" || continue
+    wait_for_schema "$name" "$port" || continue
     log "OWASP ZAP API scan: $name ($auth)"
     local env_args=()
     if [[ "$auth" == token ]]; then
@@ -175,8 +180,9 @@ run_dast() {
     # 0 clean, 1 at least one FAIL, 2 at least one WARN, 3 ZAP itself failed.
     # ZAP prints each alert and URL, so its output goes to the private results
     # folder, not to the (public) CI log.
+    # ZAP's own proxy listens on the host network too: give each scan its own port.
     docker run --rm --network host "${env_args[@]}" -v "$dir:/zap/wrk:rw" "$ZAP_IMAGE" \
-      zap-api-scan.py -t "http://127.0.0.1:$port/swagger/v1/swagger.json" -f openapi \
+      zap-api-scan.py -t "http://127.0.0.1:$port/swagger/v1/swagger.json" -f openapi -P "$((port + 10000))" \
         -J "$name.zap.json" -I \
         -z "-config scanner.maxScanDurationInMins=$ZAP_MAX_SCAN_MINUTES -config scanner.maxRuleDurationInMins=3" \
       >"$dir/$name.zap.log" 2>&1 || rc=$?
@@ -201,7 +207,7 @@ run_fuzz() {
   local reports=()
   for t in "${TARGETS[@]}"; do
     read -r name port auth <<<"$t"
-    wait_for_schema "$port" || continue
+    wait_for_schema "$name" "$port" || continue
     log "Schemathesis: $name ($auth, ${FUZZ_MAX_SECONDS}s, seed $FUZZ_SEED)"
     local hdr=()
     [[ "$auth" == token ]] && hdr=(-H "Authorization: Bearer $token")
