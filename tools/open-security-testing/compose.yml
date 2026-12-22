@@ -30,7 +30,6 @@ x-isolated-env: &isolated-env
   MongoDb__ConnectionString: mongodb://mongo:27017/?directConnection=true
   Kafka__BootstrapServers: ""
   Observability__OtlpEndpoint: ""
-  OTEL_SDK_DISABLED: "true"
   Services__TenantService: http://127.0.0.1:1/
   Services__ClaimsServiceUrl: http://127.0.0.1:1/
   Services__RfaiServiceUrl: http://127.0.0.1:1/
