@@ -61,6 +61,11 @@ spec:
         env:
         - name: ChoAuth__ServiceToken__ClientId
           value: "provider-service"
+        # Development/demo only: the local field-protection key ring goes on the
+        # writable /tmp volume (the root filesystem is read-only). Ignored when
+        # FieldProtection__KeyRing__BlobUri is set, and outside Development.
+        - name: FieldProtection__KeyRing__LocalDirectory
+          value: "/tmp/field-protection-keys"
         - name: ASPNETCORE_ENVIRONMENT
           valueFrom:
             configMapKeyRef:
