@@ -24,7 +24,9 @@ import re
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
+# Reads .nuspec files from the local NuGet package cache that `dotnet restore`
+# filled from nuget.org; run by a maintainer, never on untrusted uploads.
+import xml.etree.ElementTree as ET  # nosemgrep: use-defused-xml
 from collections import defaultdict
 from pathlib import Path
 
@@ -89,7 +91,7 @@ def nuspec_info(package_id: str, version: str) -> dict[str, str]:
     info = {"license": "UNKNOWN", "url": "", "copyright": ""}
     if spec is None:
         return info
-    meta = ET.parse(spec).getroot().find("{*}metadata")
+    meta = ET.parse(spec).getroot().find("{*}metadata")  # nosemgrep: use-defused-xml-parse
     if meta is None:
         return info
 

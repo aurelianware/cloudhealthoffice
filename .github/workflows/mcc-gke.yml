@@ -88,8 +88,8 @@ jobs:
         run: |
           set -euo pipefail
           ./scripts/demo/gcp/fetch-cms-synthetic.sh
-          mkdir -p "${{ runner.temp }}/mcc"
-          cp "$OUT_DIR/SOURCE.txt" "${{ runner.temp }}/mcc/cms-source.txt"
+          mkdir -p "$RUNNER_TEMP/mcc"
+          cp "$OUT_DIR/SOURCE.txt" "$RUNNER_TEMP/mcc/cms-source.txt"
 
       - name: Authenticate to Google Cloud (Workload Identity Federation)
         uses: google-github-actions/auth@v2
@@ -107,6 +107,7 @@ jobs:
       - name: Run the challenge
         env:
           MAX_CLAIMS: ${{ inputs.claims }}
+          CORPUS: ${{ inputs.corpus }}
           SEED_PARALLELISM: ${{ inputs.parallelism }}
           # Leaves room for the post-run steps inside the job's 355 minutes.
           JOB_TIMEOUT: 320m
@@ -121,7 +122,7 @@ jobs:
             echo "commit=${GITHUB_SHA}"
             echo "image_tag=${IMAGE_TAG}"
             echo "tenant=${TENANT}"
-            echo "claims=${CLAIMS} parallelism=${PARALLELISM} corpus=${{ inputs.corpus }}"
+            echo "claims=${CLAIMS} parallelism=${PARALLELISM} corpus=${CORPUS}"
             kubectl get nodes -o wide
             kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.labels.node\.kubernetes\.io/instance-type}{" cpu="}{.status.capacity.cpu}{" memory="}{.status.capacity.memory}{"\n"}{end}'
           } | tee "$LOG_DIR/environment.txt"

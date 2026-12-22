@@ -80,7 +80,9 @@ public sealed class ReferenceDataSchemaMigrator
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = sql;
+        // sql is fixed DDL: string literals in this class or migration scripts embedded
+        // in the assembly (ReadMigrationSql). No request or user value reaches it.
+        command.CommandText = sql; // nosemgrep: csharp-sqli
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
