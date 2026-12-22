@@ -1068,7 +1068,7 @@ const DOCUMENTS = [
   { path: null, captionFirst: true, action: fileHeldAttachment,
     caption: 'A staff member files it on the right claim. It can only go on a claim billed by the same provider, so one provider\'s records never land on another\'s patient.' },
   { path: null, action: openClaimDocuments,
-    caption: 'The records are now on the claim, where the examiner works it.' },
+    caption: 'Now the records are on the claim the examiner works.' },
   { path: '/correspondence', mayMentionNotFound: true,
     caption: 'Every letter the plan sends: from versioned, approved templates, checked, and stored write-once in the same catalog.' },
   { card: ['Every document on the record it belongs to.',
