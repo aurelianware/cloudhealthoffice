@@ -321,7 +321,7 @@ def main():
     parser.add_argument("--port", type=int, default=int(os.environ.get("SFTP_PORT", "22")), help="SFTP server port")
     parser.add_argument("--username", default=os.environ.get("SFTP_USERNAME", ""), help="SFTP username")
     parser.add_argument("--password", default=os.environ.get("SFTP_PASSWORD", ""), help="SFTP password")
-    parser.add_argument("--ssh-key", default=os.environ.get("SSH_KEY_PATH", ""), help="Path to SSH private key")
+    parser.add_argument("--ssh-key", default=os.environ.get("SSH_KEY_PATH", "/secrets/ssh-key"), help="Path to SSH private key")
     
     # Operation options
     parser.add_argument("-f", "--folder", default="/inbound", help="Remote folder to fetch from")

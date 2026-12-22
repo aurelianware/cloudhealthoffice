@@ -26,6 +26,7 @@ FROM ${REGISTRY}/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
 
