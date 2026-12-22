@@ -1783,16 +1783,8 @@
     {
         if (_claim is null) return ClaimResolutionResult.Resolved;
 
-        string? agreement = null;
-        if (_claim.AiExamination is not null)
-        {
-            agreement = string.Equals(
-                NormalizeDisposition(_claim.AiExamination.RecommendedDisposition),
-                disposition,
-                StringComparison.OrdinalIgnoreCase)
-                ? "Accepted"
-                : "Overridden";
-        }
+        // Read against the edit the AI ruled on when the examiner decided edit by edit.
+        var agreement = AiExaminerAgreement.For(_claim.AiExamination?.RecommendedDisposition, disposition, review);
 
         var user = await UserContextService.GetCurrentUserAsync();
         var examinerUserId = user?.UserId ?? user?.Email ?? "portal-examiner";
@@ -1810,13 +1802,6 @@
             review?.Decisions(),
             review?.LineDenials.ToList());
     }
-
-    private static string NormalizeDisposition(string disposition) => disposition switch
-    {
-        "Approve" => "Approved",
-        "Deny" => "Denied",
-        _ => disposition,
-    };
 
     private async Task ReversalFlowAsync()
     {

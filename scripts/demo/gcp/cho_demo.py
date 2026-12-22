@@ -10,6 +10,9 @@ scripts/demo/gcp/port-forward.sh opens.
                                     which seeds platform prior-auth rules)
   cho_demo.py smoke                 End-to-end checks; exits non-zero on any failure
   cho_demo.py claims                Narrate a paid claim and a pended claim with its AI examination
+  cho_demo.py seed-ai-claim         Submit one synthetic NCCI bundling claim (44950 + 44005, no
+                                    modifier) and wait for the AI examiner's advisory note.
+                                    Turn the examiner on first; each run makes one Claude call
   cho_demo.py adapter-status        Show the FHIR adapter labels (demo / hybrid / live)
   cho_demo.py seed-auths            Load a CMS-0057-F prior-authorization scenario for the
                                     portal's CMS-0057-F Console (needs port-forward's 5006)
@@ -182,7 +185,7 @@ def cmd_claims(_args) -> int:
         print(f"    - {reason}")
     status, _, audit = request("GET", f"{CLAIMS_URL}/api/claims/{claim_id}/ai-examination/audit", token)
     if status == 200 and audit:
-        latest = audit[-1] if isinstance(audit, list) else audit
+        latest = audit[0] if isinstance(audit, list) else audit  # newest first
         print("  AI examination (advisory):")
         print("   " + json.dumps(latest, indent=2)[:2000].replace("\n", "\n   "))
     else:
@@ -191,6 +194,117 @@ def cmd_claims(_args) -> int:
     if status == 200 and isinstance(claim, dict):
         print(f"  claim status is still {status_name(claim.get('status'))}: the recommendation never changes a claim; an examiner decides.")
     return 0
+
+
+# ── AI claims examiner demo claim ───────────────────────────────────────────
+
+# One NCCI procedure-pair edit with modifier indicator 1 in CHO's seed table
+# (NcciSeedData: appendectomy 44950 bundles lysis of adhesions 44005), billed
+# with no 59/X modifier so the edit pends the claim and the examiner reviews it.
+# Line 2 points to a second diagnosis, so a distinct service is plausible but
+# undocumented: the examiner's prompt calls for RequestInfo there. The model
+# decides, so check what came back before recording.
+AI_DEMO_DIAGNOSES = [
+    {"code": "K35.80", "codeQualifier": "ABK", "pointerNumber": 1,
+     "description": "Unspecified acute appendicitis"},
+    {"code": "K66.0", "codeQualifier": "ABK", "pointerNumber": 2,
+     "description": "Peritoneal adhesions (postprocedural) (postinfection)"},
+]
+AI_DEMO_LINES = [
+    ("44950", "Appendectomy", 1450.00, [1]),
+    ("44005", "Enterolysis (freeing of intestinal adhesion)", 980.00, [2]),
+]
+
+
+def build_ai_demo_claim(template: dict, service_date: str, place_of_service: str, number: str) -> dict:
+    """A synthetic professional claim for the AI examiner demo, for the member and
+    provider of an existing adjudicated demo claim (so eligibility, network and
+    pricing pass and the NCCI edit is the claim's only pend)."""
+    when = f"{service_date}T00:00:00Z"
+    copy = ("memberId", "subscriberId", "subscriberFirstName", "subscriberLastName",
+            "patientFirstName", "patientLastName", "billingProviderNPI", "billingProviderName",
+            "serviceProviderNPI", "lineOfBusiness")
+    claim = {k: template[k] for k in copy if template.get(k) not in (None, "")}
+    claim.update({
+        "tenantId": TENANT,
+        "claimNumber": number,
+        "placeOfServiceCode": place_of_service,
+        "claimType": 1,  # Professional; the API reads enums as numbers
+        "serviceDateFrom": when,
+        "serviceDateTo": when,
+        "diagnosisCodes": [dict(d) for d in AI_DEMO_DIAGNOSES],
+        "claimLines": [
+            {"lineNumber": i, "procedureCode": code, "procedureDescription": text, "modifiers": [],
+             "chargeAmount": charge, "units": 1, "serviceDateFrom": when, "serviceDateTo": when,
+             "diagnosisPointers": pointers, "placeOfServiceCode": place_of_service}
+            for i, (code, text, charge, pointers) in enumerate(AI_DEMO_LINES, start=1)
+        ],
+    })
+    claim["totalChargeAmount"] = sum(line[2] for line in AI_DEMO_LINES)
+    return claim
+
+
+def cmd_seed_ai_claim(args) -> int:
+    token = mint_token()
+    heading("A synthetic NCCI bundling claim for the AI examiner")
+    status, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?status=Approved&pageSize=50", token)
+    found = found if status == 200 and isinstance(found, list) else []
+    template = next((c for c in found if c.get("claimType") in (1, "Professional") and c.get("memberId")), None)
+    if template is None:
+        print(f"  no approved professional claim to borrow a member and provider from (HTTP {status}).")
+        print("  Load demo claims first (run-mcc.sh, or the Texas demo's seed).")
+        return 1
+
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400))
+    number = "AIDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
+    claim = build_ai_demo_claim(template, args.service_date or today, args.pos, number)
+    if args.dry_run:
+        # The member and provider come from a stored claim and are not printed.
+        print(f"  would submit {number}: place of service {args.pos}, service date {args.service_date or today}")
+        for d in AI_DEMO_DIAGNOSES:
+            print(f"    diagnosis {d['pointerNumber']}: {d['code']} {d['description']}")
+        for i, (code, text, charge, pointers) in enumerate(AI_DEMO_LINES, start=1):
+            print(f"    line {i}: {code} {text}, {money(charge)}, no modifier, diagnosis {pointers}")
+        return 0
+
+    status, _, created = request("POST", f"{CLAIMS_URL}/api/claims", token, claim)
+    if status not in (200, 201) or not isinstance(created, dict):
+        print(f"  submission refused (HTTP {status}): {str(created)[:600]}")
+        return 1
+    claim_id = created.get("id")
+    print(f"  submitted {number} (id {claim_id}), reusing an approved demo claim's member and provider")
+
+    current = created
+    for _ in range(60):
+        status, _, current = request("GET", f"{CLAIMS_URL}/api/claims/{claim_id}", token)
+        if status == 200 and isinstance(current, dict) and status_name(current.get("status")) not in (
+                "Submitted", "Received", "InAdjudication"):
+            break
+        time.sleep(1)
+    state = status_name(current.get("status")) if isinstance(current, dict) else "unknown"
+    pend = (current.get("pendDetails") or {}) if isinstance(current, dict) else {}
+    print(f"  adjudicated: {state}, pend code {pend.get('pendCode') or '(none)'}")
+    if state != "Pended" or str(pend.get("pendCode", "")).upper() != "NCCI":
+        print("  The claim didn't pend on the NCCI edit, so the AI examiner won't see it.")
+        print("  Check the tenant's NCCI mode (pend for review) and its NCCI table for 44950/44005.")
+        return 1
+
+    print("  waiting for the AI examiner's advisory note (up to 2 minutes)")
+    for _ in range(40):
+        status, _, audit = request("GET", f"{CLAIMS_URL}/api/claims/{claim_id}/ai-examination/audit", token)
+        if status == 200 and audit:
+            latest = audit[0] if isinstance(audit, list) else audit
+            print(f"  recommendation: {latest.get('recommendedDisposition')}  "
+                  f"confidence {float(latest.get('confidenceScore') or 0):.0%}  model {latest.get('modelId')}")
+            print(f"  rationale: {latest.get('rationale')}")
+            for citation in latest.get("policyCitations") or []:
+                print(f"    - {citation}")
+            print(f"  portal: {PORTAL_URL}/claims/{claim_id}")
+            return 0
+        time.sleep(3)
+    print("  no AI examination yet. Is the examiner enabled (the deploy's ai_examiner box and ANTHROPIC_API_KEY)?")
+    print(f"  portal: {PORTAL_URL}/claims/{claim_id}")
+    return 1
 
 
 # ── CMS-0057-F prior-authorization scenario ─────────────────────────────────
@@ -605,6 +719,11 @@ def main() -> int:
     token.set_defaults(func=cmd_token)
     sub.add_parser("smoke").set_defaults(func=cmd_smoke)
     sub.add_parser("claims").set_defaults(func=cmd_claims)
+    ai_claim = sub.add_parser("seed-ai-claim")
+    ai_claim.add_argument("--service-date", help="YYYY-MM-DD (default: three days ago)")
+    ai_claim.add_argument("--pos", default="21", help="place of service (default 21, inpatient hospital)")
+    ai_claim.add_argument("--dry-run", action="store_true", help="print the claim and send nothing")
+    ai_claim.set_defaults(func=cmd_seed_ai_claim)
     sub.add_parser("adapter-status").set_defaults(func=cmd_adapter_status)
     sub.add_parser("seed-auths").set_defaults(func=cmd_seed_auths)
     sub.add_parser("seed-story").set_defaults(func=cmd_seed_story)
