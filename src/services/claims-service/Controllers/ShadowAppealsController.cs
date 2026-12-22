@@ -59,7 +59,7 @@ public class ShadowAppealsController : ControllerBase
     [ProducesResponseType(typeof(ShadowAppealOutcomeImportResult), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ShadowAppealOutcomeImportResult>> Import(
-        [FromForm] IFormFile file, [FromForm] bool dryRun = false, CancellationToken ct = default)
+        IFormFile file, [FromForm] bool dryRun = false, CancellationToken ct = default)
     {
         if (file is null || file.Length == 0)
             return BadRequest(new { error = "A non-empty appeal outcomes file is required." });

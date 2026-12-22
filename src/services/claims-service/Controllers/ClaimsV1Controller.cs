@@ -168,7 +168,7 @@ public class ClaimsV1Controller : ControllerBase
     [ProducesResponseType(typeof(Raw837ImportResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Raw837ImportResult>> ImportRaw837(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? source = null,
         [FromForm] string? sourcePath = null,
         CancellationToken ct = default)
@@ -454,7 +454,7 @@ public class ClaimsV1Controller : ControllerBase
     [ProducesResponseType(typeof(Raw837ImportResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Raw837ImportResult>> ValidateRaw837(
-        [FromForm] IFormFile file,
+        IFormFile file,
         CancellationToken ct = default)
     {
         if (file is null || file.Length == 0)
