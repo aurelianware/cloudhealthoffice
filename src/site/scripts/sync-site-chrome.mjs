@@ -25,7 +25,6 @@ export const HEAD_ASSETS = [
 const NAV_GROUPS = [
   ['Solutions', [
     ['/health-plan-leaders', 'For health plan leaders'],
-    ['/solutions-payers', 'For health plans'],
     ['/cms-0057f-compliance', 'CMS-0057-F compliance'],
     ['/services/call-tracking', 'Call tracking'],
     ['/services/appeals-grievances', 'Appeals &amp; grievances'],
@@ -61,7 +60,7 @@ const NAV_GROUPS = [
   ]]
 ];
 
-const CTA = ['/services/cms-0057-f-cpcds-trial', 'Try it on your claims'];
+const CTA = ['/free-estimate', 'Free return estimate'];
 
 function link([href, label], current) {
   const cur = href === current ? ' aria-current="page"' : '';
@@ -76,7 +75,7 @@ export function renderNav(current) {
     }
     return `<li>${link(entry, current)}</li>`;
   });
-  items.push(`<li><a class="nav-cta" data-ga-event="shadow_run_cta_click" href="${CTA[0]}">${CTA[1]}</a></li>`);
+  items.push(`<li><a class="nav-cta" data-ga-event="free_estimate_cta_click" href="${CTA[0]}">${CTA[1]}</a></li>`);
   return [
     '<nav class="site-nav" aria-label="Primary">',
     '<div class="site-nav-inner">',
@@ -114,7 +113,7 @@ export const FOOTER = `<footer class="cho-footer">
 </div>
 <div class="cho-footer-col">
 <p class="cho-footer-heading">Work with us</p>
-<a href="/contact?interest=cms0057-assessment">Health plans</a>
+<a href="/free-estimate">Health plans</a>
 <a href="/contact?interest=vendor-integration">Technology vendors</a>
 <a href="/contact?interest=channel-partner">Channel partners</a>
 <a href="/contact?interest=investor">Investors</a>

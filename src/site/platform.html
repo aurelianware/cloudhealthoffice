@@ -292,7 +292,6 @@
 <summary>Solutions</summary>
 <div>
 <a href="/health-plan-leaders">For health plan leaders</a>
-<a href="/solutions-payers">For health plans</a>
 <a href="/cms-0057f-compliance">CMS-0057-F compliance</a>
 <a href="/services/call-tracking">Call tracking</a>
 <a href="/services/appeals-grievances">Appeals &amp; grievances</a>
@@ -343,7 +342,7 @@
 </div>
 </details>
 </li>
-<li><a class="nav-cta" data-ga-event="shadow_run_cta_click" href="/services/cms-0057-f-cpcds-trial">Try it on your claims</a></li>
+<li><a class="nav-cta" data-ga-event="free_estimate_cta_click" href="/free-estimate">Free return estimate</a></li>
 </ul>
 </div>
 </nav>
@@ -362,14 +361,14 @@
              style="max-width: 600px; height: auto; margin: 20px 0;">
         <h1>Cloud Health Office Platform</h1>
         <p class="tagline">Compliance &amp; Modernization Layer for Legacy Payer Core Systems</p>
-        <p style="margin-top:20px; font-size:1.2rem;"><strong>Source-available payer infrastructure</strong> &bull; Available for technical evaluation and pilot deployments.</p>
+        <p style="margin-top:20px; font-size:1.2rem;"><strong>Source-available payer infrastructure</strong> &bull; Available for technical evaluation and first-phase deployments.</p>
       </div>
     </div>
 
     <div class="platform-overview">
       <section class="assessment-section">
         <h2>Compliance First. Modernization on Your Terms.</h2>
-        <p>Cloud Health Office is a source-available collection of payer services, APIs, workflow definitions, and a Blazor operations portal. It is designed to run alongside an existing core admin system and is currently available for technical evaluation and security-reviewed pilots. Production readiness, compliance, integrations, and operating performance must be validated for each payer environment.</p>
+        <p>Cloud Health Office is a source-available collection of payer services, APIs, workflow definitions, and a Blazor operations portal. It is designed to run alongside an existing core admin system and is currently available for technical evaluation and security-reviewed first phases. Production readiness, compliance, integrations, and operating performance must be validated for each payer environment.</p>
         
         <div class="stats-grid">
           <div class="stat-card">
@@ -385,7 +384,7 @@
             <div class="stat-label">Observed Payments<br>Exact</div>
           </div>
           <div class="stat-card">
-            <div class="stat-number">Pilot</div>
+            <div class="stat-number">Pre-production</div>
             <div class="stat-label">Current Deployment<br>Stage</div>
           </div>
         </div>
@@ -417,9 +416,9 @@
       <section class="assessment-section">
         <div class="section-label" style="color:#0E7490; font-size:0.85rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:16px;">What's ready today</div>
         <h2>What Runs Today &mdash; and What Doesn't Yet.</h2>
-        <p>This page documents the platform's building blocks. Availability differs by capability: some run today, while production integrations, SLAs, and customer validation remain pilot- or roadmap-scoped. We'd rather draw that line clearly than blur it.</p>
+        <p>This page documents the platform's building blocks. Availability differs by capability: some run today, while production integrations, SLAs, and customer validation remain scoped per engagement or on the roadmap. We'd rather draw that line clearly than blur it.</p>
         <p style="margin-top:16px;"><strong>Usable now:</strong> the claims adjudication, pricing, and fee-schedule engines are implemented and inspectable in the repository &mdash; including the free fee-schedule lookup and claims-repricing tools that run on the same code. So are shadow adjudication of a core's claims, retro rate reprocessing, and the Texas and California Medicaid pricing, encounter, third-party liability and reporting modules described below. All of them are tested on synthetic data, not yet at a live plan.</p>
-        <p style="margin-top:12px;"><strong>Pilot-scoped:</strong> payer deployments start with a CMS-0057-F compliance layer alongside your existing core, then modernize domain by domain on your timeline. Your system of record stays authoritative until you choose to cut over a domain. See <a href="/cms-0057f-compliance">CMS-0057-F deadlines and APIs</a> and <a href="/docs/benefit-plan-guide">benefit plan configuration</a>.</p>
+        <p style="margin-top:12px;"><strong>Scoped per engagement:</strong> payer deployments start with a CMS-0057-F compliance layer alongside your existing core, then modernize domain by domain on your timeline. Your system of record stays authoritative until you choose to cut over a domain. See <a href="/cms-0057f-compliance">CMS-0057-F deadlines and APIs</a> and <a href="/docs/benefit-plan-guide">benefit plan configuration</a>.</p>
         <p style="margin-top:12px;"><strong>Not yet:</strong> paying providers. Payment runs, capitation and posting to the general ledger are partly built and have not been accepted at a live plan, so your core keeps paying providers while Cloud Health Office runs beside it.</p>
         <p style="margin-top:12px;"><strong>Who connects it:</strong> we do. Your team gives us read access to the files your core already produces; we set up the daily drop and map your layouts. No in-house .NET or Kubernetes engineers are needed.</p>
         <p style="margin-top:12px;"><strong>Roadmap:</strong> subscription packaging, update cadences, and public production SLAs for the data and API services are still being completed.</p>
@@ -1713,10 +1712,10 @@
         <h2>See How It Works With Your Core System</h2>
         <p>Review the intended augmentation model, current implementation, and long-term modernization roadmap.</p>
         <p style="font-size: 1.2rem; margin: 30px 0;">
-          <strong>Pilot the CMS-0057-F API surface alongside your existing core.</strong>
+          <strong>Start with the CMS-0057-F API surface alongside your existing core.</strong>
           Scope, security, conformance, integration effort, and deployment timing are established during technical discovery.
         </p>
-        <a href="/solutions-payers" class="button">For Health Plans →</a>
+        <a href="/health-plan-leaders" class="button">For Health Plans →</a>
         <a href="/contact" class="button button-green">Contact Sales</a>
       </section>
 
@@ -1791,9 +1790,9 @@ cd generated/your-payer/infrastructure && ./deploy.sh
 
       <section class="cta-section">
         <h2>Ready to Modernize Your Payer Operations?</h2>
-        <p>Start with a technical evaluation or pilot against your own requirements. Expand only after conformance, security, integration, and operating results are verified.</p>
+        <p>Start with a technical evaluation or a first phase against your own requirements. Expand only after conformance, security, integration, and operating results are verified.</p>
         <div style="margin-top: 30px;">
-          <a href="/solutions-payers" class="button">For Health Plans →</a>
+          <a href="/health-plan-leaders" class="button">For Health Plans →</a>
           <a href="https://github.com/aurelianware/cloudhealthoffice" class="button button-secondary" target="_blank" rel="noopener noreferrer">Clone Repository</a>
         </div>
       </section>
@@ -1806,7 +1805,7 @@ cd generated/your-payer/infrastructure && ./deploy.sh
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="0.6"/><circle cx="7" cy="16.5" r="0.6"/></svg>
           <div>
             <strong>Your cloud, your data</strong>
-            <span>Deploy in your own Azure, AWS, or GCP subscription. You own it permanently.</span>
+            <span>Deploy in your own Azure, AWS, or GCP subscription. The infrastructure and the data stay yours; production use is under a commercial license.</span>
           </div>
         </div>
         <div class="trust-item">
@@ -1881,7 +1880,7 @@ cd generated/your-payer/infrastructure && ./deploy.sh
 </div>
 <div class="cho-footer-col">
 <p class="cho-footer-heading">Work with us</p>
-<a href="/contact?interest=cms0057-assessment">Health plans</a>
+<a href="/free-estimate">Health plans</a>
 <a href="/contact?interest=vendor-integration">Technology vendors</a>
 <a href="/contact?interest=channel-partner">Channel partners</a>
 <a href="/contact?interest=investor">Investors</a>
