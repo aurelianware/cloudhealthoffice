@@ -259,7 +259,12 @@ def cmd_seed_ai_claim(args) -> int:
     number = "AIDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
     claim = build_ai_demo_claim(template, args.service_date or today, args.pos, number)
     if args.dry_run:
-        print(json.dumps(claim, indent=2))
+        # The member and provider come from a stored claim and are not printed.
+        print(f"  would submit {number}: place of service {args.pos}, service date {args.service_date or today}")
+        for d in AI_DEMO_DIAGNOSES:
+            print(f"    diagnosis {d['pointerNumber']}: {d['code']} {d['description']}")
+        for i, (code, text, charge, pointers) in enumerate(AI_DEMO_LINES, start=1):
+            print(f"    line {i}: {code} {text}, {money(charge)}, no modifier, diagnosis {pointers}")
         return 0
 
     status, _, created = request("POST", f"{CLAIMS_URL}/api/claims", token, claim)
@@ -267,8 +272,7 @@ def cmd_seed_ai_claim(args) -> int:
         print(f"  submission refused (HTTP {status}): {str(created)[:600]}")
         return 1
     claim_id = created.get("id")
-    print(f"  submitted {number} (id {claim_id}) for member {claim.get('memberId')}, "
-          f"provider {claim.get('billingProviderNPI')}")
+    print(f"  submitted {number} (id {claim_id}), reusing an approved demo claim's member and provider")
 
     current = created
     for _ in range(60):
