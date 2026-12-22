@@ -84,6 +84,7 @@ run_iac() {
   docker run --rm "${as_me[@]}" -e TRIVY_CACHE_DIR=/tmp/trivy-cache \
     -v "$REPO:/src:ro" -v "$dir:/out" -w /src "$TRIVY_IMAGE" \
     config --quiet --exit-code 0 --severity CRITICAL,HIGH,MEDIUM \
+      --ignorefile /src/.trivyignore.yaml \
       --skip-dirs '**/node_modules' --skip-dirs 'docs/archive' \
       --format sarif --output /out/trivy-config.sarif .
 }

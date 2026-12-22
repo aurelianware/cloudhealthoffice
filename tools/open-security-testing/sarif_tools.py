@@ -15,7 +15,9 @@ source line, so it is located at the service's Program.cs and the message names
 the HTTP method and path.
 
 `summary` prints counts only (tool and severity), never finding details: on a
-public repository the workflow's job summary is readable by anyone.
+public repository the workflow's job summary is readable by anyone. Results
+carrying a SARIF suppression (a reviewed `nosemgrep`, for example) are not
+counted.
 """
 
 from __future__ import annotations
@@ -223,6 +225,10 @@ def cmd_summary(args: argparse.Namespace) -> None:
             defaults = {r.get("id"): r.get("defaultConfiguration", {}).get("level", "warning") for r in driver.get("rules", [])}
             counts = {"error": 0, "warning": 0, "note": 0}
             for res in run.get("results", []):
+                # A reviewed suppression (nosemgrep, a SARIF "suppressions"
+                # entry) is not an open finding.
+                if res.get("suppressions"):
+                    continue
                 level = res.get("level") or defaults.get(res.get("ruleId"), "warning")
                 if level in counts:
                     counts[level] += 1

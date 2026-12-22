@@ -72,6 +72,8 @@ def load_findings(results: Path, limit: int) -> list[dict]:
             driver = run.get("tool", {}).get("driver", {})
             defaults = {r.get("id"): r.get("defaultConfiguration", {}).get("level", "warning") for r in driver.get("rules", [])}
             for res in run.get("results", []):
+                if res.get("suppressions"):  # reviewed and suppressed in source
+                    continue
                 loc = (res.get("locations") or [{}])[0].get("physicalLocation", {})
                 uri = loc.get("artifactLocation", {}).get("uri", "")
                 line = loc.get("region", {}).get("startLine")

@@ -34,7 +34,7 @@ settings as CI.
 | Suite | Tool | Target | Runs |
 | --- | --- | --- | --- |
 | `sast` | Semgrep (registry packs `p/csharp`, `p/javascript`, `p/typescript`, `p/python`, `p/dockerfile`, `p/github-actions`) | The whole source tree, minus `node_modules` and `docs/archive` | Every pull request, every push to `main`, weekly |
-| `iac` | Trivy `config` | Kubernetes manifests, Helm charts, Terraform, Dockerfiles | Every pull request, every push to `main`, weekly |
+| `iac` | Trivy `config`, honouring the reviewed exceptions in `.trivyignore.yaml` | Kubernetes manifests, Helm charts, Terraform, Dockerfiles | Every pull request, every push to `main`, weekly |
 | `images` | Trivy `image`, plus a CycloneDX SBOM per image | Images for claims, member, authorization and FHIR services, built from the commit under test | Weekly, on demand, and on pull requests that touch those services or this tooling |
 | `dast` | OWASP ZAP API scan (passive and active rules, driven by each service's OpenAPI document) | The disposable stack below | Same as `images` |
 | `fuzz` | Schemathesis (`not_a_server_error`, `ignored_auth`) | The disposable stack below | Same as `images` |
@@ -132,6 +132,12 @@ The method is public. Unfixed findings are not.
   do not open a public issue.
 - **After a fix ships**, a finding can be described publicly, the same way the
   Open Security Challenge publishes reviewed evidence.
+
+Reviewed exceptions are not counted as open findings: Trivy reads
+`.trivyignore.yaml` (each entry's reason is recorded there or in
+[DEPENDENCY-AUDIT-EXCEPTIONS.md](DEPENDENCY-AUDIT-EXCEPTIONS.md)), and a
+commented `nosemgrep` suppression in source is carried into the SARIF as a
+suppression and left out of the counts.
 
 Dynamic findings have no source line, so their alerts are placed at the
 service's `Program.cs` and the alert message names the HTTP method, route and
