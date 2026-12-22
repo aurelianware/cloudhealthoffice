@@ -226,6 +226,14 @@ jobs:
         id: params
         env:
           GITHUB_SHA: ${{ github.sha }}
+          # Expressions are passed through the environment, never spliced into
+          # the script, so a value can't change what the shell runs.
+          IN_REGISTRY: ${{ inputs.registry || vars.ACR_LOGIN_SERVER || 'clouhealthoffice.azurecr.io' }}
+          IN_REGISTRY_NAME: ${{ inputs.registry_name || vars.ACR_NAME || 'clouhealthoffice' }}
+          IN_IMAGE_NAME: ${{ inputs.image_name || format('{0}-{1}', inputs.image_prefix, inputs.service) }}
+          IN_BUILD_CONTEXT: ${{ inputs.build_context || format('./src/services/{0}', inputs.service) }}
+          IN_TAG_LATEST: ${{ inputs.tag_latest }}
+          IN_TAG_SHA: ${{ inputs.tag_sha }}
         run: |
           set -euo pipefail
 
@@ -233,22 +241,22 @@ jobs:
           #   1. caller's input (if non-empty)
           #   2. org/repo variable (if set)
           #   3. hardcoded production literal (last resort)
-          REGISTRY="${{ inputs.registry || vars.ACR_LOGIN_SERVER || 'clouhealthoffice.azurecr.io' }}"
-          REGISTRY_NAME="${{ inputs.registry_name || vars.ACR_NAME || 'clouhealthoffice' }}"
+          REGISTRY="$IN_REGISTRY"
+          REGISTRY_NAME="$IN_REGISTRY_NAME"
 
           # image_name: when caller provides one, it's used VERBATIM (no
           # double-prefixing). This matches the convention deploy-azure-aks.yml
           # already uses for PascalCase services like CHO.TerminologyService
           # and CloudHealthOffice.PricingApi (see deploy-azure-aks.yml lines
           # 236-241). When NOT overridden, default to ${image_prefix}-${service}.
-          IMAGE_NAME="${{ inputs.image_name || format('{0}-{1}', inputs.image_prefix, inputs.service) }}"
+          IMAGE_NAME="$IN_IMAGE_NAME"
 
           # build_context: default to ./src/services/<service>. In practice
           # every current caller overrides to '.' because all CHO .NET services
           # share infrastructure code under src/services/shared/ that lives
           # outside the per-service directory. The default is preserved for
           # hypothetical self-contained services.
-          BUILD_CONTEXT="${{ inputs.build_context || format('./src/services/{0}', inputs.service) }}"
+          BUILD_CONTEXT="$IN_BUILD_CONTEXT"
 
           {
             echo "registry=$REGISTRY"
@@ -260,10 +268,10 @@ jobs:
           # Build the multi-line tag list that docker/build-push-action expects.
           # Each line becomes one tag the image is published under.
           TAGS=""
-          if [ "${{ inputs.tag_latest }}" = "true" ]; then
+          if [ "$IN_TAG_LATEST" = "true" ]; then
             TAGS="${REGISTRY}/${IMAGE_NAME}:latest"
           fi
-          if [ "${{ inputs.tag_sha }}" = "true" ]; then
+          if [ "$IN_TAG_SHA" = "true" ]; then
             if [ -n "$TAGS" ]; then
               TAGS="${TAGS}"$'\n'
             fi

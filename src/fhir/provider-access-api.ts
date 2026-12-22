@@ -706,8 +706,13 @@ export class ProviderAccessApi {
     const [ivHex, authTagHex, encrypted] = parts;
     const iv = Buffer.from(ivHex, 'hex');
     const authTag = Buffer.from(authTagHex, 'hex');
+    // encryptPhi writes the full 16-byte tag. Refuse a shorter one: GCM would
+    // otherwise accept a truncated tag, which is far easier to forge.
+    if (authTag.length !== 16) {
+      throw new Error('Invalid encrypted data format');
+    }
     
-    const decipher = crypto.createDecipheriv('aes-256-gcm', Buffer.from(this.encryptionKey, 'hex'), iv);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', Buffer.from(this.encryptionKey, 'hex'), iv, { authTagLength: 16 });
     decipher.setAuthTag(authTag);
     
     let decrypted = decipher.update(encrypted, 'hex', 'utf8');
