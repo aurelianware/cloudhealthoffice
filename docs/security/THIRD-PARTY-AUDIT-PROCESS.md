@@ -4,7 +4,9 @@
 > has been performed yet.** This document describes how one will be scoped and run.
 > Current state is in the [security one-pager](../diligence/SECURITY-ONE-PAGER.md);
 > the automated, scoped security tests are in the
-> [Open Security Challenge](../security-challenge/README.md).
+> [Open Security Challenge](../security-challenge/README.md) and
+> [Open Security Testing](open-security-testing.md) (static analysis, IaC, image,
+> ZAP and API fuzzing scans that anyone can rerun; not a penetration test).
 
 **Document Version:** 1.0  
 **Last Updated:** November 23, 2025  

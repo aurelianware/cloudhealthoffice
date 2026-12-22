@@ -1,0 +1,102 @@
+# Open security testing: the disposable target stack.
+#
+# The only thing the dynamic scans (OWASP ZAP and Schemathesis) are ever pointed
+# at. It is built from this checkout, runs on the machine doing the testing,
+# listens on 127.0.0.1 only, holds synthetic data only, and is thrown away at the
+# end of the run. No scan in tools/open-security-testing takes a target URL, so
+# nothing here can be aimed at a hosted or production environment.
+#
+# Services run as ASPNETCORE_ENVIRONMENT=Development so that each one serves its
+# OpenAPI document and trusts the repository's public development signing key
+# (scripts/dev-token.sh). That key is refused on every other environment, which
+# is also why this stack must never be exposed beyond loopback.
+#
+# Downstream service URLs point at 127.0.0.1:1 inside each container (connection
+# refused), and Kafka and OTLP telemetry export are switched off, so a scan can
+# only reach the service under test and its throwaway MongoDB.
+#
+# Usage: tools/open-security-testing/run.sh dast   (see docs/security/open-security-testing.md)
+
+name: cho-open-testing
+
+x-service-defaults: &service-defaults
+  depends_on:
+    mongo:
+      condition: service_healthy
+  restart: "no"
+
+x-isolated-env: &isolated-env
+  ASPNETCORE_ENVIRONMENT: Development
+  MongoDb__ConnectionString: mongodb://mongo:27017/?directConnection=true
+  Kafka__BootstrapServers: ""
+  Observability__OtlpEndpoint: ""
+  Services__TenantService: http://127.0.0.1:1/
+  Services__ClaimsServiceUrl: http://127.0.0.1:1/
+  Services__RfaiServiceUrl: http://127.0.0.1:1/
+  Services__ContactServiceUrl: http://127.0.0.1:1/
+
+services:
+  mongo:
+    image: mongo:7
+    # One-member replica set, as in the root docker-compose.yml: some services
+    # write in transactions, which a standalone mongod does not support.
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) } if (!db.hello().isWritablePrimary) quit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    tmpfs:
+      - /data/db
+
+  claims-service:
+    <<: *service-defaults
+    image: cho-open-testing/claims-service:local
+    build:
+      context: ../..
+      dockerfile: src/services/claims-service/Dockerfile
+    ports: ["127.0.0.1:5001:8080"]
+    environment:
+      <<: *isolated-env
+      MongoDb__DatabaseName: ClaimsDB
+
+  member-service:
+    <<: *service-defaults
+    image: cho-open-testing/member-service:local
+    build:
+      context: ../..
+      dockerfile: src/services/member-service/Dockerfile
+    ports: ["127.0.0.1:5003:8080"]
+    environment:
+      <<: *isolated-env
+      MongoDb__DatabaseName: MemberDB
+
+  authorization-service:
+    <<: *service-defaults
+    image: cho-open-testing/authorization-service:local
+    build:
+      context: ../..
+      dockerfile: src/services/authorization-service/Dockerfile
+    ports: ["127.0.0.1:5005:8080"]
+    environment:
+      <<: *isolated-env
+      MongoDb__DatabaseName: AuthorizationDB
+
+  fhir-service:
+    <<: *service-defaults
+    image: cho-open-testing/fhir-service:local
+    build:
+      context: ../..
+      dockerfile: src/services/fhir-service/Dockerfile
+    ports: ["127.0.0.1:5023:8080"]
+    environment:
+      <<: *isolated-env
+      MongoDb__DatabaseName: FhirDB
+      # No SMART issuer runs in this stack, so every protected FHIR route
+      # should refuse the scanner. That refusal is what the scan checks.
+      SmartAuth__Issuer: http://127.0.0.1:1
+      SmartAuth__RequireHttpsMetadata: "false"
+      FhirAdapters__Mode: Demo
+      FhirAdapters__DataClassification: synthetic
+      FhirAdapters__TenantId: demo-tenant
+      Appeals__UseMockAdapter: "true"

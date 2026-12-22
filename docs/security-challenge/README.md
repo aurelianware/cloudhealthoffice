@@ -6,6 +6,11 @@ base. A green local run establishes only the assertions in its scenario catalog.
 It does not establish production readiness, HIPAA compliance, ASVS conformance,
 or independent penetration-test certification.
 
+Broader automated scanning (static analysis, IaC misconfiguration, container
+images, OWASP ZAP API scans and API fuzzing against a disposable local stack)
+is described separately in
+[Open Security Testing](../security/open-security-testing.md).
+
 ## First executable slice
 
 The .NET **8** runner starts an actual authorization-service Kestrel process and
