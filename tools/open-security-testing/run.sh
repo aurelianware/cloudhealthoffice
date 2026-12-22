@@ -70,10 +70,12 @@ run_sast() {
   local configs=()
   for c in "${SEMGREP_CONFIGS[@]}"; do configs+=(--config "$c"); done
   # Findings never fail this step; they are reported, not gated (see docs).
+  # Semgrep prints every finding to stdout. On a public repository the CI log
+  # is public, so stdout goes to a file in the (private) results folder.
   docker run --rm "${as_me[@]}" -v "$REPO:/src:ro" -v "$dir:/out" -w /src "$SEMGREP_IMAGE" \
     semgrep scan "${configs[@]}" --metrics=off --disable-version-check \
       --exclude node_modules --exclude 'docs/archive' --exclude '**/bin' --exclude '**/obj' \
-      --sarif-output /out/semgrep.sarif
+      --sarif-output /out/semgrep.sarif >"$dir/semgrep.log"
 }
 
 run_iac() {
@@ -165,13 +167,18 @@ run_dast() {
     local rc=0
     # --network host so ZAP reaches the loopback-bound stack. Exit codes:
     # 0 clean, 1 at least one FAIL, 2 at least one WARN, 3 ZAP itself failed.
+    # ZAP prints each alert and URL, so its output goes to the private results
+    # folder, not to the (public) CI log.
     docker run --rm --network host "${env_args[@]}" -v "$dir:/zap/wrk:rw" "$ZAP_IMAGE" \
       zap-api-scan.py -t "http://127.0.0.1:$port/swagger/v1/swagger.json" -f openapi \
         -J "$name.zap.json" -I \
         -z "-config scanner.maxScanDurationInMins=$ZAP_MAX_SCAN_MINUTES -config scanner.maxRuleDurationInMins=3" \
-      || rc=$?
+      >"$dir/$name.zap.log" 2>&1 || rc=$?
+    echo "ZAP finished $name with exit code $rc (0 clean, 1 fail, 2 warn, 3 error)." >&2
     if (( rc == 3 )); then
       echo "::warning::ZAP could not complete the scan of $name." >&2
+      # Startup errors carry no findings; show the end of the log to diagnose.
+      grep -vE '^(WARN|FAIL|PASS|INFO|IGNORE)|https?:' "$dir/$name.zap.log" | tail -n 15 >&2 || true
       continue
     fi
     [[ -f "$dir/$name.zap.json" ]] && reports+=("$name=$dir/$name.zap.json")
@@ -193,15 +200,17 @@ run_fuzz() {
     local hdr=()
     [[ "$auth" == token ]] && hdr=(-H "Authorization: Bearer $token")
     # A failing check exits non-zero; that is a finding, not a broken run.
+    # Its console output names failing operations, so it goes to the private
+    # results folder rather than the (public) CI log.
     docker run --rm --network host "${as_me[@]}" -v "$dir:/out" "$SCHEMATHESIS_IMAGE" \
       run "http://127.0.0.1:$port/swagger/v1/swagger.json" "${hdr[@]}" \
         --checks not_a_server_error,ignored_auth \
         --phases examples,coverage,fuzzing \
         --max-examples 25 --max-time "$FUZZ_MAX_SECONDS" --seed "$FUZZ_SEED" \
         --request-timeout 10 --workers 4 --no-color \
-        --report junit --report-junit-path "/out/$name.junit.xml" \
-      || true
-    [[ -f "$dir/$name.junit.xml" ]] && reports+=("$name=$dir/$name.junit.xml")
+        --report json --report-json-path "/out/$name.schemathesis.json" \
+      >"$dir/$name.schemathesis.log" 2>&1 || true
+    [[ -f "$dir/$name.schemathesis.json" ]] && reports+=("$name=$dir/$name.schemathesis.json")
   done
   if (( ${#reports[@]} )); then
     python3 "$HERE/sarif_tools.py" schemathesis --output "$dir/schemathesis.sarif" "${reports[@]}"

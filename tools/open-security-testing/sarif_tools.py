@@ -3,7 +3,7 @@
 
   sarif_tools.py merge        --output OUT.sarif IN.sarif [IN.sarif ...]
   sarif_tools.py zap          --output OUT.sarif SERVICE=zap-report.json [...]
-  sarif_tools.py schemathesis --output OUT.sarif SERVICE=junit.xml [...]
+  sarif_tools.py schemathesis --output OUT.sarif SERVICE=report.json [...]
   sarif_tools.py summary      RESULTS_DIR
 
 `merge` folds several SARIF files into one run per tool, because GitHub code
@@ -25,7 +25,6 @@ import hashlib
 import json
 import os
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -163,64 +162,49 @@ def _strip(text: str) -> str:
 
 
 # -------------------------------------------------------------- schemathesis
+# Schemathesis failure codes CHO's fuzz suite checks for. Anything else it
+# reports is kept under a generic rule rather than dropped.
 FUZZ_RULES = {
-    "schemathesis/ignored_auth": ("Authentication not enforced", "error", "8.0",
-                                  "The operation answered successfully to a request without valid credentials."),
-    "schemathesis/not_a_server_error": ("Server error on generated input", "warning", "5.0",
-                                        "Generated input made the service answer 5xx: unhandled input is a robustness and possible denial-of-service weakness."),
-    "schemathesis/other": ("API check failed", "warning", "4.0", "A Schemathesis check failed for this operation."),
+    "ST401": ("schemathesis/ignored_auth", "Authentication not enforced", "error", "8.0",
+              "The operation answered successfully to a request without valid credentials."),
+    "ST101": ("schemathesis/not_a_server_error", "Server error on generated input", "warning", "5.0",
+              "Generated input made the service answer 5xx: unhandled input is a robustness and possible denial-of-service weakness."),
 }
-
-
-FUZZ_CODES = {"ST401": "schemathesis/ignored_auth", "ST101": "schemathesis/not_a_server_error"}
-
-
-def _fuzz_rule(text: str) -> str:
-    for code, rule_id in FUZZ_CODES.items():
-        if code in text:
-            return rule_id
-    t = text.lower()
-    if "without authentication" in t or "ignored_auth" in t:
-        return "schemathesis/ignored_auth"
-    if "server error" in t or "not_a_server_error" in t:
-        return "schemathesis/not_a_server_error"
-    return "schemathesis/other"
+FUZZ_OTHER = ("schemathesis/other", "API check failed", "warning", "4.0", "A Schemathesis check failed for this operation.")
 
 
 def cmd_schemathesis(args: argparse.Namespace) -> None:
-    used: set[str] = set()
+    rules: dict[str, dict] = {}
     results: list[dict] = []
     for service, path in _pairs(args.inputs):
-        root = ET.parse(path).getroot()
-        for case in root.iter("testcase"):
-            operation = case.get("name", "unknown operation")
-            for problem in list(case.findall("failure")) + list(case.findall("error")):
-                text = " ".join(filter(None, [problem.get("message"), problem.text]))
-                rule_id = _fuzz_rule(text)
-                used.add(rule_id)
-                title, level, _, _ = FUZZ_RULES[rule_id]
+        report = json.loads(path.read_text(encoding="utf-8"))
+        for failure in report.get("failures", []):
+            code = failure.get("code", "")
+            rule_id, title, level, severity, desc = FUZZ_RULES.get(code, FUZZ_OTHER)
+            if rule_id == FUZZ_OTHER[0]:
+                title = failure.get("title") or title
+            rules.setdefault(rule_id, {
+                "id": rule_id,
+                "name": FUZZ_RULES.get(code, FUZZ_OTHER)[1],
+                "shortDescription": {"text": FUZZ_RULES.get(code, FUZZ_OTHER)[1]},
+                "fullDescription": {"text": desc},
+                "helpUri": "https://schemathesis.readthedocs.io/",
+                "defaultConfiguration": {"level": level},
+                "properties": {"security-severity": severity, "tags": ["security", "api-fuzzing"]},
+            })
+            for operation in failure.get("operations", []) or ["unknown operation"]:
                 results.append({
                     "ruleId": rule_id,
                     "level": level,
-                    "message": {"text": f"{title}: {service} {operation}. Found by Schemathesis against the disposable test stack; rerun with the seed in {DOC}."},
+                    "message": {"text": f"{title} ({code}): {service} {operation}. Found by Schemathesis against the disposable test stack; rerun with the seed in {DOC}."},
                     "locations": [_service_location(service)],
                     "partialFingerprints": {
-                        "primaryLocationLineHash": _fingerprint("schemathesis", service, rule_id, operation),
+                        "primaryLocationLineHash": _fingerprint("schemathesis", service, rule_id, code, operation),
                     },
                 })
-    rules = []
-    for rule_id in sorted(used):
-        title, level, severity, desc = FUZZ_RULES[rule_id]
-        rules.append({
-            "id": rule_id,
-            "name": title,
-            "shortDescription": {"text": title},
-            "fullDescription": {"text": desc},
-            "helpUri": "https://schemathesis.readthedocs.io/",
-            "defaultConfiguration": {"level": level},
-            "properties": {"security-severity": severity, "tags": ["security", "api-fuzzing"]},
-        })
-    run = {"tool": {"driver": {"name": "Schemathesis", "informationUri": "https://schemathesis.io/", "rules": rules}}, "results": results}
+        if report.get("errors"):
+            print(f"warning: Schemathesis reported {len(report['errors'])} tool errors for {service}", file=sys.stderr)
+    run = {"tool": {"driver": {"name": "Schemathesis", "informationUri": "https://schemathesis.io/", "rules": list(rules.values())}}, "results": results}
     _write(args.output, _sarif([run]))
 
 

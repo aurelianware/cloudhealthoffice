@@ -119,6 +119,9 @@ The method is public. Unfixed findings are not.
   pull request when it falls on a line that pull request changes, so a fix for
   a sensitive finding is best reviewed before the alert is uploaded from it.
   The job summary, which anyone can read, shows counts by tool and severity only.
+- **Scanner console output stays out of the CI log.** Semgrep, ZAP and
+  Schemathesis print findings as they go, so `run.sh` sends their output to
+  log files in the results folder, which CI does not upload.
 - **No raw reports are uploaded as workflow artifacts**, because artifacts on a
   public repository can be downloaded by anyone signed in to GitHub. The one
   exception is the image SBOMs, which list components and versions, not
