@@ -113,17 +113,22 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+            readOnlyRootFilesystem: true
           volumeMounts:
             - name: redis-data
               mountPath: /data
             - name: tls
               mountPath: /etc/cho-tls
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: tls
           secret:
             secretName: cho-internal-tls
             defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
   volumeClaimTemplates:
     - metadata:
         name: redis-data

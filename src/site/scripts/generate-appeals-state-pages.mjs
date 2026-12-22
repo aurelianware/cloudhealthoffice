@@ -395,7 +395,7 @@ ${sourceList}
         <h2>Prove every clock from your own records</h2>
         <p>See how a case event log and rule packs turn appeals timeliness into something you can show an auditor, not reconstruct for one.</p>
         <div class="cta-actions">
-          <a href="/contact?interest=appeals-pilot" class="btn btn-primary" data-ga-event="appeals_pilot_cta_click">See what it would return for your plan →</a>
+          <a href="/free-estimate#appeals" class="btn btn-primary" data-ga-event="appeals_pilot_cta_click">See what it would return for your plan →</a>
           <a href="${HUB}" class="btn btn-ghost">Compare other States</a>
           <a href="/services/appeals-grievances" class="btn btn-ghost" data-ga-event="appeals_product_cta_click">See the appeals module</a>
         </div>

@@ -94,8 +94,16 @@ test("sitemap adds five routes once and preserves baseline URLs/exclusions", () 
     ["show", baselineRef + ":src/site/sitemap.xml"],
     { cwd: repo, encoding: "utf8" },
   );
+  // Pages retired on purpose: unlinked, noindexed and excluded in
+  // generate-sitemap.mjs. Everything else in the baseline must stay.
+  const retired = new Set(
+    ["solutions-payers", "solutions-providers", "assessment"].map(
+      (slug) => "https://cloudhealthoffice.com/" + slug,
+    ),
+  );
   for (const m of baseline.matchAll(/<loc>(.*?)<\/loc>/g))
-    assert(urls.includes(m[1]), "dropped " + m[1]);
+    if (!retired.has(m[1])) assert(urls.includes(m[1]), "dropped " + m[1]);
+  for (const url of retired) assert(!urls.includes(url), "retired page listed: " + url);
   for (const slug of slugs.slice(1))
     assert.equal(
       urls.filter((x) => x === "https://cloudhealthoffice.com/" + slug).length,

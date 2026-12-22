@@ -38,6 +38,7 @@ FROM ${REGISTRY}/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -47,6 +48,10 @@ LABEL org.opencontainers.image.vendor="Aurelianware, Inc."
 LABEL org.opencontainers.image.source="https://github.com/aurelianware/cloudhealthoffice"
 
 COPY --from=publish /app/publish .
+
+RUN groupadd -r appuser && useradd -r -g appuser appuser \
+    && chown -R appuser:appuser /app
+USER appuser
 
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production

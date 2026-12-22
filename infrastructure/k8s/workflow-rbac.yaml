@@ -20,12 +20,8 @@ rules:
   - watch
   - patch
   - list
-- apiGroups:
-  - ""
-  resources:
-  - pods/exec
-  verbs:
-  - create
+# No pods/exec: the emissary executor (Argo Workflows' default since v3.3)
+# does not exec into pods.
 - apiGroups:
   - argoproj.io
   resources:

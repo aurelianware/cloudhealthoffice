@@ -22,4 +22,8 @@ FROM ${REGISTRY}/dotnet/runtime:8.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
 # Synthetic data only. The run writes its summary under /tmp and prints it to the log.
+# The runtime image's built-in non-root user. The tool writes only to the
+# paths it is given (the jobs use /tmp).
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "pa-timeliness-challenge.dll"]

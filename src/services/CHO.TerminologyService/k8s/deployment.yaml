@@ -32,6 +32,12 @@ spec:
         component: crosswalk
     spec:
       serviceAccountName: terminology-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: terminology-service
           image: clouhealthoffice.azurecr.io/cloudhealthoffice-terminology-service:latest
@@ -85,10 +91,20 @@ spec:
             - name: map-data
               mountPath: /data/maps
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
       volumes:
         - name: map-data
           persistentVolumeClaim:
             claimName: terminology-maps-pvc
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

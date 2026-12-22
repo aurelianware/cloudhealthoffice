@@ -44,9 +44,9 @@ rules:
   - apiGroups: [""]
     resources: ["pods/log"]
     verbs: ["get", "list", "watch"]
-  - apiGroups: [""]
-    resources: ["pods/exec"]
-    verbs: ["create"]
+  # No pods/exec: the emissary executor (Argo Workflows' default since v3.3)
+  # does not exec into pods, and exec would let a workflow run commands in any
+  # pod in the namespace.
   
   # ConfigMaps and Secrets access
   - apiGroups: [""]

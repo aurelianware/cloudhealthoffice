@@ -15,7 +15,7 @@
  *   npm run generate-pdf
  */
 
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
@@ -32,11 +32,11 @@ interface CommandResult {
 }
 
 /**
- * Execute a command and return the result
+ * Run a program with an argument list (no shell) and return the result
  */
-function runCommand(command: string): CommandResult {
+function runCommand(file: string, args: string[]): CommandResult {
     try {
-        const output = execSync(command, { encoding: 'utf-8', stdio: 'pipe' });
+        const output = execFileSync(file, args, { encoding: 'utf-8', stdio: 'pipe' });
         return { success: true, output };
     } catch (error: unknown) {
         const err = error as { message?: string; stderr?: string };
@@ -51,10 +51,8 @@ function runCommand(command: string): CommandResult {
  * Check if a command is available
  */
 function commandExists(command: string): boolean {
-    const checkCmd = process.platform === 'win32' 
-        ? `where ${command}` 
-        : `which ${command}`;
-    return runCommand(checkCmd).success;
+    const finder = process.platform === 'win32' ? 'where' : 'which';
+    return runCommand(finder, [command]).success;
 }
 
 /**
@@ -127,15 +125,15 @@ function generatePDF(): boolean {
     
     let pandocCmd = [
         'pandoc',
-        `"${INPUT_FILE}"`,
-        '-o', `"${OUTPUT_FILE}"`,
+        INPUT_FILE,
+        '-o', OUTPUT_FILE,
         '--from', 'markdown+footnotes+pipe_tables+strikeout',
         '--to', 'pdf',
         '--pdf-engine=weasyprint',
-        `--css="${CSS_FILE}"`,
-        '--metadata', 'title="CloudHealthOffice CMS-0057-F Compliance Whitepaper"',
-        '--metadata', 'author="Aurelianware"',
-        '--metadata', 'date="November 2025"',
+        `--css=${CSS_FILE}`,
+        '--metadata', 'title=CloudHealthOffice CMS-0057-F Compliance Whitepaper',
+        '--metadata', 'author=Aurelianware',
+        '--metadata', 'date=November 2025',
         '--toc',
         '--toc-depth=3',
         '--standalone',
@@ -147,10 +145,9 @@ function generatePDF(): boolean {
         pandocCmd.push('--filter', 'mermaid-filter');
     }
 
-    const command = pandocCmd.join(' ');
     console.log('Running pandoc conversion...\n');
 
-    const result = runCommand(command);
+    const result = runCommand(pandocCmd[0], pandocCmd.slice(1));
 
     if (result.success) {
         console.log(`✅ PDF generated successfully: ${OUTPUT_FILE}`);
@@ -163,14 +160,14 @@ function generatePDF(): boolean {
         console.log('\n🔄 Trying alternative PDF engine (pdflatex)...');
         const altPandocCmd = [
             'pandoc',
-            `"${INPUT_FILE}"`,
-            '-o', `"${OUTPUT_FILE}"`,
+            INPUT_FILE,
+            '-o', OUTPUT_FILE,
             '--from', 'markdown+footnotes+pipe_tables+strikeout',
             '--to', 'pdf',
             '--pdf-engine=pdflatex',
-            '--metadata', 'title="CloudHealthOffice CMS-0057-F Compliance Whitepaper"',
-            '--metadata', 'author="Aurelianware"',
-            '--metadata', 'date="November 2025"',
+            '--metadata', 'title=CloudHealthOffice CMS-0057-F Compliance Whitepaper',
+            '--metadata', 'author=Aurelianware',
+            '--metadata', 'date=November 2025',
             '--toc',
             '--toc-depth=3',
             '--standalone',
@@ -181,9 +178,7 @@ function generatePDF(): boolean {
             altPandocCmd.push('--filter', 'mermaid-filter');
         }
         
-        const altCmd = altPandocCmd.join(' ');
-        
-        const altResult = runCommand(altCmd);
+        const altResult = runCommand(altPandocCmd[0], altPandocCmd.slice(1));
         if (altResult.success) {
             console.log(`✅ PDF generated with pdflatex: ${OUTPUT_FILE}`);
             return true;

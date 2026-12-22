@@ -67,7 +67,11 @@ checkHistoryDepth();
 
 // Not marketing surface: error page, auth, the authenticated portal, and the
 // cho-*-marketing product mockups (fixed-width screenshot sources, noindexed).
-const EXCLUDED = [/^\/404$/, /^\/login$/, /^\/portal(\/|$)/, /^\/cho-[a-z0-9-]+-marketing$/];
+// Retired pages kept online but noindexed (unlinked from navigation; delete
+// them and add redirects once their replacements are settled):
+// /solutions-payers -> /health-plan-leaders, /solutions-providers -> /,
+// /assessment -> /evidence.
+const EXCLUDED = [/^\/404$/, /^\/login$/, /^\/portal(\/|$)/, /^\/cho-[a-z0-9-]+-marketing$/, /^\/solutions-payers$/, /^\/solutions-providers$/, /^\/assessment$/];
 
 // Directories that hold assets rather than pages.
 const SKIP_DIRS = new Set(['assets', 'css', 'js', 'graphics', 'fonts', 'img', 'images']);
