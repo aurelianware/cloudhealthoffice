@@ -1,0 +1,69 @@
+name: Open Security Testing (static)
+
+# Static half of the open security testing method in
+# docs/security/open-security-testing.md: Semgrep over the source and Trivy
+# over Kubernetes, Helm, Terraform and Dockerfiles. The same commands run
+# locally with tools/open-security-testing/run.sh sast iac.
+#
+# Report-only for now: findings go to code scanning (Security tab, visible to
+# maintainers) and the job summary shows counts only. Nothing here fails a pull
+# request until the first baseline has been triaged.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'   # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: ${{ matrix.title }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: sast
+            title: Semgrep static analysis
+            sarif: sast/semgrep.sarif
+          - suite: iac
+            title: Kubernetes, Helm, Terraform and Dockerfile checks
+            sarif: iac/trivy-config.sarif
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run ${{ matrix.suite }}
+        run: |
+          echo "CHO_OST_OUT=$RUNNER_TEMP/open-security-testing" >> "$GITHUB_ENV"
+          CHO_OST_OUT="$RUNNER_TEMP/open-security-testing" tools/open-security-testing/run.sh ${{ matrix.suite }}
+
+      - name: Check for SARIF
+        id: sarif
+        if: always()
+        run: |
+          if [ -s "$CHO_OST_OUT/${{ matrix.sarif }}" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+
+      # No artifact upload: on a public repository artifacts are readable by
+      # anyone, and these reports describe unfixed weaknesses.
+      # Fork pull requests get a read-only token and cannot upload; their
+      # counts still show in the job summary.
+      - name: Send findings to code scanning
+        if: always() && steps.sarif.outputs.present == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ env.CHO_OST_OUT }}/${{ matrix.sarif }}
+          category: open-security-testing/${{ matrix.suite }}

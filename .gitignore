@@ -103,3 +103,6 @@ scripts/demo/walkthrough/node_modules/
 # CPCDS trial kit: local drop folder and import reports (can hold plan data)
 /drops/
 cpcds-trial-out/
+
+# Open security testing results describe unfixed weaknesses; never commit them.
+open-security-testing-results/

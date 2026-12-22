@@ -1,0 +1,91 @@
+name: Open Security Testing (runtime)
+
+# Runtime half of the open security testing method in
+# docs/security/open-security-testing.md. Builds claims, member, authorization
+# and FHIR services from this commit, scans their images with Trivy, starts
+# them as a disposable stack on the runner's loopback interface with a
+# throwaway MongoDB and synthetic data, then runs OWASP ZAP API scans and
+# Schemathesis fuzzing against that stack only. Nothing hosted is ever a target:
+# the scripts take no URL. Same commands locally:
+#   tools/open-security-testing/run.sh images dast fuzz
+#
+# Report-only for now, like the static half.
+
+on:
+  schedule:
+    - cron: '41 6 * * 1'   # Mondays 06:41 UTC
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/open-security-testing/**'
+      - '.github/workflows/open-security-testing-runtime.yml'
+      - 'src/services/claims-service/**'
+      - 'src/services/member-service/**'
+      - 'src/services/authorization-service/**'
+      - 'src/services/fhir-service/**'
+      - 'src/services/shared/**'
+      - 'Directory.Packages.props'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  runtime:
+    name: Images, ZAP API scan and API fuzzing (disposable stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build, start, scan and remove the disposable stack
+        run: |
+          echo "CHO_OST_OUT=$RUNNER_TEMP/open-security-testing" >> "$GITHUB_ENV"
+          CHO_OST_OUT="$RUNNER_TEMP/open-security-testing" tools/open-security-testing/run.sh images dast fuzz
+
+      - name: Check for SARIF
+        id: sarif
+        if: always()
+        run: |
+          for f in images/trivy-images dast/zap fuzz/schemathesis; do
+            if [ -s "$CHO_OST_OUT/$f.sarif" ]; then echo "${f%%/*}=true" >> "$GITHUB_OUTPUT"; fi
+          done
+          if ls "$CHO_OST_OUT"/images/*.cdx.json >/dev/null 2>&1; then echo "sbom=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Send image findings to code scanning
+        if: always() && steps.sarif.outputs.images == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ env.CHO_OST_OUT }}/images/trivy-images.sarif
+          category: open-security-testing/images
+
+      - name: Send ZAP findings to code scanning
+        if: always() && steps.sarif.outputs.dast == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ env.CHO_OST_OUT }}/dast/zap.sarif
+          category: open-security-testing/dast
+
+      - name: Send fuzzing findings to code scanning
+        if: always() && steps.sarif.outputs.fuzz == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ env.CHO_OST_OUT }}/fuzz/schemathesis.sarif
+          category: open-security-testing/fuzz
+
+      # SBOMs list components and versions, not findings, so they are published.
+      # The raw ZAP, Schemathesis and Trivy reports are deliberately not.
+      - name: Publish image SBOMs (CycloneDX)
+        if: always() && steps.sarif.outputs.sbom == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: open-security-testing-sboms
+          path: ${{ env.CHO_OST_OUT }}/images/*.cdx.json
+          retention-days: 90

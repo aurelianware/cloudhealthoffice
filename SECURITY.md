@@ -25,6 +25,13 @@ Include:
 
 Please do not include real PHI or production credentials in the report body.
 
+## Automated Security Testing
+
+The scans CHO runs on itself, and how to rerun them, are in
+[docs/security/open-security-testing.md](docs/security/open-security-testing.md).
+They are not a penetration test. Run them only against the disposable local
+stack they build, never against a hosted environment.
+
 ## Supported Scope
 
 | Scope | Security handling |

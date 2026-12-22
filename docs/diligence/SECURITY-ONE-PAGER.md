@@ -72,4 +72,5 @@ X-CHO-Adapter-Label: Pilot wiring in progress; source labels shown per resource.
 - [DATA-HANDLING.md](DATA-HANDLING.md)
 - [BAA-TEMPLATE.md](BAA-TEMPLATE.md)
 - [docs/security/SECURITY-HARDENING.md](../security/SECURITY-HARDENING.md)
+- [docs/security/open-security-testing.md](../security/open-security-testing.md): open, rerunnable automated security testing (Semgrep, IaC, image, ZAP, API fuzzing; added December 2026, report-only, not a pentest)
 - [SECURITY.md](../../SECURITY.md)
