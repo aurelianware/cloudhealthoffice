@@ -68,6 +68,8 @@ jobs:
       - name: Pre-Approval Summary
         id: summary
         if: success()
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
         run: |
           {
             echo "### 🔒 Pre-Approval Security Checks Passed"
@@ -78,11 +80,11 @@ jobs:
             echo "- ✅ Deployment artifacts validated"
             echo ""
             echo "**Deployment Details:**"
-            echo "- Environment: ${{ inputs.environment }}"
-            echo "- Branch: \`${{ github.ref_name }}\`"
-            echo "- Commit: \`${{ github.sha }}\`"
-            echo "- Triggered by: @${{ github.actor }}"
+            echo "- Environment: ${TARGET_ENVIRONMENT}"
+            echo "- Branch: \`${GITHUB_REF_NAME}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Triggered by: @${GITHUB_ACTOR}"
             echo ""
-            echo "Ready for ${{ inputs.environment }} approval review. ✅"
+            echo "Ready for ${TARGET_ENVIRONMENT} approval review. ✅"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "status=passed" >> "$GITHUB_OUTPUT"

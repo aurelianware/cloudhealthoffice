@@ -159,17 +159,21 @@
   /* ---------- DOM ---------- */
   var panel, log, textInput;
 
+  // html is only ever literal markup written in this file, or text passed
+  // through escapeText (topic labels); visitor input never reaches it.
   function el(tag, attrs, html) {
     var node = document.createElement(tag);
     if (attrs) for (var k in attrs) { if (attrs.hasOwnProperty(k)) node.setAttribute(k, attrs[k]); }
-    if (html != null) node.innerHTML = html;
+    if (html != null) node.innerHTML = html; // nosemgrep: insecure-innerhtml, insecure-document-method
     return node;
   }
 
   // Bot bubbles render trusted, static markup (topic answers + fixed links).
   function addBubble(role, html) {
     var b = el('div', { class: 'cho-asst__msg cho-asst__msg--' + role });
-    b.innerHTML = html;
+    // html is built here from the fixed topic answers (escaped with escapeText)
+    // and fixed links; visitor text goes through addUserBubble instead.
+    b.innerHTML = html; // nosemgrep: insecure-innerhtml, insecure-document-method
     log.appendChild(b);
     log.scrollTop = log.scrollHeight;
   }
@@ -256,8 +260,9 @@
       '  <input type="email" name="email" placeholder="you@healthplan.org" aria-label="Work email" required />' +
       '  <button type="submit">Email me</button>' +
       '</form>' +
-      '<a href="' + contactHref() + '" class="cho-asst__book" data-ga-event="assistant_book_click">Book 30 minutes &rarr;</a>' +
+      '<a href="/contact" class="cho-asst__book" data-ga-event="assistant_book_click">Book 30 minutes &rarr;</a>' +
       '<p class="cho-asst__note" hidden></p>';
+    wrap.querySelector('.cho-asst__book').setAttribute('href', contactHref());
     log.appendChild(wrap);
     log.scrollTop = log.scrollHeight;
 

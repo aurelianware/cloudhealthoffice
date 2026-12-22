@@ -50,10 +50,16 @@ jobs:
       - name: Run seed script
         env:
           MONGODB_CONNECTION_STRING: ${{ secrets.MONGODB_CONNECTION_STRING }}
+          # Inputs reach the seed script through the environment, never spliced
+          # into the shell or JavaScript source.
+          SEED_TENANT_ID: ${{ inputs.tenantId }}
+          SEED_GROUP_NUMBER: ${{ inputs.groupNumber }}
+          SEED_SPONSOR1: ${{ inputs.sponsor1 }}
+          SEED_SPONSOR2: ${{ inputs.sponsor2 }}
         run: |
           if [ -z "${MONGODB_CONNECTION_STRING}" ]; then
             echo "::error::Repo secret MONGODB_CONNECTION_STRING (the Azure DocumentDB connection string) is not set."
             exit 1
           fi
           mongosh "${MONGODB_CONNECTION_STRING}" scripts/setup/seed-demo-data.js \
-            --eval 'var tenantId="${{ inputs.tenantId }}", groupNumber="${{ inputs.groupNumber }}", sponsor1="${{ inputs.sponsor1 }}", sponsor2="${{ inputs.sponsor2 }}"'
+            --eval 'var tenantId=process.env.SEED_TENANT_ID, groupNumber=process.env.SEED_GROUP_NUMBER, sponsor1=process.env.SEED_SPONSOR1, sponsor2=process.env.SEED_SPONSOR2'

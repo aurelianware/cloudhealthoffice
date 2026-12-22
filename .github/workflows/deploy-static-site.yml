@@ -569,6 +569,9 @@ jobs:
       - name: Rollback on Failure
         if: failure()
         shell: bash
+        env:
+          RG_NAME: ${RG_NAME}
+          BASE_NAME: ${BASE_NAME}
         run: |
           set +e
           echo "=========================================="
@@ -579,12 +582,12 @@ jobs:
           echo "1. Verify Static Web App exists in Azure Portal"
           echo "2. Check deployment logs above for specific errors"
           echo "3. Ensure AZURE_CLIENT_ID has 'Website Contributor' role"
-          echo "4. Verify resource group ${{ vars.AZURE_RG_NAME }} exists"
+          echo "4. Verify resource group ${RG_NAME} exists"
           echo ""
           echo "**Authentication Issues:**"
           echo "If you see OIDC or federated credential errors, see:"
           echo "  docs/FEDERATED-CREDENTIALS-SETUP.md"
-          echo "  ${{ github.server_url }}/${{ github.repository }}/blob/main/docs/FEDERATED-CREDENTIALS-SETUP.md"
+          echo "  ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/FEDERATED-CREDENTIALS-SETUP.md"
           echo ""
           echo "**Validation Tool:**"
           echo "Run the validation script to diagnose issues:"
@@ -598,18 +601,18 @@ jobs:
           echo "**Manual Deployment:**"
           echo "If automated deployment continues to fail:"
           echo "1. Go to Azure Portal > Static Web Apps"
-          echo "2. Select ${{ vars.BASE_NAME }}-swa"
+          echo "2. Select ${BASE_NAME}-swa"
           echo "3. Use 'Deployment token' for manual deployment"
           echo "4. Use Azure CLI:"
-          echo "   az staticwebapp deploy --name ${{ vars.BASE_NAME }}-swa \\"
-          echo "     --resource-group ${{ vars.AZURE_RG_NAME }} \\"
+          echo "   az staticwebapp deploy --name ${BASE_NAME}-swa \\"
+          echo "     --resource-group ${RG_NAME} \\"
           echo "     --source ./site"
           echo ""
           echo "**Debug Information:**"
-          echo "Workflow: ${{ github.workflow }}"
-          echo "Run ID: ${{ github.run_id }}"
-          echo "Run Number: ${{ github.run_number }}"
-          echo "Branch: ${{ github.ref_name }}"
-          echo "SHA: ${{ github.sha }}"
-          echo "Actor: ${{ github.actor }}"
+          echo "Workflow: ${GITHUB_WORKFLOW}"
+          echo "Run ID: ${GITHUB_RUN_ID}"
+          echo "Run Number: ${GITHUB_RUN_NUMBER}"
+          echo "Branch: ${GITHUB_REF_NAME}"
+          echo "SHA: ${GITHUB_SHA}"
+          echo "Actor: ${GITHUB_ACTOR}"
           echo ""

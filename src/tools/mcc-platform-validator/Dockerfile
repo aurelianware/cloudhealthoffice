@@ -28,4 +28,8 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
+# The runtime image's built-in non-root user. The tool writes only to the
+# paths it is given (the jobs use /tmp).
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "mcc-platform-validator.dll"]

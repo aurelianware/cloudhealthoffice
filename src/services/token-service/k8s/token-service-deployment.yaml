@@ -180,6 +180,12 @@ spec:
         azure.workload.identity/use: "true"
     spec:
       serviceAccountName: token-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: token-service
         image: clouhealthoffice.azurecr.io/cloudhealthoffice-token-service:latest
@@ -219,6 +225,9 @@ spec:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
         volumeMounts:
         - name: tmp
           mountPath: /tmp

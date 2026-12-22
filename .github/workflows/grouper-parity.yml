@@ -89,9 +89,11 @@ jobs:
 
       - name: Fetch the CMS jars from the supplied URL
         if: inputs.jars_url != ''
+        env:
+          JARS_URL: ${{ inputs.jars_url }}
         run: |
           mkdir -p "$RUNNER_TEMP/jars"
-          curl -fsSL "${{ inputs.jars_url }}" -o "$RUNNER_TEMP/jars.zip"
+          curl -fsSL "$JARS_URL" -o "$RUNNER_TEMP/jars.zip"
           unzip -j -o "$RUNNER_TEMP/jars.zip" '*.jar' -d "$RUNNER_TEMP/jars"
 
       - name: Take the CMS jars from an uploaded artifact

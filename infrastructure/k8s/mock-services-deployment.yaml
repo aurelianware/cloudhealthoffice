@@ -16,7 +16,7 @@ data:
       "effectiveDate": "2026-01-01",
       "coverageStatus": "Active"
     }
-  
+
   provider-response.json: |
     {
       "npi": "1234567890",
@@ -34,7 +34,7 @@ data:
         }
       }]
     }
-  
+
   cpt-validation.json: |
     {
       "isValid": true,
@@ -43,7 +43,7 @@ data:
       "status": "Active",
       "requiresPriorAuth": false
     }
-  
+
   icd10-validation.json: |
     {
       "isValid": true,
@@ -52,7 +52,7 @@ data:
       "status": "Active",
       "isBillable": true
     }
-  
+
   auth-validation.json: |
     {
       "isValid": true,
@@ -63,7 +63,7 @@ data:
       "expirationDate": "2026-03-31",
       "message": "Authorization valid"
     }
-  
+
   benefit-response.json: |
     {
       "serviceCategory": "Office Visit",
@@ -72,7 +72,7 @@ data:
       "deductibleApplies": false,
       "requiresPriorAuth": false
     }
-  
+
   claim-response.json: |
     {
       "id": "claim-12345",
@@ -108,6 +108,12 @@ spec:
       labels:
         app: mock-microservices
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: mock-server
         image: hashicorp/http-echo:latest
@@ -123,6 +129,18 @@ spec:
           limits:
             memory: "128Mi"
             cpu: "100m"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 # Services for each microservice
 apiVersion: v1

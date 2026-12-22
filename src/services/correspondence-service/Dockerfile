@@ -34,6 +34,7 @@ WORKDIR /app
 # libfontconfig1: SkiaSharp's native library loads it, though letters use
 # only the Noto Sans fonts embedded in CloudHealthOffice.PdfLayout.
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
 

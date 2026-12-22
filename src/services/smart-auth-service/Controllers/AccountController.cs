@@ -146,7 +146,7 @@ public class AccountController : ControllerBase
             || !DevelopmentLoginEnabled || password != DevelopmentLogin.Password)
         {
             _logger.LogWarning("Failed SMART login attempt for user: {Username}", SmartAuthAudit.Clean(username));
-            return Redirect($"/account/login?returnUrl={Uri.EscapeDataString(returnUrl)}&error=invalid");
+            return LocalRedirect($"/account/login?returnUrl={Uri.EscapeDataString(returnUrl)}&error=invalid");
         }
 
         await HttpContext.SignInAsync(
