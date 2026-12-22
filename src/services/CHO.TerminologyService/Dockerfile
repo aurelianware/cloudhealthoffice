@@ -30,9 +30,10 @@ RUN mkdir -p /data/maps
 
 COPY --from=build /app/publish .
 
-# UID/GID 999, the same as the Debian-based service images, so one Kubernetes
-# securityContext (runAsUser: 999) fits every CHO service.
-RUN addgroup -S -g 999 appuser && adduser -S -u 999 -G appuser appuser \
+# UID 999, the same as the Debian-based service images, so one Kubernetes
+# securityContext (runAsUser: 999) fits every CHO service. (GID 999 is
+# Alpine's ping group, so the group keeps its system-assigned ID.)
+RUN addgroup -S appuser && adduser -S -u 999 -G appuser appuser \
     && chown -R appuser:appuser /app
 USER appuser
 
