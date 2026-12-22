@@ -41,6 +41,12 @@ spec:
         component: risk-adjustment
     spec:
       serviceAccountName: risk-adjustment-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: risk-adjustment-service
         image: clouhealthoffice.azurecr.io/cloudhealthoffice-risk-adjustment-service:latest
@@ -84,6 +90,18 @@ spec:
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

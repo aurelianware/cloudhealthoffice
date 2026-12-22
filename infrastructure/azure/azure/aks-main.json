@@ -97,6 +97,7 @@
       },
       "properties": {
         "dnsPrefix": "[variables('aksName')]",
+        "enableRBAC": true,
         "agentPoolProfiles": [
           {
             "name": "system",
@@ -112,6 +113,7 @@
         ],
         "networkProfile": {
           "networkPlugin": "azure",
+          "networkPolicy": "azure",
           "loadBalancerSku": "standard"
         }
       }

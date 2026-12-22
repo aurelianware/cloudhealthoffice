@@ -82,6 +82,12 @@ spec:
         app: fhir-service
     spec:
       serviceAccountName: fhir-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: fhir-service
           image: clouhealthoffice.azurecr.io/cloudhealthoffice-fhir-service:latest
@@ -125,7 +131,18 @@ spec:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 5
-
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -140,7 +157,6 @@ spec:
     - port: 80
       targetPort: 8080
       protocol: TCP
-
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
@@ -161,7 +177,6 @@ spec:
         target:
           type: Utilization
           averageUtilization: 70
-
 ---
 # Ingress — exposes /fhir/r4/* through the existing portal ingress controller.
 # The FHIR base path is api.cloudhealthoffice.com/fhir/r4.
