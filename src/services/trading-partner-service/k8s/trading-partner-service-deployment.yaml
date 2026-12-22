@@ -30,6 +30,12 @@ spec:
         app: trading-partner-service
     spec:
       serviceAccountName: trading-partner-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: trading-partner-service
         image: ghcr.io/aurelianware/cloudhealthoffice-trading-partner-service:latest
@@ -74,6 +80,18 @@ spec:
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

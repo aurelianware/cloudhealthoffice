@@ -105,6 +105,12 @@ spec:
         azure.workload.identity/use: "true"
     spec:
       serviceAccountName: smart-auth-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: smart-auth-service
           image: clouhealthoffice.azurecr.io/cloudhealthoffice-smart-auth-service:latest
@@ -134,7 +140,18 @@ spec:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 5
-
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -149,7 +166,6 @@ spec:
     - port: 80
       targetPort: 8080
       protocol: TCP
-
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
@@ -170,7 +186,6 @@ spec:
         target:
           type: Utilization
           averageUtilization: 70
-
 ---
 # Exposed at auth.cloudhealthoffice.com — separate subdomain from api.cloudhealthoffice.com
 apiVersion: networking.k8s.io/v1

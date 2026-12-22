@@ -9,7 +9,7 @@ metadata:
   namespace: cloudhealthoffice
   annotations:
     azure.workload.identity/client-id: "<SPONSOR_SERVICE_MANAGED_IDENTITY_CLIENT_ID>"
----
+--- null
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -41,6 +41,12 @@ spec:
         version: v1
     spec:
       serviceAccountName: sponsor-service-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: sponsor-service
         image: ghcr.io/aurelianware/cloudhealthoffice-sponsor-service:latest
@@ -90,6 +96,18 @@ spec:
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
