@@ -58,11 +58,12 @@ public static class ServiceCollectionExtensions
                     Version = "v1",
                     Description = options.ServiceDescription
                 });
+                c.CustomSchemaIds(ChoSwaggerSchemaIds.Create());
             });
         }
         else
         {
-            services.AddSwaggerGen();
+            services.AddSwaggerGen(c => c.CustomSchemaIds(ChoSwaggerSchemaIds.Create()));
         }
 
         // Database registration

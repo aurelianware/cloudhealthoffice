@@ -50,7 +50,7 @@ public class AuthorizationImportController : ControllerBase
     [ProducesResponseType(typeof(AuthorizationImportResult), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AuthorizationImportResult>> ImportCsv(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? sourceSystem = null,
         [FromForm] DateTime? extractedAt = null,
         [FromForm] string? lineOfBusiness = null,
@@ -124,7 +124,7 @@ public class AuthorizationImportController : ControllerBase
     [ProducesResponseType(typeof(AuthorizationImportResult), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AuthorizationImportResult>> ImportX12_278(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? sourceSystem = null,
         [FromForm] DateTime? extractedAt = null,
         [FromForm] string? lineOfBusiness = null,

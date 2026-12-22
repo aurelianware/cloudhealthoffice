@@ -36,6 +36,8 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
+    // Two types with the same short name would otherwise fail the whole document.
+    c.CustomSchemaIds(CloudHealthOffice.Infrastructure.Extensions.ChoSwaggerSchemaIds.Create());
     c.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Authorization Service API",
