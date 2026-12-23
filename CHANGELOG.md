@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- authorization-service's OpenAPI document puts the bearer requirement on each operation instead of the whole document, and leaves it off the `[AllowAnonymous]` backend status check. The open security testing fuzz run had reported that check as answering without a token, which it does by design (status only). A test now fails if a documented secured GET answers anything but 401 without a token, or if a new anonymous operation appears without a reviewed reason.
+
 ### Added
 
 - CMS-0057-F acceptance evidence scores a plan's core through the file drop. The integration column is now "core via file drop" (`augment.filedrop`) instead of a QNXT live-connector column: four acceptance tests load the published sample CPCDS claims and UM authorization files through the real importers and serve them on the Patient Access, Provider Access and metrics paths. 1 PASSABLE, 10 PARTIAL, 2 GAP (PAS-03 write-back into the plan's UM system, PAT-02 clinical data), 8 N/A. Live connectors are optional and not scored. The site's evidence and compliance pages say so.
