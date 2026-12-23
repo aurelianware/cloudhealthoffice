@@ -39,6 +39,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -61,7 +62,7 @@ PORTAL_URL = os.environ.get("PORTAL_URL", "http://localhost:8080")
 
 # ClaimStatus (claims-service Models/Claim.cs); the API serializes it as a number.
 CLAIM_STATUS = {1: "Submitted", 2: "Received", 3: "InAdjudication", 4: "Pended", 5: "Approved",
-                6: "Denied", 7: "Paid", 8: "Voided", 9: "PartiallyPaid"}
+                6: "Denied", 7: "Paid", 8: "Voided", 9: "PartiallyPaid", 10: "Deny"}
 
 
 def status_name(value) -> str:
@@ -288,7 +289,22 @@ def cmd_seed_ai_claim(args) -> int:
         print("  deployed with skip_provider_check.")
         template = candidates[0]
 
-    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400))
+    # Each take needs a service date the member has no claim on yet: an earlier
+    # take's claim (same member, provider, codes and charges) would make this one
+    # an exact duplicate, which is denied before the NCCI edit gets a say.
+    today = None
+    if not args.service_date:
+        for days_back in range(3, 91):
+            day = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days_back * 86400))
+            query = urllib.parse.urlencode({"memberId": template["memberId"], "serviceDateFrom": day,
+                                            "serviceDateTo": day, "pageSize": 1})
+            st, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?{query}", token)
+            if st == 200 and isinstance(found, list) and not found:
+                today = day
+                break
+        if today is None:
+            print("  no free service date in the last 90 days for the borrowed member; pass --service-date.")
+            return 1
     number = "AIDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
     claim = build_ai_demo_claim(template, args.service_date or today, args.pos, number)
     if args.dry_run:
@@ -322,6 +338,9 @@ def cmd_seed_ai_claim(args) -> int:
     print(f"  adjudicated: {state}, pend code {pend.get('pendCode') or '(none)'}")
     if pend.get("pendReason"):
         print(f"  pend reason: {str(pend.get('pendReason'))[:300]}")
+    result = current.get("adjudicationResult") if isinstance(current, dict) else None
+    if state in ("Deny", "Denied") and isinstance(result, dict):
+        print(f"  denied: {result.get('denialReasonCode') or '(no code)'} {str(result.get('denialReason') or '')[:300]}")
     if state != "Pended" or str(pend.get("pendCode", "")).upper() != "NCCI":
         print("  The claim didn't pend on the NCCI edit, so the AI examiner won't see it.")
         if pend.get("pendCode") == "MEDREVIEW":
@@ -761,7 +780,7 @@ def main() -> int:
     sub.add_parser("smoke").set_defaults(func=cmd_smoke)
     sub.add_parser("claims").set_defaults(func=cmd_claims)
     ai_claim = sub.add_parser("seed-ai-claim")
-    ai_claim.add_argument("--service-date", help="YYYY-MM-DD (default: three days ago)")
+    ai_claim.add_argument("--service-date", help="YYYY-MM-DD (default: the latest day, three or more days ago, with no claim for the borrowed member)")
     ai_claim.add_argument("--pos", default="21", help="place of service (default 21, inpatient hospital)")
     ai_claim.add_argument("--dry-run", action="store_true", help="print the claim and send nothing")
     ai_claim.add_argument("--id-file", help="write the submitted claim's id to this file (the recorder reads it)")
