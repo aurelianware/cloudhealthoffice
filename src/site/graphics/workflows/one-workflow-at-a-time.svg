@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-labelledby="t d" font-family="IBM Plex Sans, Arial, sans-serif">
+  <title id="t">From an interoperability layer to a system of record, one workflow at a time</title>
+  <desc id="d">Left panel: a legacy core keeps its own data model and FHIR APIs connect it to providers, members and CMS. Right panel: Cloud Health Office is the system of record for the workflows it owns, served over FHIR, while the legacy core keeps only the workflows not yet moved. An arrow between the panels reads one workflow at a time.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0E7490"/></marker>
+  </defs>
+  <rect width="1200" height="600" fill="#FFFFFF"/>
+
+  <!-- Left panel -->
+  <rect x="20" y="20" width="500" height="520" rx="14" fill="#F5F7FA" stroke="#D9E1EA"/>
+  <text x="270" y="58" text-anchor="middle" font-size="13" letter-spacing="2" fill="#475569" font-weight="600">TODAY · INTEROPERABILITY LAYER</text>
+  <rect x="160" y="90" width="220" height="56" rx="10" fill="#FFFFFF" stroke="#D9E1EA"/>
+  <text x="270" y="123" text-anchor="middle" font-size="16" fill="#0B1F33">Providers · Members · CMS</text>
+  <line x1="270" y1="148" x2="270" y2="204" stroke="#475569" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="170" y="206" width="200" height="62" rx="10" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+  <text x="270" y="234" text-anchor="middle" font-size="17" fill="#0E7490" font-weight="600">FHIR APIs</text>
+  <text x="270" y="255" text-anchor="middle" font-size="13" fill="#475569">translate and move data</text>
+  <line x1="270" y1="270" x2="270" y2="326" stroke="#475569" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <g transform="translate(205,330)">
+    <ellipse cx="65" cy="12" rx="65" ry="12" fill="#94A3B8"/>
+    <rect x="0" y="12" width="130" height="70" fill="#94A3B8"/>
+    <ellipse cx="65" cy="82" rx="65" ry="12" fill="#94A3B8"/>
+    <ellipse cx="65" cy="12" rx="65" ry="12" fill="#CBD5E1"/>
+  </g>
+  <text x="270" y="448" text-anchor="middle" font-size="17" fill="#0B1F33" font-weight="600">Your legacy core</text>
+  <text x="270" y="470" text-anchor="middle" font-size="14" fill="#475569">keeps its own data model and does every job</text>
+  <text x="270" y="515" text-anchor="middle" font-size="13" fill="#475569">The core stays the record. FHIR connects it.</text>
+
+  <!-- Arrow between panels -->
+  <line x1="532" y1="280" x2="664" y2="280" stroke="#0E7490" stroke-width="3" marker-end="url(#ahA)"/>
+  <text x="598" y="258" text-anchor="middle" font-size="14" fill="#0E7490" font-weight="600">One workflow</text>
+  <text x="598" y="306" text-anchor="middle" font-size="14" fill="#0E7490" font-weight="600">at a time</text>
+
+  <!-- Right panel -->
+  <rect x="680" y="20" width="500" height="520" rx="14" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+  <text x="930" y="58" text-anchor="middle" font-size="13" letter-spacing="2" fill="#0E7490" font-weight="600">OVER TIME · SYSTEM OF RECORD</text>
+  <rect x="820" y="90" width="220" height="56" rx="10" fill="#FFFFFF" stroke="#D9E1EA"/>
+  <text x="930" y="123" text-anchor="middle" font-size="16" fill="#0B1F33">Providers · Members · CMS</text>
+  <line x1="930" y1="148" x2="930" y2="186" stroke="#475569" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <text x="944" y="172" font-size="13" fill="#475569">FHIR</text>
+  <rect x="710" y="190" width="440" height="240" rx="12" fill="#ECFEFF" stroke="#0E7490" stroke-width="2"/>
+  <text x="930" y="220" text-anchor="middle" font-size="17" fill="#0B1F33" font-weight="600">Cloud Health Office keeps the record</text>
+  <text x="930" y="241" text-anchor="middle" font-size="13" fill="#475569">for each workflow it owns</text>
+  <g font-size="14" fill="#0B1F33" text-anchor="middle">
+    <rect x="730" y="258" width="196" height="40" rx="8" fill="#FFFFFF" stroke="#0E7490"/><text x="828" y="283">Claims second look</text>
+    <rect x="934" y="258" width="196" height="40" rx="8" fill="#FFFFFF" stroke="#0E7490"/><text x="1032" y="283">Call tracking</text>
+    <rect x="730" y="308" width="196" height="40" rx="8" fill="#FFFFFF" stroke="#0E7490"/><text x="828" y="333">Appeals and grievances</text>
+    <rect x="934" y="308" width="196" height="40" rx="8" fill="#FFFFFF" stroke="#0E7490"/><text x="1032" y="333">Correspondence</text>
+    <rect x="832" y="358" width="196" height="40" rx="8" fill="#FFFFFF" stroke="#0E7490"/><text x="930" y="383">Medicaid rate updates</text>
+  </g>
+  <line x1="930" y1="432" x2="930" y2="462" stroke="#475569" stroke-width="2" marker-end="url(#ah)"/>
+  <rect x="790" y="464" width="280" height="56" rx="10" fill="#F5F7FA" stroke="#D9E1EA"/>
+  <text x="930" y="488" text-anchor="middle" font-size="15" fill="#0B1F33">Your legacy core</text>
+  <text x="930" y="508" text-anchor="middle" font-size="13" fill="#475569">gets only the results, until you retire it</text>
+
+  <text x="600" y="578" text-anchor="middle" font-size="14" fill="#475569">One job, one system: each workflow is done in one place, never twice.</text>
+</svg>
