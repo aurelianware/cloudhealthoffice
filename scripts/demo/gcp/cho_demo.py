@@ -11,7 +11,8 @@ scripts/demo/gcp/port-forward.sh opens.
   cho_demo.py smoke                 End-to-end checks; exits non-zero on any failure
   cho_demo.py claims                Narrate a paid claim and a pended claim with its AI examination
   cho_demo.py seed-ai-claim         Submit one synthetic NCCI bundling claim (44950 + 44005, no
-                                    modifier) and wait for the AI examiner's advisory note.
+                                    modifier) and wait for the AI examiner's advisory note
+                                    (needs port-forward's 5001 and 5002).
                                     Turn the examiner on first; each run makes one Claude call
   cho_demo.py adapter-status        Show the FHIR adapter labels (demo / hybrid / live)
   cho_demo.py seed-auths            Load a CMS-0057-F prior-authorization scenario for the
@@ -247,18 +248,41 @@ def build_ai_demo_claim(template: dict, service_date: str, place_of_service: str
 def cmd_seed_ai_claim(args) -> int:
     token = mint_token()
     heading("A synthetic NCCI bundling claim for the AI examiner")
-    # Loaded demo data is often already paid (the Texas file drop), so take a
-    # professional claim in a paying status, or failing that any professional claim.
-    template = None
+    # Borrow the member and provider of an existing professional claim, but only
+    # a provider that passes the federal exclusion check: the pipeline checks it
+    # before the NCCI edit, and an unverified provider pends the claim for
+    # provider review (MEDREVIEW), which the AI examiner never sees.
+    candidates, seen = [], set()
     for wanted in ("status=Approved&", "status=Paid&", "status=PartiallyPaid&", ""):
         status, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?{wanted}pageSize=50", token)
-        found = found if status == 200 and isinstance(found, list) else []
-        template = next((c for c in found if c.get("claimType") in (1, "Professional") and c.get("memberId")), None)
-        if template is not None:
-            break
-    if template is None:
+        for c in found if status == 200 and isinstance(found, list) else []:
+            npis = (c.get("billingProviderNPI"), c.get("serviceProviderNPI") or c.get("billingProviderNPI"))
+            if c.get("claimType") in (1, "Professional") and c.get("memberId") and npis[0] and npis not in seen:
+                seen.add(npis)
+                candidates.append(c)
+    if not candidates:
         print(f"  no professional claim to borrow a member and provider from (HTTP {status}).")
         print("  Load demo claims first (run-mcc.sh, or the Texas demo's seed).")
+        return 1
+
+    template, last_reason, checked = None, None, {}
+    for c in candidates[:15]:
+        ok = True
+        for npi in {c.get("billingProviderNPI"), c.get("serviceProviderNPI") or c.get("billingProviderNPI")}:
+            if npi not in checked:
+                st, _, res = request("GET", f"{BENEFIT_URL}/api/v1/adjudication/provider-integrity/{npi}", token)
+                passed = st == 200 and isinstance(res, dict) and res.get("passed") is True
+                if not passed:
+                    last_reason = (res.get("denialReason") if isinstance(res, dict) else None) or f"HTTP {st}"
+                checked[npi] = passed
+            ok = ok and checked[npi]
+        if ok:
+            template = c
+            break
+    if template is None:
+        print(f"  none of the {len(checked)} demo providers checked passes the federal exclusion check,")
+        print(f"  so the claim would pend for provider review, not on the NCCI edit. Last reason: {last_reason}")
+        print("  Nothing was submitted and Claude was not called.")
         return 1
 
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400))
@@ -293,6 +317,8 @@ def cmd_seed_ai_claim(args) -> int:
     state = status_name(current.get("status")) if isinstance(current, dict) else "unknown"
     pend = (current.get("pendDetails") or {}) if isinstance(current, dict) else {}
     print(f"  adjudicated: {state}, pend code {pend.get('pendCode') or '(none)'}")
+    if pend.get("pendReason"):
+        print(f"  pend reason: {str(pend.get('pendReason'))[:300]}")
     if state != "Pended" or str(pend.get("pendCode", "")).upper() != "NCCI":
         print("  The claim didn't pend on the NCCI edit, so the AI examiner won't see it.")
         print("  Check the tenant's NCCI mode (pend for review) and its NCCI table for 44950/44005.")
