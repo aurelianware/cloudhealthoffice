@@ -180,6 +180,64 @@ The requests are dated as received shortly before `seed-pa` runs; the poststabil
 `txpa-`) and any open request more than a day past its deadline, so the
 console shows only today's Texas requests.
 
+## Plan-scale run (claims second-look video)
+
+The daily drop above is 120 members and finds $203.55: enough to show the
+method. The claims second-look ROI video needs a plan's worth of claims, so
+`plan_scale.py` writes the same kind of drop at plan size: by default 25,000
+synthetic members and six months (July to December 2026), one drop per month of
+about 38,400 claims, each under the 50,000-claim background run limit. It plants
+known errors in the core's answers and writes `answer-key.csv`, one row per
+planted claim, so a run's findings can be checked claim by claim. Nothing in it
+comes from a real plan, and what a run finds is not a forecast for any plan.
+
+| Planted | What CHO shows | Needs |
+|---|---|---|
+| One therapy provider's 97110 at last year's rate | Paid above the contract or fee schedule | Setup only |
+| One imaging center's MRIs (70553) at a rate the loaded schedule no longer has | Paid above the contract or fee schedule | Setup only |
+| Exact copies of paid claims, paid again | Paid twice for the same service | Setup only |
+| MRIs paid with no approved authorization | Paid without the authorization the plan's policy requires | Plan-flagged prior authorization on (below) |
+| MRIs denied CARC 197 with an approved authorization in the UM file | Denied for authorization, but an approved one was on file; a wrongful-denial lead | Setup only |
+| 36415 beside an office visit, 97010 beside 97110 (NCCI pairs in CHO's seed table) | Held for review, under what CHO could not decide | Nothing: see the note below |
+
+Run it in a tenant of its own, so the small demo's numbers stay as they are:
+
+```bash
+export TENANT_ID=demo-plan
+python3 scripts/demo/texas/plan_scale.py generate --out ./plan-scale-drop
+./scripts/demo/texas/demo.sh up              # or leave it on from the small demo
+./scripts/demo/texas/demo.sh connect &        # port-forwards
+python3 scripts/demo/texas/tx_demo.py setup --plan-scale
+# The MRI's prior-authorization check (off by default in every deployment):
+kubectl set env deploy/claims-service -n "${NAMESPACE:-cloudhealthoffice}" ClaimsAdjudication__PriorAuth__UsePlanFlaggedCodes=true
+for month in ./plan-scale-drop/2026*/; do ./scripts/demo/texas/demo.sh drop "$month"; done
+```
+
+Load the months in order: a shadow run follows each load, and duplicate
+detection looks back at claims already loaded. `drop-run` waits three minutes
+for a month's files; a month of this size may take longer to load, and its
+shadow run keeps going after the wait ends (the portal's Runs table shows it).
+Turn the flag off again with `kubectl set env deploy/claims-service -n
+cloudhealthoffice ClaimsAdjudication__PriorAuth__UsePlanFlaggedCodes-`.
+
+- **Use the run's numbers.** The script's $412,380 was set by hand before this
+  file existed. Narrate what the run reports, and check it against
+  `summary.json` and `answer-key.csv`. With the default seed the planted
+  differences come to about $213,000 the core paid above the schedule on about
+  7,750 claims, and about $66,000 it denied with an authorization on file
+  ($18.8 million paid in all); CHO's figures will differ where its rules
+  decide differently, and that difference is worth reading before recording.
+- **Bundling.** In the default NCCI mode (`PendForReview`) CHO holds a bundled
+  pair for review, so these claims count under what CHO could not decide, not
+  in dollars. `Adjudication__Enforcement__NcciMode=Deny` denies the whole claim
+  (CARC 236), which would overstate a line-level bundling recovery, and the
+  setting is service-wide: the AI examiner walkthrough needs the pend.
+- **Not planted.** Benefit limits (a shadow run carries deductible and
+  out-of-pocket history from earlier core claims, not visit counts) and another
+  insurer paying first (the drop has no other-coverage or TPL file).
+- Not yet run end to end on the demo cluster: how long a 38,000-claim month
+  takes there has not been measured. Try one month first.
+
 ## When something is off
 
 | Symptom | Check |

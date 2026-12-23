@@ -543,10 +543,18 @@ def _refresh_coverage_line_of_business(s: Steps, token: str) -> None:
     s.ok(f"coverage line of business: {saved} updated to the plans' programs" if saved else "coverage line of business already Medicaid")
 
 
-def cmd_setup(_args) -> int:
+def cmd_setup(args) -> int:
     token = cho_demo.mint_token(TENANT)
     s = Steps()
-    print(f"Setting up the Texas Medicaid demo in tenant '{TENANT}'")
+    plan_scale = getattr(args, "plan_scale", False)
+    providers, fixtures = PROVIDERS, FIXTURES
+    if plan_scale:
+        # The plan-scale claims (plan_scale.py): a wider network, the MRI's
+        # rate, and the plans' prior-authorization flag for it. Use a tenant
+        # of its own (TENANT_ID) so the small demo's numbers stay as they are.
+        import plan_scale as ps
+        providers, fixtures = ps.PROVIDERS, ps.FIXTURES
+    print(f"Setting up the Texas Medicaid demo{' (plan scale)' if plan_scale else ''} in tenant '{TENANT}'")
 
     print("1. Service categories")
     status, _, body = _call("POST", f"{BENEFIT_URL}/api/v1/service-category-mappings/seed-system-defaults", token)
@@ -571,7 +579,7 @@ def cmd_setup(_args) -> int:
         s.ok("network already there")
 
     plans = [p["planId"] for p in PROGRAMS.values()]
-    for p in PROVIDERS:
+    for p in providers:
         status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/providers/npi/{p['npi']}", token)
         if status == 200:
             provider_id = body.get("providerId")
@@ -603,7 +611,7 @@ def cmd_setup(_args) -> int:
     print("3. Benefit plans")
     status, _, existing = _call("GET", f"{BENEFIT_URL}/api/v1/plans", token)
     have = {p.get("planId") for p in existing} if isinstance(existing, list) else set()
-    for plan in json.loads((FIXTURES / "benefit-plans.json").read_text()):
+    for plan in json.loads((fixtures / "benefit-plans.json").read_text()):
         if plan["planId"] in have:
             s.ok(f"{plan['planId']} already there")
             continue
@@ -658,7 +666,7 @@ def cmd_setup(_args) -> int:
             s.fail(f"{code} not mapped", status, body)
 
     print("5. Fee schedule")
-    csv_bytes = (FIXTURES / "fee-schedule.csv").read_bytes()
+    csv_bytes = (fixtures / "fee-schedule.csv").read_bytes()
     for program in PROGRAMS.values():
         name = f"Sample Texas Medicaid {program['name']} {EFFECTIVE[:4]}".replace(" ", "%20").replace("(", "%28").replace(")", "%29")
         status, body = _multipart(
@@ -1577,7 +1585,10 @@ def main() -> int:
     gen.add_argument("--out", default=os.environ.get("TX_DEMO_OUT", "./tx-demo-drop"))
     gen.add_argument("--date", help="the drop's date (default: today in Central time)")
     gen.set_defaults(func=cmd_generate)
-    sub.add_parser("setup").set_defaults(func=cmd_setup)
+    setup = sub.add_parser("setup")
+    setup.add_argument("--plan-scale", action="store_true",
+                       help="also load what plan_scale.py's claims need (use a tenant of its own)")
+    setup.set_defaults(func=cmd_setup)
     drop_run = sub.add_parser("drop-run")
     drop_run.add_argument("--expect", nargs="*", help="file names to wait for, loaded by this run or the worker's")
     drop_run.add_argument("--wait", type=int, default=180, help="seconds to wait for --expect")
