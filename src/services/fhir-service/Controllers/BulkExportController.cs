@@ -215,8 +215,12 @@ public class BulkExportController : FhirControllerBase
     {
         var job = await OwnJobAsync(jobId, ct);
 
+        // Bulk Data 2.0: every error on the status URL is an OperationOutcome.
+        // A cancelled job becomes unknown once the worker purges it (within one
+        // BulkExport:PollInterval of the DELETE), and it must still answer 404
+        // with an OperationOutcome then, as it did a moment before the purge.
         if (job == null)
-            return NotFound(new { error = $"Export job '{jobId}' not found" });
+            return FhirNotFound("$export-status", jobId);
 
         if (job.Status == BulkExportStatus.Complete)
         {
@@ -260,7 +264,7 @@ public class BulkExportController : FhirControllerBase
             && await _exportService.CancelJobAsync(jobId, TenantId, ct);
 
         if (!cancelled)
-            return NotFound(new { error = $"Export job '{jobId}' not found" });
+            return FhirNotFound("$export-status", jobId);
 
         _logger.LogInformation("Bulk export job {JobId} cancelled by tenant {TenantId}",
             LogSanitizer.Sanitize(jobId), LogSanitizer.Sanitize(TenantId));
@@ -280,7 +284,7 @@ public class BulkExportController : FhirControllerBase
         var job = await OwnJobAsync(jobId, ct);
         var content = job is null ? null : await _exportService.OpenFileAsync(jobId, fileName, TenantId, ct);
         if (content is null)
-            return NotFound(new { error = $"Export file '{fileName}' not found" });
+            return FhirNotFound("$export-file", $"{jobId}/{fileName}");
 
         Response.Headers.CacheControl = "no-store";
         return File(content, "application/fhir+ndjson");
