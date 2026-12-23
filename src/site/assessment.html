@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="robots" content="noindex, follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Free CMS-0057-F compliance readiness assessment for healthcare payers. Evaluate your EDI, FHIR R4, and prior authorization gaps against the 2026 mandate. Get a custom remediation plan in minutes.">
+  <meta name="description" content="A capability assessment of Cloud Health Office, a core admin platform that replaces a health plan's core one workflow at a time: what is built today, what is on the roadmap, and what it costs.">
   <meta name="keywords" content="CMS-0057-F readiness assessment, healthcare payer compliance gap analysis, FHIR R4 compliance check, EDI compliance assessment, prior authorization automation readiness, health plan interoperability assessment">
   <meta name="author" content="Aurelianware">
   <link rel="canonical" href="https://cloudhealthoffice.com/assessment" />
@@ -13,26 +13,26 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Cloud Health Office">
   <meta property="og:url" content="https://cloudhealthoffice.com/assessment">
-  <meta property="og:title" content="Free CMS-0057-F Compliance Readiness Assessment — Cloud Health Office">
-  <meta property="og:description" content="Evaluate your payer platform's EDI, FHIR R4, and prior authorization gaps against the 2026 CMS mandate. Get a custom remediation plan in minutes.">
+  <meta property="og:title" content="Cloud Health Office Platform Assessment: What Is Built and What Is Not">
+  <meta property="og:description" content="A capability assessment of Cloud Health Office, a core admin platform that replaces a health plan's core one workflow at a time: what is built today, what is on the roadmap, and what it costs.">
   <meta property="og:image" content="https://cloudhealthoffice.com/graphics/logo-cloudhealthoffice-sentinel-primary.svg">
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://cloudhealthoffice.com/assessment">
-  <meta name="twitter:title" content="Free CMS-0057-F Compliance Readiness Assessment — Cloud Health Office">
-  <meta name="twitter:description" content="Evaluate your payer platform's EDI, FHIR R4, and prior authorization gaps against the 2026 CMS mandate. Get a custom remediation plan in minutes.">
+  <meta name="twitter:title" content="Cloud Health Office Platform Assessment: What Is Built and What Is Not">
+  <meta name="twitter:description" content="A capability assessment of Cloud Health Office, a core admin platform that replaces a health plan's core one workflow at a time: what is built today, what is on the roadmap, and what it costs.">
   <meta name="twitter:image" content="https://cloudhealthoffice.com/graphics/logo-cloudhealthoffice-sentinel-primary.svg">
 
-  <title>Free CMS-0057-F Compliance Readiness Assessment for Healthcare Payers — Cloud Health Office</title>
+  <title>Cloud Health Office Platform Assessment: What Is Built and What Is Not | Cloud Health Office</title>
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": "CMS-0057-F Compliance Readiness Assessment",
+    "name": "Cloud Health Office Platform Assessment: What Is Built and What Is Not",
     "url": "https://cloudhealthoffice.com/assessment",
-    "description": "Free compliance readiness assessment for healthcare payers. Evaluate EDI, FHIR R4, and prior authorization gaps against the 2026 CMS-0057-F mandate.",
+    "description": "A capability assessment of Cloud Health Office, a core admin platform that replaces a health plan's core one workflow at a time: what is built today, what is on the roadmap, and what it costs.",
     "breadcrumb": {
       "@type": "BreadcrumbList",
       "itemListElement": [
@@ -142,7 +142,7 @@
       <article class="assessment-section">
         <h1>Cloud Health Office Platform Assessment</h1>
 <div style="text-align:center; padding:12px 0 24px;">
-  <em>A capability assessment of the Cloud Health Office platform &mdash; September 2026</em>
+  <em>A capability assessment of the Cloud Health Office platform &mdash; September 2026, with positioning and pricing updated December 2026</em>
 </div>
 
 <div style="border-left:3px solid #0E7490; padding:14px 18px; margin:0 0 28px; background:rgba(14, 116, 144, 0.04);">
@@ -152,13 +152,13 @@
 
 <hr>
 <h2>Executive Summary</h2>
-<p>Cloud Health Office is a source-available, Kubernetes-native claims administration platform for healthcare payers. It is built around a working adjudication pipeline &mdash; not a roadmap for one &mdash; and it publishes reproducible benchmark evidence for that pipeline against a one-million-claim corpus.</p>
+<p>Cloud Health Office is a source-available, Kubernetes-native core administration platform for health plans that replaces a plan&rsquo;s core one workflow at a time. When it takes a workflow, the plan stops doing that work in its old core, and the core keeps running until each workflow moves. It is built around a working adjudication pipeline &mdash; not a roadmap for one &mdash; and it publishes reproducible benchmark evidence for that pipeline against a one-million-claim corpus.</p>
 <p>What makes it worth evaluating is narrow and specific: the adjudication path is real and staged, the calculation engines behind it are substantial code rather than wrappers, the CMS-0057-F FHIR surfaces are implemented, and the whole thing can be re-run from a clean clone by someone who does not work here.</p>
 <p><strong>What it is not, today:</strong> there is no production reference customer, no uptime SLA, no security certification, and no shipped connector to a legacy core administration system. Those are stated plainly below rather than left for you to discover.</p>
 
 <hr>
 <h2>Product Line Context</h2>
-<p>Cloud Health Office is a four-product-line portfolio, not a single product. Customers enter at any line and expand.</p>
+<p>Health plans start with one workflow, such as call tracking, appeals and grievances or a second look at paid claims, and add others over time. <a href="/workflows" style="color:#0E7490;">The workflows plans start with &rarr;</a> Around the platform sit four product lines; customers enter at any line and expand.</p>
 <ul>
 <li><strong>Public Tools</strong> &mdash; free utilities (fee schedule lookup, sample claims repricing).</li>
 <li><strong>Transactional Services</strong> &mdash; per-call APIs (Claims Repricing, Pricing API).</li>
@@ -266,7 +266,7 @@
 <li><strong>X12 276/277 and 278</strong> as X12 transactions, and <strong>inbound 835 parsing</strong> (outbound 835 generation ships today).</li>
 <li><strong>Test coverage on some core services</strong> &mdash; claims-service around 24% line coverage, provider-service around 12%, sponsor-service around 13%. These are the lowest-covered and the most operationally critical; they are on a known hardening backlog.</li>
 <li><strong>Cosmos DB parity with MongoDB</strong> &mdash; MongoDB is the reference and tested backend; some capabilities are MongoDB-only today.</li>
-<li><strong>Correspondence and letter generation</strong> &mdash; appeal decisions emit structured events today; the consuming correspondence service has not shipped.</li>
+<li><strong>Correspondence mailing</strong> &mdash; letters from approved templates are stored on the case today; mailing through a print vendor, with proof of mailing, is planned for the second quarter of 2027.</li>
 <li><strong>Scale testing</strong> &mdash; not yet run against 10M+ claims/year production volume.</li>
 </ul>
 
@@ -334,7 +334,8 @@ kubectl port-forward -n cloudhealthoffice svc/portal 8080:80
 <h2>Commercial Model</h2>
 <ul>
 <li><strong>Licence:</strong> Business Source License 1.1. <strong>Free for all non-production use</strong> &mdash; evaluation, development, test and staging &mdash; with no licence key and no commercial conversation required. Converts to Apache 2.0 on the published change date.</li>
-<li><strong>Platform Engagement:</strong> priced per member per month, multi-year.</li>
+<li><strong>Phase 1:</strong> 90 days on one workflow with one team, at a fixed fee from $45,000, ending in a written results report. The fee is credited against the first year.</li>
+<li><strong>Production:</strong> from $0.15 per member per month for each module, with a $12,500 monthly minimum for the plan as a whole, not for each module. Final terms are set in a signed statement of work.</li>
 <li><strong>Transactional Services:</strong> per-call and subscription tiers, self-serve.</li>
 <li><strong>Managed Data Services:</strong> subscription, available standalone.</li>
 <li><strong>Hosting:</strong> bring your own cloud, or we host. We will stand up hosted infrastructure to support a customer who would rather not run it themselves &mdash; you do not need an existing cloud footprint to adopt the platform.</li>
@@ -348,7 +349,7 @@ kubectl port-forward -n cloudhealthoffice svc/portal 8080:80
 <ul>
 <li><strong>Run the benchmark</strong> &mdash; the repository is public and the instructions above are the whole path.</li>
 <li><strong>Read the positioning document</strong> &mdash; <a href="https://github.com/aurelianware/cloudhealthoffice/blob/main/docs/POSITIONING.md" target="_blank" rel="noopener noreferrer" style="color:#0E7490;">POSITIONING.md</a> is the canonical statement of what each product line is and is not.</li>
-<li><strong>Scope a Phase 1 engagement</strong> &mdash; <a href="/contact" style="color:#0E7490;">contact sales</a> for a technical walkthrough against your environment.</li>
+<li><strong>Get a free return estimate</strong> &mdash; <a href="/free-estimate" style="color:#0E7490;">see what one workflow would return</a> in your own numbers before a Phase 1 engagement.</li>
 </ul>
 <p style="color:#475569; font-size:0.95rem; margin-top:28px;">If any statement on this page is contradicted by the code, treat the code as the source of truth and <a href="https://github.com/aurelianware/cloudhealthoffice/issues" target="_blank" rel="noopener noreferrer" style="color:#0E7490;">open an issue</a>. We would rather fix the copy than defend it.</p>
       </article>
