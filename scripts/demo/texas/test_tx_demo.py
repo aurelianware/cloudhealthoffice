@@ -550,3 +550,27 @@ def test_each_dispute_gets_its_own_file_so_the_catalog_does_not_merge_it_with_an
     assert tx_demo.cmd_seed_documents(None) == 0
     number = next(n for n in fake.appeals if n.endswith("-04"))
     assert f"Appeal {number}".encode() in pdfs[0]
+
+
+def test_check_providers_show_the_exclusion_check_both_ways():
+    verified, flagged = tx_demo.VERIFIED_FACILITY, tx_demo.FLAGGED_FACILITY
+    # A real organization's NPI, in NPPES's issued range; the flagged one is invented,
+    # below it, so the registry can never find it.
+    assert tx_demo.is_valid_npi(verified["npi"]) and int(verified["npi"]) >= 1003000000
+    assert tx_demo.is_valid_npi(flagged["npi"]) and int(flagged["npi"]) < 1003000000
+    daily = {p["npi"] for p in tx_demo.PROVIDERS} | {tx_demo.PHARMACY_NPI, tx_demo.PRESCRIBER_NPI}
+    assert not daily & {verified["npi"], flagged["npi"]}  # never billed by the daily drop
+    for p in tx_demo.CHECK_PROVIDERS:
+        assert len(p["specialty"]) <= 20 and len(p["taxonomy"]) == 10 and len(p["name"]) <= 300
+
+
+def test_caught_claim_is_one_office_visit_from_the_provider_under_check():
+    template = {"memberId": "M1", "patientFirstName": "Ana", "billingProviderNPI": "1000010012",
+                "billingProviderName": "someone else"}
+    claim = tx_demo.build_caught_claim(template, tx_demo.FLAGGED_FACILITY["npi"],
+                                       tx_demo.FLAGGED_FACILITY["name"], "2026-12-18", "CHECKDEMO-1")
+    assert claim["billingProviderNPI"] == claim["serviceProviderNPI"] == tx_demo.FLAGGED_FACILITY["npi"]
+    assert claim["billingProviderName"] == tx_demo.FLAGGED_FACILITY["name"]
+    assert claim["memberId"] == "M1"
+    assert [line["procedureCode"] for line in claim["claimLines"]] == ["99213"]
+    assert claim["totalChargeAmount"] == claim["claimLines"][0]["chargeAmount"]

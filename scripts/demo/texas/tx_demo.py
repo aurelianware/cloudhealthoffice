@@ -123,6 +123,27 @@ PROVIDERS = [
 PHARMACY_NPI = synthetic_npi(2001)
 PRESCRIBER_NPI = synthetic_npi(3001)
 
+# The federal exclusion check (claims-service's ProviderIntegrity stage) looks
+# each billing NPI up in NPPES and the OIG/SAM exclusion lists, so the invented
+# NPIs above can never clear it and a claim from them pends for provider review.
+# Two more providers, outside the daily drop, show the check both ways:
+#   - VERIFIED_FACILITY: a real organization's public NPI (NPPES, active), so a
+#     claim from it clears the check. Only the AI examiner's demo claim is billed
+#     from it, and that claim is synthetic.
+#   - FLAGGED_FACILITY: an invented facility the registry can't find, so the check
+#     holds its claim for manual review with its plain reason. This is the
+#     "caught" case for recorded videos.
+# A live demo can point the caught case at a real excluded facility instead
+# ("caught-claim --npi"), checked against the list that day; its NPI and name are
+# never stored here.
+VERIFIED_FACILITY = {"key": "verified", "npi": "1326829904",
+                     "name": "The University of Texas Health Science Center at San Antonio",
+                     "taxonomy": "282N00000X", "specialty": "Acute Care Hospital", "kind": "checked"}
+FLAGGED_FACILITY = {"key": "flagged", "npi": synthetic_npi(4001), "name": "Lone Star Home Infusion (synthetic)",
+                    "taxonomy": "261Q00000X", "specialty": "Clinic", "kind": "checked"}
+CHECK_PROVIDERS = [VERIFIED_FACILITY, FLAGGED_FACILITY]
+LIVE_CHECK_PROVIDER_NAME = "Exclusion check, live demo provider"
+
 FIRST = ["Mateo", "Sofia", "Liam", "Camila", "Noah", "Valentina", "Elijah", "Isabella", "Josiah", "Mia",
          "Santiago", "Aaliyah", "Diego", "Zoe", "Gael", "Ximena", "Isaiah", "Luna", "Adrian", "Naomi"]
 LAST = ["Garza", "Hernandez", "Nguyen", "Johnson", "Martinez", "Williams", "Tran", "Robinson", "Lopez", "Okafor",
@@ -543,6 +564,56 @@ def _refresh_coverage_line_of_business(s: Steps, token: str) -> None:
     s.ok(f"coverage line of business: {saved} updated to the plans' programs" if saved else "coverage line of business already Medicaid")
 
 
+def _ensure_network(s, token: str) -> str | None:
+    status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/networks?pageSize=200", token)
+    items = body.get("items", []) if isinstance(body, dict) else []
+    network_id = next((n.get("organizationId") for n in items if n.get("name") == NETWORK_NAME), None)
+    if network_id:
+        s.ok("network already there")
+        return network_id
+    status, _, body = _call("POST", f"{PROVIDER_URL}/api/v1/networks", token,
+                            {"name": NETWORK_NAME, "networkType": "HMO", "lineOfBusiness": "Medicaid"})
+    network_id = body.get("organizationId") if isinstance(body, dict) else None
+    if not network_id:
+        s.fail("network not created", status, body)
+        return None
+    s.ok("network created")
+    return network_id
+
+
+def _ensure_provider(s, token: str, network_id: str, plans: list, p: dict) -> bool:
+    """The provider in the network on every plan, credentialed from EFFECTIVE."""
+    status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/providers/npi/{p['npi']}", token)
+    if status == 200:
+        provider_id = body.get("providerId")
+        s.ok(f"{p['name']} already there")
+    else:
+        status, _, body = _call("POST", f"{PROVIDER_URL}/api/v1/providers", token, {
+            "npi": p["npi"], "providerType": "Organization", "organizationName": p["name"],
+            "taxonomyCode": p["taxonomy"], "primarySpecialty": p["specialty"],
+            "networkParticipations": [{"networkId": network_id, "planId": plan, "lineOfBusiness": "Medicaid",
+                                       "networkTier": "Tier1", "effectiveDate": f"{EFFECTIVE}T00:00:00Z"}
+                                      for plan in plans]})
+        if status != 201:
+            s.fail(f"{p['name']} not created", status, body)
+            return False
+        provider_id = body.get("providerId")
+        s.ok(f"{p['name']} created, in the network")
+    if not provider_id:
+        return False
+    status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/providers/{provider_id}/credentialing/status-as-of"
+                                   f"?asOfDate={EFFECTIVE}T12:00:00Z", token)
+    if status == 200 and isinstance(body, dict) and body.get("status") == "Approved":
+        return True
+    status, _, body = _call("POST", f"{PROVIDER_URL}/api/v1/providers/{provider_id}/credentialing/decisions", token, {
+        "decision": "Approved", "decidedAt": f"{EFFECTIVE}T00:00:00Z", "credentialingDate": f"{EFFECTIVE}T00:00:00Z",
+        "decisionAuthorityType": "DelegatedAuthority", "decisionAuthorityId": "tx-demo-setup"})
+    if status not in (200, 201):
+        s.fail(f"{p['name']} not credentialed", status, body)
+        return False
+    return True
+
+
 def cmd_setup(args) -> int:
     token = cho_demo.mint_token(TENANT)
     s = Steps()
@@ -564,49 +635,12 @@ def cmd_setup(args) -> int:
         s.ok(f"not saved ({status}); claims use the system defaults. demo.sh overlay sets ServiceCategoryMapping__AdminWriteEnabled")
 
     print("2. Network and providers")
-    status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/networks?pageSize=200", token)
-    items = body.get("items", []) if isinstance(body, dict) else []
-    network_id = next((n.get("organizationId") for n in items if n.get("name") == NETWORK_NAME), None)
+    network_id = _ensure_network(s, token)
     if not network_id:
-        status, _, body = _call("POST", f"{PROVIDER_URL}/api/v1/networks", token,
-                                {"name": NETWORK_NAME, "networkType": "HMO", "lineOfBusiness": "Medicaid"})
-        network_id = body.get("organizationId") if isinstance(body, dict) else None
-        if not network_id:
-            s.fail("network not created", status, body)
-            return 1
-        s.ok("network created")
-    else:
-        s.ok("network already there")
-
+        return 1
     plans = [p["planId"] for p in PROGRAMS.values()]
-    for p in providers:
-        status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/providers/npi/{p['npi']}", token)
-        if status == 200:
-            provider_id = body.get("providerId")
-            s.ok(f"{p['name']} already there")
-        else:
-            status, _, body = _call("POST", f"{PROVIDER_URL}/api/v1/providers", token, {
-                "npi": p["npi"], "providerType": "Organization", "organizationName": p["name"],
-                "taxonomyCode": p["taxonomy"], "primarySpecialty": p["specialty"],
-                "networkParticipations": [{"networkId": network_id, "planId": plan, "lineOfBusiness": "Medicaid",
-                                           "networkTier": "Tier1", "effectiveDate": f"{EFFECTIVE}T00:00:00Z"}
-                                          for plan in plans]})
-            if status != 201:
-                s.fail(f"{p['name']} not created", status, body)
-                continue
-            provider_id = body.get("providerId")
-            s.ok(f"{p['name']} ({p['npi']}) created, in the network")
-        if not provider_id:
-            continue
-        status, _, body = _call("GET", f"{PROVIDER_URL}/api/v1/providers/{provider_id}/credentialing/status-as-of"
-                                       f"?asOfDate={EFFECTIVE}T12:00:00Z", token)
-        if status == 200 and isinstance(body, dict) and body.get("status") == "Approved":
-            continue
-        status, _, body = _call("POST", f"{PROVIDER_URL}/api/v1/providers/{provider_id}/credentialing/decisions", token, {
-            "decision": "Approved", "decidedAt": f"{EFFECTIVE}T00:00:00Z", "credentialingDate": f"{EFFECTIVE}T00:00:00Z",
-            "decisionAuthorityType": "DelegatedAuthority", "decisionAuthorityId": "tx-demo-setup"})
-        if status not in (200, 201):
-            s.fail(f"{p['name']} not credentialed", status, body)
+    for p in list(providers) + CHECK_PROVIDERS:
+        _ensure_provider(s, token, network_id, plans, p)
 
     print("3. Benefit plans")
     status, _, existing = _call("GET", f"{BENEFIT_URL}/api/v1/plans", token)
@@ -1578,6 +1612,99 @@ def cmd_rate_change(_args) -> int:
     return 0 if s.failed == 0 else 1
 
 
+# ── the federal exclusion check, both ways ─────────────────────────────────
+
+def _texas_member_npis() -> set:
+    return {p["npi"] for p in PROVIDERS}
+
+
+def cmd_ai_claim(args) -> int:
+    """The AI examiner's demo claim, billed by the verified facility so it clears
+    the exclusion check and pends only on the NCCI edit."""
+    token = cho_demo.mint_token(TENANT)
+    s = Steps()
+    network_id = _ensure_network(s, token)
+    if not network_id or not _ensure_provider(s, token, network_id, [p["planId"] for p in PROGRAMS.values()],
+                                              VERIFIED_FACILITY):
+        return 1
+    return cho_demo.cmd_seed_ai_claim(argparse.Namespace(
+        provider_npi=VERIFIED_FACILITY["npi"], provider_name=VERIFIED_FACILITY["name"],
+        member_from_npis=",".join(sorted(_texas_member_npis())), service_date=None, pos="21",
+        dry_run=args.dry_run, id_file=args.id_file))
+
+
+CAUGHT_LINE = ("99213", "Office visit, established patient", 125.00)
+CAUGHT_DIAGNOSIS = {"code": "J06.9", "codeQualifier": "ABK", "pointerNumber": 1,
+                    "description": "Acute upper respiratory infection, unspecified"}
+
+
+def build_caught_claim(template: dict, npi: str, name: str, service_date: str, number: str) -> dict:
+    """One office visit from the provider under check, for a Texas member."""
+    when = f"{service_date}T00:00:00Z"
+    copy = ("memberId", "subscriberId", "subscriberFirstName", "subscriberLastName",
+            "patientFirstName", "patientLastName", "lineOfBusiness")
+    claim = {k: template[k] for k in copy if template.get(k) not in (None, "")}
+    code, text, charge = CAUGHT_LINE
+    claim.update({
+        "tenantId": TENANT, "claimNumber": number, "claimType": 1, "placeOfServiceCode": "11",
+        "billingProviderNPI": npi, "serviceProviderNPI": npi, "billingProviderName": name,
+        "serviceDateFrom": when, "serviceDateTo": when, "diagnosisCodes": [dict(CAUGHT_DIAGNOSIS)],
+        "claimLines": [{"lineNumber": 1, "procedureCode": code, "procedureDescription": text, "modifiers": [],
+                        "chargeAmount": charge, "units": 1, "serviceDateFrom": when, "serviceDateTo": when,
+                        "diagnosisPointers": [1], "placeOfServiceCode": "11"}],
+        "totalChargeAmount": charge,
+    })
+    return claim
+
+
+def cmd_caught_claim(args) -> int:
+    """A claim the federal exclusion check stops. By default the invented flagged
+    facility (held for manual review: the registry can't verify it). With --npi,
+    a provider named at demo time, such as a facility on the current exclusion
+    list (denied as excluded); that NPI is used only for this call."""
+    token = cho_demo.mint_token(TENANT)
+    s = Steps()
+    live = bool(args.npi)
+    if live and not is_valid_npi(args.npi):
+        print("  --npi is not a valid NPI (10 digits with its check digit).")
+        return 1
+    provider = dict(FLAGGED_FACILITY) if not live else {
+        "key": "live", "npi": args.npi, "name": LIVE_CHECK_PROVIDER_NAME,
+        "taxonomy": "261Q00000X", "specialty": "Clinic", "kind": "checked"}
+    cho_demo.heading("A claim the federal exclusion check stops")
+    network_id = _ensure_network(s, token)
+    # In the network and credentialed, so the exclusion check is the only thing
+    # that can stop the claim.
+    if not network_id or not _ensure_provider(s, token, network_id, [p["planId"] for p in PROGRAMS.values()], provider):
+        return 1
+    passed, reason = cho_demo.provider_check(token, provider["npi"])
+    print(f"  provider check: {'passed' if passed else reason}")
+    if passed:
+        print("  This provider passes the check, so the claim won't be stopped. Pick another NPI.")
+        return 1
+    templates = cho_demo.find_templates(token, _texas_member_npis())
+    if not templates:
+        print("  no Texas demo claim to borrow a member from; run 'demo.sh seed' first.")
+        return 1
+    day = cho_demo.free_service_date(token, templates[0]["memberId"])
+    if day is None:
+        print("  no free service date in the last 90 days for the borrowed member.")
+        return 1
+    number = "CHECKDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
+    claim = build_caught_claim(templates[0], provider["npi"], provider["name"], day, number)
+    if args.dry_run:
+        print(f"  would submit {number}: {CAUGHT_LINE[0]} on {day} from {'the provider named at demo time' if live else provider['name']}")
+        return 0
+    submitted = cho_demo.submit_and_adjudicate(token, claim)
+    if submitted is None:
+        return 1
+    claim_id, _, state, pend = submitted
+    stopped = (state == "Pended" and pend.get("pendCode") == "MEDREVIEW") or state in ("Deny", "Denied")
+    print("  The exclusion check stopped the claim." if stopped else "  The claim wasn't stopped by the exclusion check.")
+    print(f"  portal: {PORTAL_URL}/claims/{claim_id}")
+    return 0 if stopped else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1598,6 +1725,14 @@ def main() -> int:
     sub.add_parser("seed-documents").set_defaults(func=cmd_seed_documents)
     sub.add_parser("rate-change").set_defaults(func=cmd_rate_change)
     sub.add_parser("call-prep").set_defaults(func=cmd_call_prep)
+    ai_claim = sub.add_parser("ai-claim", help="the AI examiner's demo claim, billed by the verified facility")
+    ai_claim.add_argument("--id-file", help="write the submitted claim's id here (the recorder reads it)")
+    ai_claim.add_argument("--dry-run", action="store_true")
+    ai_claim.set_defaults(func=cmd_ai_claim)
+    caught = sub.add_parser("caught-claim", help="a claim the federal exclusion check stops")
+    caught.add_argument("--npi", help="live demos: a provider named at demo time (e.g. on today's exclusion list)")
+    caught.add_argument("--dry-run", action="store_true")
+    caught.set_defaults(func=cmd_caught_claim)
     sub.add_parser("report").set_defaults(func=cmd_report)
     fhir = sub.add_parser("fhir")
     fhir.add_argument("--member", default="TXM7100001")

@@ -180,6 +180,16 @@ The requests are dated as received shortly before `seed-pa` runs; the poststabil
 `txpa-`) and any open request more than a day past its deadline, so the
 console shows only today's Texas requests.
 
+## Federal exclusion check (provider integrity)
+
+claims-service checks each billing provider against NPPES and the OIG LEIE / SAM.gov exclusion lists before the coding edits. The daily drop's providers have invented NPIs (below NPPES's issued range), so the check can't clear them and a new claim from them pends `MEDREVIEW` for manual review. Two providers outside the daily drop show the check both ways; `seed` puts both in the network:
+
+- **Verified facility:** a real organization's public NPI (`VERIFIED_FACILITY` in `tx_demo.py`). Only the AI examiner's demo claim (`tx_demo.py ai-claim`, which the ai-examiner recording runs) is billed from it, so it clears the check and pends on the NCCI edit alone.
+- **Flagged facility:** an invented facility. `demo.sh caught` submits one office visit from it, and the check holds it for manual review with the reason "could not reach a confident determination". Use this one in anything recorded or published.
+- **Live demos only:** `demo.sh caught <NPI>` runs the same claim for an NPI you choose at demo time, such as a facility on that day's exclusion list (expected: denied as federally excluded). Check the listing the same day, don't record it, and never commit the NPI or name. The demo's own database keeps the provider record and the claim under a placeholder name.
+
+The verified facility clears the check only when the deploy screens against a real exclusion source (SAM and/or LEIE on); otherwise its rating is Unknown and it pends too. `ai-claim` prints the check's result before submitting.
+
 ## Plan-scale run (claims second-look video)
 
 The daily drop above is 120 members and finds $203.55: enough to show the
