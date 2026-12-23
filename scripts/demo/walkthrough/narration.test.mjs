@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spokenText, wavDurationMs, captionTracks, holdMs, writeCaptionTracks } from './narration.js';
-import { mixArgs, shiftTimeline, DEFAULT_OFFSET_MS } from './narrate.mjs';
+import { mixArgs, shiftTimeline, DEFAULT_OFFSET_MS, matchOnsets, alignTimeline, STRIP_W, STRIP_H } from './narrate.mjs';
 
 function wav(ms, rate = 24000) {
   const samples = Math.round((rate * ms) / 1000);
@@ -96,4 +96,21 @@ test('the voice and caption tracks move together by the offset', () => {
   assert.deepEqual([a.startMs, a.endMs], [1450, 4450]);
   assert.deepEqual(shiftTimeline([{ startMs: 100, endMs: 300 }], -200)[0].startMs, 0);
   assert.equal(b.startMs, 450);
+});
+
+test('each line is placed where its caption shows in the video, even as the video falls behind', () => {
+  const size = STRIP_W * STRIP_H;
+  const strip = (v) => Buffer.alloc(size, v);
+  // 25 fps: caption A (grey 40) from frame 30 (1.2 s), caption B (grey 200) from frame 150 (6.0 s).
+  const frames = Array.from({ length: 250 }, (_, i) => strip(i < 30 ? 120 : i < 150 ? 40 : 200));
+  const logged = [1000, 5000]; // B shows 1 s later than logged
+  const onsets = matchOnsets(frames, [strip(40), strip(200)], logged);
+  assert.deepEqual(onsets, [1200, 6000]);
+  // No screenshot, or nothing close enough: null.
+  assert.deepEqual(matchOnsets(frames, [null, strip(90)], logged), [null, null]);
+  const placed = alignTimeline([{ index: 1, startMs: 1000, endMs: 4000 }, { index: 2, startMs: 5000, endMs: 8000 },
+    { index: 3, startMs: 9000, endMs: 9500 }], [1200, 6000, null]);
+  assert.deepEqual(placed.map((c) => c.startMs), [1200, 6000, 10000]); // the third keeps the 1 s gap of the one before
+  assert.deepEqual(placed.map((c) => c.matched), [true, true, false]);
+  assert.equal(alignTimeline([{ index: 1, startMs: 1000, endMs: 2000 }], [null])[0].startMs, 1000 + DEFAULT_OFFSET_MS);
 });

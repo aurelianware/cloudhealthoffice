@@ -209,11 +209,15 @@ recorder makes each line's audio before it puts the caption up, and
 `narrate.mjs` lays the clips on the video at those times, writing
 `<walkthrough>-narrated.mp4` (H.264 and AAC) beside the WebM.
 `publish-to-site.sh` keeps that voice track, and copies the `.vtt`, when the
-artifact has them. A caption shows up in the video about 0.45 s after the
-recorder logs it, so `narrate.mjs` starts each line, and shifts the
-`.srt`/`.vtt`, 450 ms later. If a take's voice still leads or trails its
-captions, run `NARRATION_OFFSET_MS=600 node narrate.mjs out <walkthrough>`
-(any value) on the downloaded artifact.
+artifact has them. The video runs a little behind the recorder's clock, and
+the gap grows through a take (0.4 s at the start to 2.2 s at the end of a
+106 s take), so `narrate.mjs` finds where each caption actually appears in the
+video, by matching the caption box in that caption's screenshot against the
+video's frames, and starts the line there. The `.srt`/`.vtt` get the same
+times. The run log says how many captions it placed this way. A take can be
+narrated again without recording it again: download its artifact and run
+`node scripts/demo/walkthrough/narrate.mjs <artifact folder> <walkthrough>`.
+`NARRATION_OFFSET_MS=<ms>` skips the matching and uses one fixed offset.
 
 Tests: `node --test scripts/demo/walkthrough/narration.test.mjs` (the mix
 test needs ffmpeg). `LINES_ONLY=1 WALKTHROUGH=<name> node record.js` writes a
