@@ -34,6 +34,16 @@ public class ShadowRunReport
     /// </summary>
     public ShadowReasonRow HeldForProviderScreening { get; init; } = new();
 
+    /// <summary>
+    /// The possible overpayments (<see cref="CorePaidMore"/>) by plain-language
+    /// reason (<see cref="ShadowFindingCategory"/>), largest dollars first. Every
+    /// category is listed, so the rows add up to <see cref="CorePaidMore"/>.
+    /// </summary>
+    public List<ShadowReasonRow> OverpaymentsByCategory { get; init; } = [];
+
+    /// <summary>The possible underpayments (<see cref="CorePaidLess"/>) by plain-language reason, largest dollars first.</summary>
+    public List<ShadowReasonRow> UnderpaymentsByCategory { get; init; } = [];
+
     /// <summary>The CHO stage whose finding drove a non-matching decision, largest dollars first.</summary>
     public List<ShadowReasonRow> ByChoStage { get; init; } = [];
 
@@ -152,6 +162,8 @@ public static class ShadowRunReportBuilder
                 undecided.GroupBy(r => r.ChoPendCode ?? "UNKNOWN", StringComparer.OrdinalIgnoreCase)
                     .Select(g => Row(g.Key, g)),
                 topN, byMoney: false),
+            OverpaymentsByCategory = ByCategory(decided.Where(r => r.PaidVariance < 0), overpayment: true),
+            UnderpaymentsByCategory = ByCategory(decided.Where(r => r.PaidVariance > 0), overpayment: false),
             ByChoStage = Top(
                 differing.GroupBy(DrivingStage, StringComparer.Ordinal).Select(g => Row(g.Key, g)),
                 topN, byMoney: true),
@@ -218,6 +230,12 @@ public static class ShadowRunReportBuilder
             _ => "Unattributed",
         };
     }
+
+    private static List<ShadowReasonRow> ByCategory(IEnumerable<ShadowAdjudicationResult> results, bool overpayment) =>
+        Top(
+            results.GroupBy(ShadowFindingCategory.For, StringComparer.Ordinal)
+                .Select(g => Row(ShadowFindingCategory.Label(g.Key, overpayment), g)),
+            int.MaxValue, byMoney: true);
 
     /// <summary>The distinct policy labels of a claim's authorization evidence, or "No policy recorded".</summary>
     internal static string PolicyKey(ShadowAdjudicationResult r)
