@@ -149,14 +149,13 @@ jobs:
           fi
 
           if [ "$WALKTHROUGH" = ai-examiner ]; then
-            # A fresh synthetic NCCI claim for this take, and the token the
-            # recording uses to read its AI examination record.
+            # A fresh synthetic NCCI claim for this take. The Record step mints
+            # its own token to read the AI examination record, so no token
+            # passes through the environment file or the log.
             ( while true; do kubectl port-forward -n cloudhealthoffice svc/claims-service 5001:80 >/dev/null 2>&1 || true; sleep 1; done ) &
             for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && break; sleep 2; done
             CLAIMS_URL=http://localhost:5001 python3 ../gcp/cho_demo.py seed-ai-claim --id-file "$RUNNER_TEMP/ai-claim-id"
-            token="$(python3 ../gcp/cho_demo.py token)"
-            echo "::add-mask::$token"
-            { echo "CLAIMS_URL=http://localhost:5001"; echo "CHO_TOKEN=$token"; echo "AI_CLAIM_ID=$(cat "$RUNNER_TEMP/ai-claim-id")"; } >> "$GITHUB_ENV"
+            { echo "CLAIMS_URL=http://localhost:5001"; echo "AI_CLAIM_ID=$(cat "$RUNNER_TEMP/ai-claim-id")"; } >> "$GITHUB_ENV"
           fi
 
       - name: Record
@@ -165,7 +164,12 @@ jobs:
           WALKTHROUGH: ${{ inputs.walkthrough }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.DEMO_CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.DEMO_CF_ACCESS_CLIENT_SECRET }}
-        run: node record.js
+        run: |
+          if [ "$WALKTHROUGH" = ai-examiner ]; then
+            CHO_TOKEN="$(python3 ../gcp/cho_demo.py token)" node record.js
+          else
+            node record.js
+          fi
 
       - name: Upload video and screenshots
         if: always()
