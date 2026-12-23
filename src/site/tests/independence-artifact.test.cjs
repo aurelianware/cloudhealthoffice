@@ -67,7 +67,7 @@ test("built executive routes have unique metadata, one h1, shared scripts once a
     }
   }
 });
-test("all baseline HTML destinations remain; redirects unchanged", () => {
+test("all baseline HTML destinations remain; baseline redirects kept", () => {
   const baseline = execFileSync(
     "git",
     ["ls-tree", "-r", "--name-only", baselineRef, "src/site"],
@@ -77,13 +77,21 @@ test("all baseline HTML destinations remain; redirects unchanged", () => {
     .filter((x) => x.endsWith(".html"));
   for (const file of baseline)
     assert(fs.existsSync(path.join(repo, file)), file + " removed");
-  assert.equal(
-    read("_redirects"),
+  // Rules may be added (a page that moved), but none from the baseline may
+  // be dropped or changed.
+  const rulesOf = (text) =>
+    text
+      .split("\n")
+      .map((line) => line.trim().split(/\s+/).join(" "))
+      .filter((line) => line && !line.startsWith("#"));
+  const current = new Set(rulesOf(read("_redirects")));
+  for (const rule of rulesOf(
     execFileSync("git", ["show", baselineRef + ":src/site/_redirects"], {
       cwd: repo,
       encoding: "utf8",
     }),
-  );
+  ))
+    assert(current.has(rule), "_redirects dropped or changed: " + rule);
 });
 test("sitemap adds five routes once and preserves baseline URLs/exclusions", () => {
   const xml = read("sitemap.xml"),

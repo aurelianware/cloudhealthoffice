@@ -103,6 +103,15 @@ identity provider.
    301 to `concat("https://cloudhealthoffice.com", http.request.uri.path)`,
    preserve query string. (GitHub Pages did this redirect before; `_redirects`
    cannot.)
+
+   Put a second rule **above** it for old `www` addresses that end in `.html`.
+   Without it they take two hops (`www` to apex, then Pages' 308 to the clean
+   URL), which Search Console reports as a redirect error:
+   *When* `http.host eq "www.cloudhealthoffice.com" and
+   ends_with(http.request.uri.path, ".html")`, *Then* Dynamic 301 to
+   `concat("https://cloudhealthoffice.com", wildcard_replace(wildcard_replace(http.request.uri.path, "*/index.html", "${1}/"), "*.html", "${1}"))`,
+   preserve query string. `/insights.html` goes to `/insights`
+   and `/index.html` to `/`, each in one hop.
 3. Verify on the real domain (checklist below).
 4. Rollback, if needed: remove the custom domain from the Pages project and
    restore the previous DNS records pointing at GitHub Pages.
@@ -126,4 +135,6 @@ identity provider.
 - [ ] `/css/sentinel.css` has a single `Cache-Control` value, without `immutable`
 - [ ] The Formspree and Google Calendar demo forms still submit
 - [ ] `www.cloudhealthoffice.com/pricing` → one 301 → `cloudhealthoffice.com/pricing`
+- [ ] `www.cloudhealthoffice.com/insights.html` → one 301 → `cloudhealthoffice.com/insights`
+- [ ] `/openapi/` → one 301 → `/api-explorer`
 - [ ] Google Analytics receives page views
