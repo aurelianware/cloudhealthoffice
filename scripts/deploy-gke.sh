@@ -29,6 +29,9 @@
 #                            fails if it doesn't succeed (bad key, no credit, retired model).
 #   REQUIRE_AI_EXAMINER=false  true fails the deploy when ANTHROPIC_API_KEY is empty instead of
 #                            turning the examiner off (the workflow sets it unless you untick it)
+#   SKIP_PROVIDER_INTEGRITY=false  Demo only: true turns off claims-service's federal exclusion
+#                            check, which can't clear the demo's invented NPIs and holds every new
+#                            demo claim for provider review (needed for the AI examiner recording)
 #   CLOUDFLARE_TUNNEL_TOKEN  Runs a Cloudflare Tunnel connector (deploy/gcp/cloudflare) so the
 #                            demo is reachable at a Cloudflare Access-protected hostname
 #   ENABLE_KAFKA=true        Set to false to skip Kafka (services fall back to in-process messaging)
@@ -716,6 +719,7 @@ elif [[ -n "${CPCDS_DROP_BUCKET:-}${CPCDS_DROP_SERVICE_ACCOUNT:-}" ]]; then
   err "CPCDS_DROP_BUCKET and CPCDS_DROP_SERVICE_ACCOUNT go together"
 fi
 [[ "$AI_EXAMINER" == true ]] && render_args+=(--ai-examiner)
+[[ "${SKIP_PROVIDER_INTEGRITY:-false}" == true ]] && render_args+=(--skip-provider-integrity)
 [[ "${SAM_SCREENING_ENABLED:-false}" == true ]] && render_args+=(--sam-screening)
 case "${LEIE_SCREENING_ENABLED:-false}" in
   true) render_args+=(--leie-screening) ;;
@@ -838,6 +842,7 @@ fi
 ok "applied $(grep -c '^kind: Deployment' "$rendered") deployments"
 [[ "$AI_EXAMINER" == true ]] && ok "AI claims examiner enabled (advisory only)" \
   || warn "AI claims examiner off (set ANTHROPIC_API_KEY to enable)"
+[[ "${SKIP_PROVIDER_INTEGRITY:-false}" == true ]] && warn "Provider exclusion check off for this demo (invented NPIs); redeploy without it to turn it back on"
 
 # ── Cloudflare Tunnel (optional) ─────────────────────────────────────────────
 if [[ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]]; then

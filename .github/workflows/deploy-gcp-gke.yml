@@ -50,6 +50,10 @@ on:
         description: "Enable the advisory AI claims examiner (needs the ANTHROPIC_API_KEY secret)"
         type: boolean
         default: true
+      skip_provider_check:
+        description: "Demo only: turn off the provider exclusion check (the demo's invented NPIs can't pass it, so new claims are held for review). Needed to record the AI examiner."
+        type: boolean
+        default: false
       resource_profile:
         description: "small fits the single-node Standard cluster; default keeps full CPU requests (Autopilot or a larger cluster)"
         type: choice
@@ -181,6 +185,8 @@ jobs:
           # On unless a manual run unticks it; when on, the key must be set and must work.
           REQUIRE_AI_EXAMINER: ${{ github.event_name == 'workflow_dispatch' && inputs.ai_examiner || github.event_name != 'workflow_dispatch' }}
           ANTHROPIC_API_KEY: ${{ (github.event_name != 'workflow_dispatch' || inputs.ai_examiner) && secrets.ANTHROPIC_API_KEY || '' }}
+          # Off unless a manual run ticks it; a push deploy keeps the check on.
+          SKIP_PROVIDER_INTEGRITY: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_provider_check || false }}
           CLOUDFLARE_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
           # Document storage (terraform outputs in infrastructure/gcp); optional.
           DOCUMENTS_BUCKET: ${{ vars.DOCUMENTS_BUCKET }}

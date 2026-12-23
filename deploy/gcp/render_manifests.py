@@ -594,6 +594,11 @@ def transform(doc: dict, args: argparse.Namespace) -> dict | None:
             set_env(container, "ProviderVerification__ExclusionScreening__Leie__Enabled", "true")
         if name == "claims-service":
             set_env(container, "Adjudication__Enforcement__AiMode", "BestEffort" if args.ai_examiner else "Disabled")
+            if getattr(args, "skip_provider_integrity", False):
+                # Demo only (refused with --hosted and production security): the
+                # synthetic providers' NPIs are not in NPPES, so the exclusion
+                # check can never clear them and holds every new claim.
+                set_env(container, "Adjudication__Pipeline__EnabledStages__ProviderIntegrity", "false")
         if name == "work-management-service" and not hosted(args):
             for key, value in WORK_MANAGEMENT_DEMO_ENV.items():
                 # The LocalDemo user does not exist with production security.
@@ -978,6 +983,10 @@ def main() -> int:
     parser.add_argument("--leie-screening", action="store_true",
                         help="Enable real OIG LEIE dataset sync and screening (SAM remains separately configured)")
     parser.add_argument("--ai-examiner", action="store_true", help="Run the AI claims examiner (needs ANTHROPIC_API_KEY)")
+    parser.add_argument("--skip-provider-integrity", action="store_true",
+                        help="Demo only: turn off claims-service's federal exclusion (provider integrity) stage. "
+                             "The demo's invented NPIs are not in NPPES, so with the stage on every new demo "
+                             "claim pends for provider review. Refused with --hosted or --security production.")
     parser.add_argument("--log-level", choices=LOG_LEVELS, default="Warning",
                         help="Demo log level (ignored with --hosted). Information or Debug while debugging; "
                              "every line is billed by Cloud Logging")
@@ -1046,6 +1055,8 @@ def main() -> int:
                              "directory id: {\"demo\": {\"Tenant\": \"demo\", \"Name\": ..., \"AddressLine\": ..., "
                              "\"City\": ..., \"State\": ..., \"PostalCode\": ...}} (default: none)")
     args = parser.parse_args()
+    if args.skip_provider_integrity and (args.hosted or args.security == "production"):
+        parser.error("--skip-provider-integrity is for the synthetic demo only, never with --hosted or --security production")
     args.service_clients = []
     if args.host_environment is None:
         args.host_environment = "Production" if args.hosted else "Staging"
