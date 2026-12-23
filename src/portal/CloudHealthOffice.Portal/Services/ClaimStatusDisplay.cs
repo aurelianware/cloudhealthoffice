@@ -53,6 +53,14 @@ public static class ClaimStatusDisplay
         };
     }
 
+    /// <summary>
+    /// The confirmation after an examiner finishes a pended claim: the outcome
+    /// the claim now shows ("Review finished: Pay with line denials"), so a
+    /// claim with a denied line is never announced as simply approved.
+    /// </summary>
+    public static string ReviewFinishedMessage(string? status, IEnumerable<ClaimServiceLine>? lines) =>
+        string.IsNullOrWhiteSpace(status) ? "Review finished" : $"Review finished: {Label(status, lines)}";
+
     /// <summary>"Adjudicated – awaiting payment cycle" (Pay / Deny), "Finalized" (Paid / Denied), "Reversed" (Voided); otherwise null.</summary>
     public static string? PhaseHint(string? status) => Normalize(status) switch
     {

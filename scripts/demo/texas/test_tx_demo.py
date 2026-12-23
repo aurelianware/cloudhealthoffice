@@ -596,3 +596,27 @@ def test_the_ai_claims_service_type_has_a_benefit_on_every_plan():
     for plan in plans:
         benefit = next(b for b in plan["benefits"] if b["serviceCategory"] == "Inpatient Hospital")
         assert benefit["priorAuthRequired"] is False, plan["planId"]
+
+
+def test_a_new_ai_take_sets_aside_only_earlier_ai_demo_claims(monkeypatch):
+    # The recording's work queue should show only the new take's claim; any
+    # other pended claim (another walkthrough's) is left alone.
+    calls = []
+
+    def fake_call(method, url, token, body=None):
+        calls.append((method, url, body))
+        if method == "GET":
+            return 200, {}, [
+                {"claimId": "a1", "claimNumber": "AIDEMO-20261223203551"},
+                {"claimId": "b2", "claimNumber": "TXM-CLAIM-0007"},
+            ]
+        return 200, {}, {}
+
+    monkeypatch.setattr(tx_demo, "_call", fake_call)
+    s = tx_demo.Steps()
+    tx_demo._set_aside_earlier_ai_claims(s, "t")
+    posts = [(url, body) for method, url, body in calls if method == "POST"]
+    assert len(posts) == 1
+    assert posts[0][0].endswith("/api/claims/work-queue/a1/resolve")
+    assert posts[0][1]["disposition"] == "Deny"
+    assert s.failed == 0

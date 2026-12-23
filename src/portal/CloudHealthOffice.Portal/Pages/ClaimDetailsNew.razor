@@ -1726,11 +1726,13 @@
                 reason = $"Finished review: {review.Summary}";
             }
             var result = await ResolvePendedClaimAsync("Approved", reason, payerSequence, review);
+            await LoadClaimDetails();
+            // Name the outcome the claim now shows: a finished review that
+            // denies a line pays the claim "with line denials", not "approved".
             Snackbar.Add(result.AwaitingSecondApproval
                 ? result.Message ?? "Waiting for a second approver."
-                : "Claim approved successfully",
+                : ClaimStatusDisplay.ReviewFinishedMessage(_claim?.Status, _claim?.ServiceLines),
                 result.AwaitingSecondApproval ? Severity.Info : Severity.Success);
-            await LoadClaimDetails();
         }
         catch (ClaimResolutionRefusedException ex)
         {
