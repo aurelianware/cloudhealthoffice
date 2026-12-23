@@ -192,7 +192,8 @@ The captions are the narration: one or two plain sentences per screen,
 written in `scripts/demo/walkthrough/record.js`. A caption can carry a `say`
 wording where the screen text reads badly aloud (a statute section), and
 `narration.js` says codes and acronyms the way a claims team does (97110 as
-"nine seven one one zero", CMS-0057-F, X12 275, C H O).
+"nine seven one one zero", CMS-0057-F, X12 275, and CHO as "Cloud Health
+Office", while the captions keep "CHO").
 
 The workflow's `voice` input adds a spoken track:
 

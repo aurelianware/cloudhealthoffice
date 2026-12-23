@@ -33,7 +33,8 @@ const SPOKEN = [
   [/(?<![\w$.,])275s\b/g, 'two seventy-fives'],
   [/(?<![\w$.,])275\b/g, 'two seventy-five'],
   [/\bEOBs\b/g, 'E O Bs'],
-  [/\bCHO\b/g, 'C H O'],
+  // Mark's choice (Dec 23 2026): the narrator says the full name; captions keep CHO.
+  [/\bCHO\b/g, 'Cloud Health Office'],
   [/\bCRD\b/g, 'C R D'],
   [/\bDTR\b/g, 'D T R'],
   [/\bPAS\b/g, 'P A S'],

@@ -24,7 +24,7 @@ test('screen wording is spoken the way a claims team says it', () => {
   assert.equal(spokenText('therapeutic exercise (97110)'), 'therapeutic exercise (nine seven one one zero)');
   assert.equal(spokenText('an X12 275 naming this case'), 'an X12 two seventy-five naming this case');
   assert.equal(spokenText('This 275 carries'), 'This two seventy-five carries');
-  assert.equal(spokenText('CHO keeps who decided'), 'C H O keeps who decided');
+  assert.equal(spokenText('CHO keeps who decided'), 'Cloud Health Office keeps who decided');
   // Not inside other words or amounts.
   assert.equal(spokenText('$1,275.00 and CHOICE'), '$1,275.00 and CHOICE');
 });
