@@ -78,6 +78,23 @@ public class ClaimStatusDisplayTests
     }
 
     [Fact]
+    public void ReviewFinishedMessage_NamesTheOutcome_NotJustApproved()
+    {
+        var lines = JsonSerializer.Deserialize<List<ClaimServiceLine>>(
+            """
+            [
+              {"lineNumber":1,"chargeAmount":100,"adjudicationResult":{"allowedAmount":80,"paidAmount":80,"patientResponsibility":0}},
+              {"lineNumber":2,"chargeAmount":50,"adjudicationResult":{"allowedAmount":0,"paidAmount":0,"patientResponsibility":0}}
+            ]
+            """, JsonOpts)!;
+
+        ClaimStatusDisplay.ReviewFinishedMessage("Approved", lines).Should().Be("Review finished: Pay with line denials");
+        ClaimStatusDisplay.ReviewFinishedMessage("Approved", lines.Take(1)).Should().Be("Review finished: Pay");
+        ClaimStatusDisplay.ReviewFinishedMessage("Deny", lines).Should().Be("Review finished: Deny");
+        ClaimStatusDisplay.ReviewFinishedMessage(null, lines).Should().Be("Review finished");
+    }
+
+    [Fact]
     public void ADeductibleOnlyLine_IsNotADenial()
     {
         var line = JsonSerializer.Deserialize<ClaimServiceLine>(

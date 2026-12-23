@@ -1643,6 +1643,27 @@ def _texas_member_npis() -> set:
     return {p["npi"] for p in PROVIDERS}
 
 
+AI_CLAIM_PREFIX = "AIDEMO-"
+
+
+def _set_aside_earlier_ai_claims(s, token: str) -> None:
+    """Deny the AI demo claims an earlier take left pended, so the work queue a
+    new take records shows only its own claim. Synthetic claims only: the
+    claim number prefix is the one cho_demo seed-ai-claim gives."""
+    status, _, items = _call("GET", f"{cho_demo.CLAIMS_URL}/api/claims/work-queue/items?limit=200", token)
+    if status != 200 or not isinstance(items, list):
+        s.fail("work queue not read", status, items)
+        return
+    earlier = [i for i in items if str(i.get("claimNumber") or "").startswith(AI_CLAIM_PREFIX)]
+    for item in earlier:
+        status, _, body = _call("POST", f"{cho_demo.CLAIMS_URL}/api/claims/work-queue/{item['claimId']}/resolve", token,
+                                {"disposition": "Deny", "reason": "Set aside: a claim from an earlier AI examiner demo take"})
+        if status == 200:
+            s.ok(f"{item['claimNumber']} set aside (earlier take)")
+        else:
+            s.fail(f"{item['claimNumber']} not set aside", status, body)
+
+
 def cmd_ai_claim(args) -> int:
     """The AI examiner's demo claim, billed by the verified facility so it clears
     the exclusion check and pends only on the NCCI edit."""
@@ -1659,6 +1680,8 @@ def cmd_ai_claim(args) -> int:
     for plan in json.loads((FIXTURES / "benefit-plans.json").read_text()):
         _ensure_plan_benefits(s, token, plan)
     _load_fee_schedule(s, token, FIXTURES)
+    if not args.dry_run:
+        _set_aside_earlier_ai_claims(s, token)
     if s.failed:
         return 1
     return cho_demo.cmd_seed_ai_claim(argparse.Namespace(
