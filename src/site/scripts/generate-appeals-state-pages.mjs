@@ -13,6 +13,10 @@
  *
  *     node scripts/generate-appeals-state-pages.mjs
  *
+ * State context that the product does not enforce (who hears the fair hearing,
+ * what follows it, notable State rules) comes from scripts/appeals-state-context.mjs.
+ * A State with no entry there renders exactly as it did before that file existed.
+ *
  * Texas is hand-written (insights/medicaid-appeals/texas.html) and is used here
  * only as the source of the page chrome (head assets, nav, footer). It is never
  * overwritten.
@@ -20,6 +24,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import STATE_CONTEXT from './appeals-state-context.mjs';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKS = join(SITE, '..', 'services', 'appeals-service', 'RulePacks');
@@ -63,9 +68,14 @@ function clockText(c, { withFrom = true } = {}) {
 const noteOf = (c) => (c?.note ? ` <span class="note">${esc(c.note)}</span>` : '');
 
 function build(pack, place) {
+  const ctx = STATE_CONTEXT[place.slug];
+  // Context sources come first so the rule pack's own list keeps its order and
+  // the context's extra sources are appended after it.
+  const allSources = { ...pack.sources, ...(ctx?.sources ?? {}) };
+  const usedCtxSources = new Set();
   const cite = (key) => {
     if (!key) return '';
-    const s = pack.sources[key];
+    const s = allSources[key];
     if (!s) throw new Error(`${pack.id}: source "${key}" is not in sources`);
     return s.url ? `<a href="${esc(s.url)}">${esc(s.citation)}</a>` : esc(s.citation);
   };
@@ -170,12 +180,27 @@ function build(pack, place) {
     return out;
   };
   const glance = glanceSentences((t) => `<strong>${esc(t)}</strong>`);
+  if (ctx?.glance) glance.push(esc(ctx.glance));
   const glanceText = glanceSentences((t) => t);
 
   const sections = [];
   const toc = [];
   let n = 0;
   const h2 = (id, title) => { n += 1; toc.push([id, title]); return `        <h2 id="${id}"><span class="num">${String(n).padStart(2, '0')}</span>${esc(title)}</h2>`; };
+
+  if (ctx?.section) {
+    const sec = ctx.section;
+    const ctxCite = (keys) => {
+      if (!keys?.length) throw new Error(`${place.slug}: context item has no source`);
+      keys.forEach((k) => usedCtxSources.add(k));
+      return `<span class="src-inline">(${cites(...keys)})</span>`;
+    };
+    sections.push(`${h2(sec.id, sec.title)}
+${(sec.intro ?? []).map((p) => `        <p>${esc(p.text)} ${ctxCite(p.src)}</p>`).join('\n')}
+        <ul>
+${sec.items.map((i) => `          <li><strong>${esc(i.lead)}.</strong> ${esc(i.text)} ${ctxCite(i.src)}</li>`).join('\n')}
+        </ul>${ctx.checkedOn ? `\n        <p class="src-inline">State context checked against these sources on ${longDate(ctx.checkedOn)}.</p>` : ''}`);
+  }
 
   sections.push(`${h2('chain', 'The level chain')}
         <div class="chain">
@@ -259,14 +284,14 @@ ${conflicts.join('\n')}
 ${pack.toConfirm.map((t) => `          <li><span class="tag confirm">To confirm</span> ${esc(t)}</li>`).join('\n')}
         </ul>`);
 
-  const sourceList = Object.values(pack.sources).map((s) => `          <li>${s.url ? `<a href="${esc(s.url)}">${esc(s.citation)}</a>` : esc(s.citation)}</li>`).join('\n');
+  const sourceList = Object.entries(allSources).filter(([k]) => k in pack.sources || usedCtxSources.has(k)).map(([, s]) => s).map((s) => `          <li>${s.url ? `<a href="${esc(s.url)}">${esc(s.citation)}</a>` : esc(s.citation)}</li>`).join('\n');
   toc.push(['cho', 'How Cloud Health Office models this'], ['sources', 'Sources']);
 
   const url = `${ORIGIN}${HUB}${place.slug}`;
   const year = pack.verifiedOn.slice(0, 4);
   const subject = isMedicaid ? `${place.name} Medicaid Managed Care` : 'Medicare Advantage';
-  const title = `${subject} Appeals &amp; Grievances: Timeframes (${year}) | Cloud Health Office`;
-  const description = glanceText.slice(0, 2).join(' ').replace('Medicaid managed care members', 'Medicaid members').replace(' in limited cases', '') + ' Every value cited.';
+  const title = ctx?.title ?? `${subject} Appeals &amp; Grievances: Timeframes (${year}) | Cloud Health Office`;
+  const description = ctx?.description ?? glanceText.slice(0, 2).join(' ').replace('Medicaid managed care members', 'Medicaid members').replace(' in limited cases', '') + ' Every value cited.';
   const ogTitle = `${subject} Appeals, Grievances &amp; Provider Disputes (${year})`;
 
   const ld = {
@@ -278,7 +303,7 @@ ${pack.toConfirm.map((t) => `          <li><span class="tag confirm">To confirm<
         description,
         url,
         datePublished: PUBLISHED,
-        dateModified: PUBLISHED,
+        dateModified: ctx?.modified ?? PUBLISHED,
         isPartOf: { '@type': 'WebSite', name: 'Cloud Health Office', url: ORIGIN },
         publisher: { '@type': 'Organization', name: 'Cloud Health Office', url: ORIGIN },
         author: { '@type': 'Person', name: 'Mark Phillips', jobTitle: 'Founder and Chief Architect', worksFor: { '@type': 'Organization', name: 'Aurelianware, Inc.' }, url: `${ORIGIN}/founder` },
@@ -370,7 +395,7 @@ ${sections.join('\n\n')}
         <div class="callout green" id="cho">
           <span class="k">How Cloud Health Office models this · Status: Built, not yet at a plan</span>
           <p>Cloud Health Office treats these rules as a <strong>versioned rule pack</strong> per line of business and State: each level, clock and unit (calendar, business or working days), who may file, and whether recoupment must wait. Provider disputes and ${member} appeals are separate tracks. This page is generated from that rule pack (version ${esc(pack.version)}), so it shows the same deadlines the software applies.</p>
-          <p><strong>Status, honestly:</strong> the ${esc(place.name)} pack ships in Cloud Health Office's appeals service and is checked against the federal floor before it can be used. It is not yet running at a plan. When it is, this label will say so. <a href="/services/appeals-grievances">See the appeals and grievances module</a>.</p>
+${ctx?.cho ? `          <p>${esc(ctx.cho)}</p>\n` : ''}          <p><strong>Status, honestly:</strong> the ${esc(place.name)} pack ships in Cloud Health Office's appeals service and is checked against the federal floor before it can be used. It is not yet running at a plan. When it is, this label will say so. <a href="/services/appeals-grievances">See the appeals and grievances module</a>.</p>
         </div>
 
         <h2 id="sources"><span class="num">References</span>Sources</h2>
@@ -383,7 +408,7 @@ ${sourceList}
           <div class="related-cards">
             <a class="rc" href="${HUB}"><span class="k">Hub</span><h4>Medicaid appeals by State</h4><p>Member clocks, provider escalation and recoupment rules for ten States, side by side.</p></a>
             <a class="rc" href="${HUB}texas"><span class="k">Texas</span><h4>Texas STAR &amp; CHIP</h4><p>Member appeals, External Medical Review, notices, provider appeals, prompt pay and recoupment.</p></a>
-            <a class="rc" href="/services/appeals-grievances#pilot"><span class="k">Phase 1</span><h4>Prove the return in 90 days</h4><p>One team, your State's deadlines, a fixed fee, and a written results report.</p></a>
+${(ctx?.related ?? []).map((r) => `            <a class="rc" href="${HUB}${esc(r.slug)}"><span class="k">${esc(r.key)}</span><h4>${esc(r.title)}</h4><p>${esc(r.text)}</p></a>\n`).join('')}            <a class="rc" href="/services/appeals-grievances#pilot"><span class="k">Phase 1</span><h4>Prove the return in 90 days</h4><p>One team, your State's deadlines, a fixed fee, and a written results report.</p></a>
           </div>
         </div>
       </div>
