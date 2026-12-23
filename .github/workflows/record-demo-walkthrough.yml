@@ -155,13 +155,15 @@ jobs:
             # The claim is billed by the Texas demo's verified facility (a real
             # NPI, so it clears the federal exclusion check); provider-service
             # puts that facility in the network first.
-            for entry in "claims-service 5001" "benefit-plan-service 5002" "provider-service 5004"; do
+            # provider-verification-service explains a provider check that doesn't pass.
+            for entry in "claims-service 5001" "benefit-plan-service 5002" "provider-service 5004" \
+                         "provider-verification-service 5039"; do
               read -r svc port <<<"$entry"
               ( while true; do kubectl port-forward -n cloudhealthoffice "svc/$svc" "$port:80" >/dev/null 2>&1 || true; sleep 1; done ) &
             done
             for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && curl -s -o /dev/null http://localhost:5002/health/live \
               && curl -s -o /dev/null http://localhost:5004/health/live && break; sleep 2; done
-            CLAIMS_URL=http://localhost:5001 BENEFIT_URL=http://localhost:5002 PROVIDER_URL=http://localhost:5004 \
+            CLAIMS_URL=http://localhost:5001 BENEFIT_URL=http://localhost:5002 PROVIDER_URL=http://localhost:5004 VERIFY_URL=http://localhost:5039 \
               python3 ../texas/tx_demo.py ai-claim --id-file "$RUNNER_TEMP/ai-claim-id"
             { echo "CLAIMS_URL=http://localhost:5001"; echo "AI_CLAIM_ID=$(cat "$RUNNER_TEMP/ai-claim-id")"; } >> "$GITHUB_ENV"
           fi

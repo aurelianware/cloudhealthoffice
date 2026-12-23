@@ -197,7 +197,7 @@ cmd_overlay() {
 FORWARDS=("portal 8080" "claims-service 5001" "benefit-plan-service 5002" "provider-service 5004"
           "authorization-service 5006" "coverage-service 5012" "tenant-service 5013" "fhir-service 5023"
           "terminology-service 5030" "appeals-service 5008" "correspondence-service 5033"
-          "attachment-service 5035" "document-service 5036")
+          "attachment-service 5035" "document-service 5036" "provider-verification-service 5039")
 
 cmd_connect() {
   need kubectl

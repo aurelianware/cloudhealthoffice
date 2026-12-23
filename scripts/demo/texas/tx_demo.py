@@ -1679,6 +1679,8 @@ def cmd_caught_claim(args) -> int:
         return 1
     passed, reason = cho_demo.provider_check(token, provider["npi"])
     print(f"  provider check: {'passed' if passed else reason}")
+    if not passed:
+        cho_demo.explain_provider_check(token, provider["npi"])
     if passed:
         print("  This provider passes the check, so the claim won't be stopped. Pick another NPI.")
         return 1
