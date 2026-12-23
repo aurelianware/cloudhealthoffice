@@ -87,6 +87,18 @@ async function scrollTo(page, selector, block = 'start') {
   await page.waitForTimeout(800);
 }
 
+// Types one character and waits for the box to hold it, typing it again (up to
+// three times) if the page's next render wiped it out.
+async function typeFirstCharacter(input, char) {
+  for (let i = 0; i < 3; i += 1) {
+    if ((await input.inputValue()) === '') await input.press(char);
+    for (let wait = 0; wait < 10; wait += 1) {
+      await input.page().waitForTimeout(200);
+      if ((await input.inputValue()) === char) return;
+    }
+  }
+}
+
 async function searchClaimsForMember(page) {
   // The claims list is empty until searched: pick the member in the Member
   // autocomplete (placeholder "Search by name or ID"), then Search.
@@ -94,15 +106,19 @@ async function searchClaimsForMember(page) {
   try {
     await member.waitFor({ timeout: 20000 });
     const option = page.locator('.mud-popover-open .mud-list-item, .mud-popover-open [role="option"]', { hasText: TX_MEMBER }).first();
-    // A keystroke sent before the Blazor circuit is listening is lost (a run
-    // typed "XM7100001"), so check what the box holds and type again if needed.
+    // The first keystroke after clearing the box can be lost: the server's
+    // answer to the clear arrives after it and empties the box again (runs
+    // typed "XM7100001", on Dec 23 on all three tries). So type the first
+    // character on its own, wait until the box shows it, then type the rest.
     let picked = false;
     for (let attempt = 1; attempt <= 3 && !picked; attempt += 1) {
       await page.waitForTimeout(attempt === 1 ? 1500 : 1000);
       await closeMenus(page);
       await member.click({ timeout: 8000 });
       await member.fill('');
-      await member.pressSequentially(TX_MEMBER, { delay: 90 });
+      await page.waitForTimeout(800);
+      await typeFirstCharacter(member, TX_MEMBER[0]);
+      await member.pressSequentially(TX_MEMBER.slice(1), { delay: 120 });
       if ((await member.inputValue()) !== TX_MEMBER) continue;
       try {
         await option.waitFor({ timeout: 8000 });
