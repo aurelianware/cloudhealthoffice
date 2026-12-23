@@ -247,11 +247,17 @@ def build_ai_demo_claim(template: dict, service_date: str, place_of_service: str
 def cmd_seed_ai_claim(args) -> int:
     token = mint_token()
     heading("A synthetic NCCI bundling claim for the AI examiner")
-    status, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?status=Approved&pageSize=50", token)
-    found = found if status == 200 and isinstance(found, list) else []
-    template = next((c for c in found if c.get("claimType") in (1, "Professional") and c.get("memberId")), None)
+    # Loaded demo data is often already paid (the Texas file drop), so take a
+    # professional claim in a paying status, or failing that any professional claim.
+    template = None
+    for wanted in ("status=Approved&", "status=Paid&", "status=PartiallyPaid&", ""):
+        status, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?{wanted}pageSize=50", token)
+        found = found if status == 200 and isinstance(found, list) else []
+        template = next((c for c in found if c.get("claimType") in (1, "Professional") and c.get("memberId")), None)
+        if template is not None:
+            break
     if template is None:
-        print(f"  no approved professional claim to borrow a member and provider from (HTTP {status}).")
+        print(f"  no professional claim to borrow a member and provider from (HTTP {status}).")
         print("  Load demo claims first (run-mcc.sh, or the Texas demo's seed).")
         return 1
 
