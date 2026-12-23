@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-22T21:03:37Z",
-  "git_sha": "f7660114017ffd30dffd9becb2124afdb76fdcdd",
+  "generated_at": "2026-12-23T00:18:18Z",
+  "git_sha": "85427329b5418bce939f3472b639f57716f0eabd",
   "git_ref": "main",
   "summary": {
-    "total_tests": 21627,
-    "passed": 21478,
+    "total_tests": 21640,
+    "passed": 21491,
     "failed": 0,
     "skipped": 0,
-    "duration_ms": 2745927,
+    "duration_ms": 2335237,
     "coverage_pct": 76.11,
     "all_passing": true
   },
   "suites": {
     "dotnet": {
       "framework": "xUnit",
-      "total": 20949,
-      "passed": 20800,
+      "total": 20962,
+      "passed": 20813,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 2730258,
+      "duration_ms": 2319073,
       "coverage_pct": 75.7
     },
     "jest": {
@@ -27,7 +27,7 @@
       "passed": 678,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 14642,
+      "duration_ms": 14929,
       "coverage_pct": 88.7
     },
     "python": {
@@ -36,7 +36,7 @@
       "passed": 0,
       "failed": 0,
       "skipped": 0,
-      "duration_ms": 1027,
+      "duration_ms": 1235,
       "coverage_pct": 0
     }
   }
