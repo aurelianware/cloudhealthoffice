@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:02.013 --> 00:00:09.954
+A claims second look on a synthetic Texas Medicaid plan: what it finds, in dollars, and what the plan does with it.
+
+2
+00:00:16.753 --> 00:00:26.870
+The core's claim file came in last night's drop. CHO priced every claim again against the plan's own fee schedule and compared the answers.
+
+3
+00:00:31.510 --> 00:00:41.922
+The result: $340.75 in possible overpayments on 45 claims, from one month of claims for 120 members.
+
+4
+00:00:44.734 --> 00:00:53.494
+Each finding is one claim with its reason. Here: a duplicate payment, and claims paid above the plan's fee schedule.
+
+5
+00:00:56.223 --> 00:01:04.958
+By provider, the pattern is plain: nearly all of them are one therapy provider, on one code still paid at last year's rate.
+
+6
+00:01:05.395 --> 00:01:13.738
+The analyst checks the finding against the fee schedule and approves it. CHO keeps who decided, when and why.
+
+7
+00:01:16.512 --> 00:01:24.417
+Approved findings export as one file for the core's own mass adjustment. The core stays the system of record.
+
+8
+00:01:26.939 --> 00:01:36.454
+Found, confirmed and recovered sit side by side. When the core's adjustment pays back, the recovered amount is recorded against the finding.
+
+9
+00:01:36.868 --> 00:01:44.535
+Synthetic data only. CHO never changes a claim in the core and never contacts a provider.
