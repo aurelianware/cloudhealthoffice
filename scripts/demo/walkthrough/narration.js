@@ -154,7 +154,9 @@ const stamp = (ms, sep) => {
 // Caption tracks from the timeline: SRT for LinkedIn or YouTube uploads, WebVTT
 // for a <track> on the site, and the plain script (the lines to read aloud).
 export function captionTracks(timeline) {
-  const cues = timeline.map((c, i) => ({ ...c, end: timeline[i + 1] ? timeline[i + 1].startMs : c.endMs }));
+  // A cue ends when its line has been spoken (or the next one starts), not at the
+  // next caption: between steps the page changes and the burned-in caption is gone.
+  const cues = timeline.map((c, i) => ({ ...c, end: timeline[i + 1] ? Math.min(timeline[i + 1].startMs, c.endMs) : c.endMs }));
   const srt = cues.map((c, i) => `${i + 1}\n${stamp(c.startMs, ',')} --> ${stamp(c.end, ',')}\n${c.text}\n`).join('\n');
   const vtt = `WEBVTT\n\n${cues.map((c, i) => `${i + 1}\n${stamp(c.startMs, '.')} --> ${stamp(c.end, '.')}\n${c.text}\n`).join('\n')}`;
   // A line with its own spoken wording shows both: read the "say" text aloud.

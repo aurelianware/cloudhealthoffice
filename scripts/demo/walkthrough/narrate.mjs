@@ -7,12 +7,21 @@
 //
 // Needs <name>.webm and <name>.timeline.json from a take recorded with
 // VOICE=google-tts or VOICE=recorded (see narration.js), and ffmpeg.
-// NARRATION_OFFSET_MS shifts every clip (negative = earlier) if the voice
-// leads or trails the captions on a given machine.
+// The recorded video starts a little after the recorder's clock does, so a
+// caption shows up in the video about 0.45 s after its logged time (measured
+// on the first narrated take, Dec 23 2026: caption onsets 0.42 s and 0.46 s
+// late). Clips and the .srt/.vtt are shifted by NARRATION_OFFSET_MS (default
+// 450) to land with the caption; set it if a machine differs.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { captionTracks } from './narration.js';
+
+export const DEFAULT_OFFSET_MS = 450;
+
+export const shiftTimeline = (timeline, offsetMs) => timeline.map((c) => ({
+  ...c, startMs: Math.max(0, c.startMs + offsetMs), endMs: Math.max(0, c.endMs + offsetMs) }));
 
 export function mixArgs({ video, clips, offsetMs = 0, output }) {
   const args = ['-y', '-loglevel', 'error', '-i', video];
@@ -49,9 +58,14 @@ function main() {
   const silent = timeline.filter((c) => !c.audio).map((c) => c.index);
   if (silent.length) console.log(`No clip for caption(s) ${silent.join(', ')}; those stay silent.`);
 
+  const offsetMs = process.env.NARRATION_OFFSET_MS ? Number(process.env.NARRATION_OFFSET_MS) : DEFAULT_OFFSET_MS;
   const output = path.join(dir, `${name}-narrated.mp4`);
-  const r = spawnSync('ffmpeg', mixArgs({ video, clips, offsetMs: Number(process.env.NARRATION_OFFSET_MS || 0), output }), { stdio: 'inherit' });
+  const r = spawnSync('ffmpeg', mixArgs({ video, clips, offsetMs, output }), { stdio: 'inherit' });
   if (r.status !== 0) throw new Error(`ffmpeg failed (exit ${r.status})`);
+  // The caption tracks move with the voice, so a player's captions match the burned-in ones.
+  const { srt, vtt } = captionTracks(shiftTimeline(timeline, offsetMs));
+  writeFileSync(path.join(dir, `${name}.srt`), srt);
+  writeFileSync(path.join(dir, `${name}.vtt`), vtt);
   const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', output], { encoding: 'utf8' });
   const seconds = Number.parseFloat(probe.stdout);
   const lastEnd = Math.max(...timeline.map((c) => c.endMs)) / 1000;
