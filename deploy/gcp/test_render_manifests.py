@@ -91,6 +91,16 @@ def test_demo_log_level_can_be_raised_for_debugging():
         assert env(dep)["Logging__LogLevel__Default"] == "Information", name
 
 
+def test_provider_integrity_stage_stays_on_unless_the_demo_skips_it():
+    assert "Adjudication__Pipeline__EnabledStages__ProviderIntegrity" not in env(deployments(render())["claims-service"])
+    skipped = deployments(render("--skip-provider-integrity"))
+    assert env(skipped["claims-service"])["Adjudication__Pipeline__EnabledStages__ProviderIntegrity"] == "false"
+
+
+def test_provider_integrity_stage_cannot_be_skipped_outside_the_demo(tmp_path):
+    assert "synthetic demo only" in render_error(*production_args(tmp_path, "--skip-provider-integrity"))
+
+
 def test_ai_examiner_is_off_unless_requested():
     off = deployments(render())
     assert off["claims-examiner-service"]["spec"]["replicas"] == 0

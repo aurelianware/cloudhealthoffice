@@ -280,10 +280,13 @@ def cmd_seed_ai_claim(args) -> int:
             template = c
             break
     if template is None:
-        print(f"  none of the {len(checked)} demo providers checked passes the federal exclusion check,")
-        print(f"  so the claim would pend for provider review, not on the NCCI edit. Last reason: {last_reason}")
-        print("  Nothing was submitted and Claude was not called.")
-        return 1
+        # The demo's NPIs are invented, so NPPES never knows them and the check can't
+        # clear them. A demo deployed with skip_provider_check turns the stage off;
+        # submit anyway, and the pend check below says so if it is still on.
+        print(f"  none of the {len(checked)} demo providers checked passes the federal exclusion check")
+        print(f"  ({last_reason}); submitting anyway, which works only when the demo was")
+        print("  deployed with skip_provider_check.")
+        template = candidates[0]
 
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 86400))
     number = "AIDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
@@ -321,7 +324,10 @@ def cmd_seed_ai_claim(args) -> int:
         print(f"  pend reason: {str(pend.get('pendReason'))[:300]}")
     if state != "Pended" or str(pend.get("pendCode", "")).upper() != "NCCI":
         print("  The claim didn't pend on the NCCI edit, so the AI examiner won't see it.")
-        print("  Check the tenant's NCCI mode (pend for review) and its NCCI table for 44950/44005.")
+        if pend.get("pendCode") == "MEDREVIEW":
+            print("  MEDREVIEW is the provider exclusion check: redeploy the demo with skip_provider_check ticked.")
+        else:
+            print("  Check the tenant's NCCI mode (pend for review) and its NCCI table for 44950/44005.")
         return 1
 
     print("  waiting for the AI examiner's advisory note (up to 2 minutes)")
