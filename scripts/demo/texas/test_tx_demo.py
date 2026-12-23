@@ -583,10 +583,16 @@ def test_the_fee_schedule_prices_the_ai_examiner_claim():
     assert {code for code, *_ in tx_demo.cho_demo.AI_DEMO_LINES} <= codes
 
 
-def test_the_ai_claims_place_of_service_has_a_benefit_on_every_plan():
-    # POS 23 resolves to the Emergency Room category; the demo plans carry no
-    # inpatient benefit, so POS 21 was denied CO-96 before the NCCI edit.
-    assert tx_demo.AI_CLAIM_POS == "23"
+def test_the_ai_claims_service_type_has_a_benefit_on_every_plan():
+    # CHO's default service categories (schemas/service-category-mappings/system-defaults.json)
+    # map a surgery code at POS 21, 22 or 23 to Inpatient Hospital; without that
+    # benefit the AI demo claim is denied CO-96 before the NCCI edit.
+    assert tx_demo.AI_CLAIM_POS in ("21", "22", "23")
+    defaults = json.loads((Path(__file__).resolve().parents[3] / "schemas/service-category-mappings/system-defaults.json").read_text())
+    inpatient = next(m for m in defaults["mappings"] if m["serviceTypeCode"] == "Inpatient Hospital")
+    assert any(r.get("codePattern") == "10000" and r.get("placeOfServiceCode") == tx_demo.AI_CLAIM_POS
+               for r in inpatient["rules"])
     plans = json.loads((tx_demo.FIXTURES / "benefit-plans.json").read_text())
     for plan in plans:
-        assert "Emergency Room" in {b["serviceCategory"] for b in plan["benefits"]}, plan["planId"]
+        benefit = next(b for b in plan["benefits"] if b["serviceCategory"] == "Inpatient Hospital")
+        assert benefit["priorAuthRequired"] is False, plan["planId"]

@@ -614,6 +614,25 @@ def _ensure_provider(s, token: str, network_id: str, plans: list, p: dict) -> bo
     return True
 
 
+def _ensure_plan_benefits(s, token: str, plan: dict) -> None:
+    """Add any benefit category the fixture has and the stored plan lacks (a plan
+    loaded before the category was added). Each add publishes a new plan
+    version with the same effective date; categories already there are left alone."""
+    status, _, stored = _call("GET", f"{BENEFIT_URL}/api/v1/plans/{plan['planId']}/benefits", token)
+    if status != 200 or not isinstance(stored, list):
+        s.fail(f"{plan['planId']} benefits not read", status, stored)
+        return
+    have = {str(b.get("serviceCategory") or "").lower() for b in stored}
+    for benefit in plan["benefits"]:
+        if benefit["serviceCategory"].lower() in have:
+            continue
+        status, _, body = _call("POST", f"{BENEFIT_URL}/api/v1/plans/{plan['planId']}/benefits", token, benefit)
+        if status in (200, 201):
+            s.ok(f"{plan['planId']}: {benefit['serviceCategory']} benefit added")
+        else:
+            s.fail(f"{plan['planId']}: {benefit['serviceCategory']} benefit not added", status, body)
+
+
 def _load_fee_schedule(s, token: str, fixtures) -> None:
     """The sample fee schedule on every plan. replace=true, so it also undoes
     "rate-change"; loading the same file twice changes nothing."""
@@ -665,6 +684,7 @@ def cmd_setup(args) -> int:
     for plan in json.loads((fixtures / "benefit-plans.json").read_text()):
         if plan["planId"] in have:
             s.ok(f"{plan['planId']} already there")
+            _ensure_plan_benefits(s, token, plan)
             continue
         plan = dict(plan, tenantId=TENANT,
                     networkTiers=[{"tierName": "In-Network", "tierLevel": 1, "networkId": network_id}])
@@ -1632,21 +1652,25 @@ def cmd_ai_claim(args) -> int:
     if not network_id or not _ensure_provider(s, token, network_id, [p["planId"] for p in PROGRAMS.values()],
                                               VERIFIED_FACILITY):
         return 1
-    # The sample schedule prices the claim's two codes (44950, 44005); without a
-    # rate the claim pends NOCONTRACT before the NCCI edit, which the AI never sees.
+    # The plans cover the claim's service type (an appendectomy in the hospital:
+    # Inpatient Hospital), and the sample schedule prices its two codes (44950,
+    # 44005). Without either the claim is denied or pended before the NCCI edit,
+    # which the AI never sees.
+    for plan in json.loads((FIXTURES / "benefit-plans.json").read_text()):
+        _ensure_plan_benefits(s, token, plan)
     _load_fee_schedule(s, token, FIXTURES)
     if s.failed:
         return 1
     return cho_demo.cmd_seed_ai_claim(argparse.Namespace(
         provider_npi=VERIFIED_FACILITY["npi"], provider_name=VERIFIED_FACILITY["name"],
-        # Place of service 23 (hospital emergency room): an emergency appendectomy,
-        # and the demo plans cover it under their Emergency Room benefit. They
-        # have no inpatient benefit, so POS 21 is denied CO-96 before the AI looks.
+        # Place of service 21 (inpatient hospital). CHO's default service
+        # categories map any surgery code (10000-69999) at POS 21, 22 or 23 to
+        # Inpatient Hospital, so the plans need that benefit (added above).
         member_from_npis=",".join(sorted(_texas_member_npis())), service_date=None, pos=AI_CLAIM_POS,
         dry_run=args.dry_run, id_file=args.id_file))
 
 
-AI_CLAIM_POS = "23"
+AI_CLAIM_POS = "21"
 
 CAUGHT_LINE = ("99213", "Office visit, established patient", 125.00)
 CAUGHT_DIAGNOSIS = {"code": "J06.9", "codeQualifier": "ABK", "pointerNumber": 1,
