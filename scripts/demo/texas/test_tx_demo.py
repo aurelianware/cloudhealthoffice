@@ -574,3 +574,9 @@ def test_caught_claim_is_one_office_visit_from_the_provider_under_check():
     assert claim["memberId"] == "M1"
     assert [line["procedureCode"] for line in claim["claimLines"]] == ["99213"]
     assert claim["totalChargeAmount"] == claim["claimLines"][0]["chargeAmount"]
+
+
+def test_the_fee_schedule_prices_the_ai_examiner_claim():
+    # Without a rate the AI demo claim pends NOCONTRACT before the NCCI edit.
+    codes = {row.split(",")[0] for row in (tx_demo.FIXTURES / "fee-schedule.csv").read_text().splitlines()[2:]}
+    assert {code for code, *_ in tx_demo.cho_demo.AI_DEMO_LINES} <= codes
