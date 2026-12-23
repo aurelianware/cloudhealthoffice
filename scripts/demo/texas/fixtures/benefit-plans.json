@@ -67,6 +67,14 @@
         "priorAuthRequired": false
       },
       {
+        "serviceCategory": "Inpatient Hospital",
+        "description": "Inpatient hospital care, emergency admissions: no copay",
+        "inNetworkCopay": 0,
+        "inNetworkCoinsurance": 0,
+        "deductibleApplies": false,
+        "priorAuthRequired": false
+      },
+      {
         "serviceCategory": "Pharmacy",
         "description": "Prescriptions: no copay",
         "inNetworkCopay": 0,
@@ -145,6 +153,14 @@
         "priorAuthRequired": false
       },
       {
+        "serviceCategory": "Inpatient Hospital",
+        "description": "Inpatient hospital care, emergency admissions: no copay",
+        "inNetworkCopay": 0,
+        "inNetworkCoinsurance": 0,
+        "deductibleApplies": false,
+        "priorAuthRequired": false
+      },
+      {
         "serviceCategory": "Pharmacy",
         "description": "Prescriptions: no copay",
         "inNetworkCopay": 0,
@@ -217,6 +233,14 @@
       {
         "serviceCategory": "Emergency Room",
         "description": "Emergency care: no copay",
+        "inNetworkCopay": 0,
+        "inNetworkCoinsurance": 0,
+        "deductibleApplies": false,
+        "priorAuthRequired": false
+      },
+      {
+        "serviceCategory": "Inpatient Hospital",
+        "description": "Inpatient hospital care, emergency admissions: no copay",
         "inNetworkCopay": 0,
         "inNetworkCoinsurance": 0,
         "deductibleApplies": false,
