@@ -614,6 +614,23 @@ def _ensure_provider(s, token: str, network_id: str, plans: list, p: dict) -> bo
     return True
 
 
+def _load_fee_schedule(s, token: str, fixtures) -> None:
+    """The sample fee schedule on every plan. replace=true, so it also undoes
+    "rate-change"; loading the same file twice changes nothing."""
+    csv_bytes = (fixtures / "fee-schedule.csv").read_bytes()
+    for program in PROGRAMS.values():
+        name = f"Sample Texas Medicaid {program['name']} {EFFECTIVE[:4]}".replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+        status, body = _multipart(
+            f"{BENEFIT_URL}/api/v1/fee-schedules/import/csv?name={name}&effectiveDate={EFFECTIVE}&type=Medicaid"
+            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false&replace=true", token, "file", "fee-schedule.csv", csv_bytes)
+        if status == 200:
+            s.ok(f"{program['planId']}: {body.get('linesLoaded', '?') if isinstance(body, dict) else '?'} rates")
+        elif status == 409:
+            s.ok(f"{program['planId']}: schedule already loaded")
+        else:
+            s.fail(f"{program['planId']} fee schedule not loaded", status, body)
+
+
 def cmd_setup(args) -> int:
     token = cho_demo.mint_token(TENANT)
     s = Steps()
@@ -700,19 +717,7 @@ def cmd_setup(args) -> int:
             s.fail(f"{code} not mapped", status, body)
 
     print("5. Fee schedule")
-    csv_bytes = (fixtures / "fee-schedule.csv").read_bytes()
-    for program in PROGRAMS.values():
-        name = f"Sample Texas Medicaid {program['name']} {EFFECTIVE[:4]}".replace(" ", "%20").replace("(", "%28").replace(")", "%29")
-        status, body = _multipart(
-            f"{BENEFIT_URL}/api/v1/fee-schedules/import/csv?name={name}&effectiveDate={EFFECTIVE}&type=Medicaid"
-            # replace=true so a seed after "rate-change" loads the sample rates again; the same file changes nothing.
-            f"&planId={program['planId']}&jurisdiction=TX&dryRun=false&replace=true", token, "file", "fee-schedule.csv", csv_bytes)
-        if status == 200:
-            s.ok(f"{program['planId']}: {body.get('linesLoaded', '?') if isinstance(body, dict) else '?'} rates")
-        elif status == 409:
-            s.ok(f"{program['planId']}: schedule already loaded")
-        else:
-            s.fail(f"{program['planId']} fee schedule not loaded", status, body)
+    _load_fee_schedule(s, token, fixtures)
 
     print("6. Daily file drop and shadow adjudication")
     status, _, body = _call("PUT", f"{CLAIMS_URL}/api/v1/claims/import/cpcds/drops/settings", token, {
@@ -1626,6 +1631,11 @@ def cmd_ai_claim(args) -> int:
     network_id = _ensure_network(s, token)
     if not network_id or not _ensure_provider(s, token, network_id, [p["planId"] for p in PROGRAMS.values()],
                                               VERIFIED_FACILITY):
+        return 1
+    # The sample schedule prices the claim's two codes (44950, 44005); without a
+    # rate the claim pends NOCONTRACT before the NCCI edit, which the AI never sees.
+    _load_fee_schedule(s, token, FIXTURES)
+    if s.failed:
         return 1
     return cho_demo.cmd_seed_ai_claim(argparse.Namespace(
         provider_npi=VERIFIED_FACILITY["npi"], provider_name=VERIFIED_FACILITY["name"],
