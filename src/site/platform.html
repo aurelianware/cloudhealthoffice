@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Source-available payer layer that serves CMS-0057-F APIs beside your core, then takes over domains when you choose.">
+  <meta name="description" content="Source-available core administration platform for health plans. Start with one workflow or the CMS-0057-F APIs, then replace your core one domain at a time.">
   <meta name="keywords" content="healthcare EDI platform architecture, FHIR R4 API health plan, X12 EDI to FHIR transformation, CMS-0057-F compliance platform, payer integration microservices, Azure healthcare Kubernetes, healthcare interoperability API">
   <meta name="author" content="Aurelianware">
   <link rel="canonical" href="https://cloudhealthoffice.com/platform">
@@ -13,14 +13,14 @@
   <meta property="og:site_name" content="Cloud Health Office">
   <meta property="og:url" content="https://cloudhealthoffice.com/platform">
   <meta property="og:title" content="Sit CMS-0057-F Beside QNXT, Facets, or HealthEdge | Cloud Health Office">
-  <meta property="og:description" content="Source-available payer layer that serves CMS-0057-F APIs beside your core, then takes over domains when you choose.">
+  <meta property="og:description" content="Source-available core administration platform for health plans. Start with one workflow or the CMS-0057-F APIs, then replace your core one domain at a time.">
   <meta property="og:image" content="https://cloudhealthoffice.com/graphics/cloudhealthoffice/platform-capability-spine.jpg">
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://cloudhealthoffice.com/platform">
   <meta name="twitter:title" content="Sit CMS-0057-F Beside QNXT, Facets, or HealthEdge | Cloud Health Office">
-  <meta name="twitter:description" content="Source-available payer layer that serves CMS-0057-F APIs beside your core, then takes over domains when you choose.">
+  <meta name="twitter:description" content="Source-available core administration platform for health plans. Start with one workflow or the CMS-0057-F APIs, then replace your core one domain at a time.">
   <meta name="twitter:image" content="https://cloudhealthoffice.com/graphics/cloudhealthoffice/platform-capability-spine.jpg">
 
   <title>Sit CMS-0057-F Beside QNXT, Facets, or HealthEdge | Cloud Health Office</title>
@@ -419,8 +419,8 @@
         <h2>What Runs Today &mdash; and What Doesn't Yet.</h2>
         <p>This page documents the platform's building blocks. Availability differs by capability: some run today, while production integrations, SLAs, and customer validation remain scoped per engagement or on the roadmap. We'd rather draw that line clearly than blur it.</p>
         <p style="margin-top:16px;"><strong>Usable now:</strong> the claims adjudication, pricing, and fee-schedule engines are implemented and inspectable in the repository &mdash; including the free fee-schedule lookup and claims-repricing tools that run on the same code. So are shadow adjudication of a core's claims, retro rate reprocessing, and the Texas and California Medicaid pricing, encounter, third-party liability and reporting modules described below. All of them are tested on synthetic data, not yet at a live plan.</p>
-        <p style="margin-top:12px;"><strong>Scoped per engagement:</strong> payer deployments start with a CMS-0057-F compliance layer alongside your existing core, then modernize domain by domain on your timeline. Your system of record stays authoritative until you choose to cut over a domain. See <a href="/cms-0057f-compliance">CMS-0057-F deadlines and APIs</a> and <a href="/docs/benefit-plan-guide">benefit plan configuration</a>.</p>
-        <p style="margin-top:12px;"><strong>Not yet:</strong> paying providers. Payment runs, capitation and posting to the general ledger are partly built and have not been accepted at a live plan, so your core keeps paying providers while Cloud Health Office runs beside it.</p>
+        <p style="margin-top:12px;"><strong>Scoped per engagement:</strong> payer deployments start with one workflow or the CMS-0057-F APIs, then replace the core domain by domain on your timeline. Your system of record stays authoritative until you choose to cut over a domain. See <a href="/cms-0057f-compliance">CMS-0057-F deadlines and APIs</a> and <a href="/docs/benefit-plan-guide">benefit plan configuration</a>.</p>
+        <p style="margin-top:12px;"><strong>Not yet:</strong> paying providers. Payment runs, capitation and posting to the general ledger are partly built and have not been accepted at a live plan, so your core keeps paying providers until a plan moves payment over.</p>
         <p style="margin-top:12px;"><strong>Who connects it:</strong> we do. Your team gives us read access to the files your core already produces; we set up the daily drop and map your layouts. No in-house .NET or Kubernetes engineers are needed.</p>
         <p style="margin-top:12px;"><strong>Roadmap:</strong> subscription packaging, update cadences, and public production SLAs for the data and API services are still being completed.</p>
         <p style="margin-top:20px;">
@@ -438,7 +438,7 @@
           <article class="layers-card">
             <h3>Layer 1 &mdash; Foothold</h3>
             <p>What can we buy this year against the 1 Jan 2027 CMS-0057-F clock while QNXT, Facets, or HealthEdge stays the system of record?</p>
-            <p>CMS-0057-F FHIR APIs in your Azure, AWS, or GCP. Your core stays authoritative. Buy this against the 2027 mandate so the compliance spend is not a throwaway sidecar.</p>
+            <p>CMS-0057-F FHIR APIs in your Azure, AWS, or GCP. Your core stays authoritative. Buy this against the 2027 mandate so the compliance spend is the first piece of your next core.</p>
           </article>
           <article class="layers-card">
             <h3>Layer 2 &mdash; Domain cutover</h3>
@@ -448,7 +448,7 @@
           <article class="layers-card">
             <h3>Layer 3 &mdash; Core</h3>
             <p>When, if ever, is Cloud Health Office the claims ledger?</p>
-            <p>Cloud Health Office becomes the ledger for claims, benefits, and payments. Only when you choose. Not a big-bang HealthEdge-style program, and not a claim that a live QNXT book has already moved.</p>
+            <p>Cloud Health Office becomes the ledger for claims, benefits, and payments. Only when you choose. Not a big-bang program, and not a claim that a live QNXT book has already moved.</p>
           </article>
         </div>
         <p class="layers-constraint">Layer 3 is a path, not a completed QNXT replacement reference. Named cores remain adapter-based and configured per payer during onboarding. <a href="/workflows">The five workflows we take off your core &rarr;</a></p>
