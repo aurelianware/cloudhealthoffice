@@ -63,8 +63,28 @@ public class BulkExportControllerTests
     public async Task NoDefaultJobsCanBePolledOrCancelled()
     {
         var controller = Controller();
-        (await controller.ExportStatus("unknown", default)).Should().BeOfType<NotFoundObjectResult>();
-        (await controller.CancelExport("unknown", default)).Should().BeOfType<NotFoundObjectResult>();
+        ShouldBeFhirNotFound(await controller.ExportStatus("unknown", default));
+        ShouldBeFhirNotFound(await controller.CancelExport("unknown", default));
+    }
+
+    [Fact]
+    public async Task ACancelledJobTheWorkerAlreadyPurged_StillPollsAs404WithAnOperationOutcome()
+    {
+        // The worker purges a cancelled job on its next pass, after which the
+        // service no longer returns it. Inferno's Bulk Data cancel test polls
+        // after its DELETE and requires an OperationOutcome either way.
+        var service = new Mock<IBulkExportService>();
+        service.Setup(s => s.GetJobStatusAsync("purged", "tenant-a", default)).ReturnsAsync((BulkExportJob?)null);
+
+        ShouldBeFhirNotFound(await Controller(service.Object).ExportStatus("purged", default));
+    }
+
+    private static void ShouldBeFhirNotFound(IActionResult result)
+    {
+        var obj = result.Should().BeOfType<ObjectResult>().Subject;
+        obj.StatusCode.Should().Be(404);
+        obj.Value.Should().BeOfType<OperationOutcome>()
+            .Which.Issue.Should().ContainSingle(i => i.Code == OperationOutcome.IssueType.NotFound);
     }
 
     [Fact]
@@ -105,9 +125,9 @@ public class BulkExportControllerTests
             new BulkExportJob { JobId = "theirs", Status = BulkExportStatus.Complete, RequestedBy = "prov-2" });
         var controller = Controller(service.Object);
 
-        (await controller.ExportStatus("theirs", default)).Should().BeOfType<NotFoundObjectResult>();
-        (await controller.CancelExport("theirs", default)).Should().BeOfType<NotFoundObjectResult>();
-        (await controller.ExportFile("theirs", "Patient-1.ndjson", default)).Should().BeOfType<NotFoundObjectResult>();
+        ShouldBeFhirNotFound(await controller.ExportStatus("theirs", default));
+        ShouldBeFhirNotFound(await controller.CancelExport("theirs", default));
+        ShouldBeFhirNotFound(await controller.ExportFile("theirs", "Patient-1.ndjson", default));
         service.Verify(s => s.CancelJobAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         service.Verify(s => s.OpenFileAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }

@@ -227,8 +227,14 @@ public class BulkExportProviderAccessTests : IClassFixture<BulkExportProviderAcc
         (await client.GetAsync(status)).StatusCode.Should().Be(HttpStatusCode.NotFound,
             "Bulk Data 2.0: a cancelled export's status URL is 404");
 
+        // The purge that follows a cancel must not change the answer: Inferno's
+        // Bulk Data cancel test polls after its DELETE and needs a 404 with an
+        // OperationOutcome whether or not the worker has purged the job yet.
         await _host.Worker().PurgeAsync();
-        (await client.GetAsync(status)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var afterPurge = await client.GetAsync(status);
+        afterPurge.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var outcome = JsonDocument.Parse(await afterPurge.Content.ReadAsStringAsync());
+        outcome.RootElement.GetProperty("resourceType").GetString().Should().Be("OperationOutcome");
     }
 
     // ── patient and _typeFilter ──────────────────────────────────────────────
