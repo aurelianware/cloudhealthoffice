@@ -1252,7 +1252,7 @@ async function main() {
   if (process.env.LINES_ONLY) return listLines(steps);
   const voice = createVoice(OUT);
   if (voice.kind !== 'none') await mkdir(path.join(OUT, 'voice'), { recursive: true });
-  console.log(`Narration: ${voice.describe}`);
+  console.log(`Narration config: ${voice.describe}`); // the voice source and name, no claim data
 
   const headers = HEADERS;
 
