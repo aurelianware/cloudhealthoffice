@@ -94,11 +94,11 @@
 </div>
 </nav>
 <main id="main-content" tabindex="-1">
-<section id="shadow-adjudication" class="demo-video">
+<section id="shadow-adjudication" class="demo-video watch-page">
 <div class="wrap">
 <p class="eyebrow">Demo video · Shadow adjudication · Synthetic data</p>
 <h1>One shadow-adjudication finding, traced to the rate.</h1>
-<p class="lede">Cloud Health Office re-adjudicates the core's claims beside it and compares the answers. This video follows one seeded finding from the report down to the fee schedule line. Under two minutes, captioned, no sound needed.</p>
+<p class="lede">Under two minutes, captioned, no sound needed.</p>
 <figure class="video-frame">
 <!-- To publish a new take, run scripts/demo/walkthrough/publish-to-site.sh on the
      "Record demo walkthrough" artifact (shadow-adjudication). It replaces /media/demo/shadow-adjudication.mp4
@@ -115,10 +115,14 @@
 </div>
 </div>
 </section>
-<section id="shadow-adjudication-steps" class="tint" aria-labelledby="shadow-adjudication-steps-heading">
+<section id="shadow-adjudication-steps" aria-labelledby="shadow-adjudication-steps-heading">
 <div class="wrap">
-<p class="eyebrow">What the video shows</p>
-<h2 id="shadow-adjudication-steps-heading">From the report to the fee schedule.</h2>
+<!-- Kept short and collapsed on purpose: Google indexes a video only on a page whose
+     main purpose is that one video ("Video isn't on a watch page" in Search Console).
+     Same layout as /demo-call-tracking. -->
+<details>
+<summary><h2 id="shadow-adjudication-steps-heading" style="display:inline;font-size:1.1rem;">What the video shows</h2></summary>
+<p>Cloud Health Office re-adjudicates the core's claims beside it and compares the answers. This video follows one seeded finding from the report down to the fee schedule line.</p>
 <ol class="demo-steps">
 <li><strong>Last night's file drop.</strong> The core's claim file came in, and Cloud Health Office re-adjudicated every claim against the plan's fee schedule and compared the answers.</li>
 <li><strong>Every pricing difference is on one code,</strong> therapeutic exercise (97110), billed by one therapy provider.</li>
@@ -128,18 +132,18 @@
 <li><strong>The plan's 2026 fee schedule:</strong> $21.30 a unit. Cloud Health Office allows $42.60 for 2 units, so the core is $4.30 over on this line. The core is never changed.</li>
 </ol>
 <p class="lede">Next, watch <a href="/demo-claims-results">what the check returns, in dollars</a>, or <a href="/demo-rate-change">a retroactive rate change measured against paid claims</a>. Also watch <a href="/demo-call-tracking">call tracking: one member call to a grievance on its clock</a>. The demo plan, its claims and the 97110 rate change are seeded for the demonstration. See the full <a href="/demo">Texas Medicaid walkthrough</a>, or read how <a href="/claims-repricing">claims repricing</a> and a <a href="/services/cms-0057-f-cpcds-trial">trial on your own claims</a> work.</p>
-</div>
-</section>
-<section id="why-shadow-adjudication" aria-labelledby="why-shadow-adjudication-heading">
-<div class="wrap">
-<p class="eyebrow">Why a plan runs it</p>
-<h2 id="why-shadow-adjudication-heading">Three answers from one run.</h2>
+</details>
+<details id="why-shadow-adjudication">
+<summary><h2 id="why-shadow-adjudication-heading" style="display:inline;font-size:1.1rem;">Why a plan runs it</h2></summary>
+<p>Three answers from one run.</p>
 <ul class="demo-steps">
 <li><strong>Can a new core carry our claims?</strong> The run measures how much of your volume Cloud Health Office decides and how often it agrees with your core, and names the missing input for every claim it can't decide yet. A no-risk rehearsal before you move any function.</li>
 <li><strong>Where are we paying the wrong amount?</strong> Possible overpayments and underpayments, kept separate, in claims and dollars, with the stage, code and provider behind each.</li>
 <li><strong>Do our authorizations and claims agree?</strong> Claims denied for no authorization when one is on file, and claims paid without a valid one, with the authorization number behind each.</li>
 </ul>
 <p class="lede">The output is a worklist your claims team reviews and loads through its own adjustment process. Cloud Health Office never writes to the core. A Phase 1 engagement runs a fixed 90 days. It starts on 6 to 12 months of claims your core already paid (the free claims savings estimate uses one month), for findings within weeks, and can use the rest of the 90 days on your daily files if you want proof it can carry your core. <a href="/insights/cms-0057-f/why-shadow-adjudication">Read why plans run shadow adjudication</a>.</p>
+</details>
+<p style="margin-top:20px;">More videos: <a href="/demo-claims-results">what the check returns, in dollars</a> · <a href="/demo-rate-change">a retroactive rate change</a> · <a href="/#watch">all eight</a>.</p>
 </div>
 </section>
 </main>
