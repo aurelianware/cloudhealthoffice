@@ -55,6 +55,7 @@ PERMISSIONS = ["*:*", "users:manage", "roles:manage", "settings:manage", "operat
 TENANT = os.environ.get("TENANT_ID", "demo")
 CLAIMS_URL = os.environ.get("CLAIMS_URL", "http://localhost:5001")
 BENEFIT_URL = os.environ.get("BENEFIT_URL", "http://localhost:5002")
+VERIFY_URL = os.environ.get("VERIFY_URL", "http://localhost:5039")  # provider-verification-service
 FHIR_URL = os.environ.get("FHIR_URL", "http://localhost:5023")
 AUTH_URL = os.environ.get("AUTH_URL", "http://localhost:5006")
 PORTAL_URL = os.environ.get("PORTAL_URL", "http://localhost:8080")
@@ -246,12 +247,43 @@ def build_ai_demo_claim(template: dict, service_date: str, place_of_service: str
     return claim
 
 
+VERIFICATION_STATUS = ["Pending", "Verified", "VerifiedWithWarnings", "Failed", "Excluded", "Expired",
+                       "ManualReviewRequired"]
+INTEGRITY_RATING = ["Unknown", "Clear", "Advisory", "Caution", "Alert", "Blocked"]
+
+
+def _enum(value, names: list) -> str:
+    return names[value] if isinstance(value, int) and 0 <= value < len(names) else str(value)
+
+
 def provider_check(token: str, npi: str) -> tuple[bool, str | None]:
     """The federal exclusion (provider integrity) check the claim pipeline runs."""
     st, _, res = request("GET", f"{BENEFIT_URL}/api/v1/adjudication/provider-integrity/{npi}", token)
     if st == 200 and isinstance(res, dict) and res.get("passed") is True:
         return True, None
     return False, (res.get("denialReason") if isinstance(res, dict) else None) or f"HTTP {st}"
+
+
+def explain_provider_check(token: str, npi: str) -> None:
+    """Why the check didn't clear a provider, from provider-verification-service
+    itself: its status, rating and flags for the NPI (public NPPES data), and
+    whether its exclusion lists are on and loaded. Best effort: prints what it can."""
+    st, _, res = request("GET", f"{VERIFY_URL}/api/v1/providers/{npi}/integrity-score", token)
+    if st == 200 and isinstance(res, dict):
+        print(f"    verification: status {_enum(res.get('status'), VERIFICATION_STATUS)}, "
+              f"rating {_enum(res.get('rating'), INTEGRITY_RATING)}, score {res.get('compositeScore')}")
+        for flag in res.get("flags") or []:
+            print(f"      flag {flag.get('code')}: {str(flag.get('message') or '')[:200]}")
+    else:
+        print(f"    verification detail unavailable (HTTP {st}); is VERIFY_URL port-forwarded?")
+    st, _, res = request("GET", f"{VERIFY_URL}/api/v1/exclusions/status", token)
+    if st == 200 and isinstance(res, dict):
+        print(f"    exclusion lists: LEIE {'on' if res.get('leieEnabled') else 'off'}, "
+              f"SAM {'on' if res.get('samEnabled') else 'off'} ({res.get('samMode')})")
+        for d in res.get("datasets") or []:
+            print(f"      {d.get('source')}: {d.get('recordCount')} records, last sync {d.get('lastSuccessfulSyncAt')}"
+                  f"{', stale' if d.get('isStale') else ''}"
+                  f"{', last error: ' + str(d.get('lastError'))[:200] if d.get('lastError') else ''}")
 
 
 def find_templates(token: str, billing_npis: set | None = None) -> list[dict]:
@@ -332,6 +364,8 @@ def cmd_seed_ai_claim(args) -> int:
         template = candidates[0]
         passed, reason = provider_check(token, provider_npi)
         print(f"  provider check for the billing provider: {'passed' if passed else 'not passed (' + str(reason) + ')'}")
+        if not passed:
+            explain_provider_check(token, provider_npi)
     else:
         # Borrow the member and provider of an existing professional claim, but only
         # a provider that passes the federal exclusion check: the pipeline checks it
