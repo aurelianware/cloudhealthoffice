@@ -117,6 +117,12 @@ public class ShadowRunReport
 
     /// <summary>Decided claims CHO would still hold until it can screen their providers (PROVIDERSCREEN).</summary>
     public ShadowReasonRow HeldForProviderScreening { get; set; } = new();
+
+    /// <summary>Possible overpayments by plain-language reason (claims-service names each row), largest dollars first.</summary>
+    public List<ShadowReasonRow> OverpaymentsByCategory { get; set; } = new();
+
+    /// <summary>Possible underpayments by plain-language reason, largest dollars first.</summary>
+    public List<ShadowReasonRow> UnderpaymentsByCategory { get; set; } = new();
     public List<ShadowReasonRow> ByChoStage { get; set; } = new();
     public List<ShadowReasonRow> ByDenialCodes { get; set; } = new();
 

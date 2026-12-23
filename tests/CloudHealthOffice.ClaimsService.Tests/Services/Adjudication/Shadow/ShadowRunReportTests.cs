@@ -73,6 +73,118 @@ public class ShadowRunReportTests
     }
 
     [Fact]
+    public void FindingsByCategory_UsePlainWords_AndAddUpToTheMoneyBuckets()
+    {
+        var report = ShadowRunReportBuilder.Build(new ShadowAdjudicationRun(), Results());
+
+        // C4 (CHO denies as filed late, 60) outranks C2 (benefit difference, 30).
+        Assert.Equal(
+            ["Paid although filed after the deadline", "Paid more than the member's benefits allow"],
+            report.OverpaymentsByCategory.Select(r => r.Key));
+        Assert.Equal(report.CorePaidMore.Claims, report.OverpaymentsByCategory.Sum(r => r.Claims));
+        Assert.Equal(report.CorePaidMore.Amount, report.OverpaymentsByCategory.Sum(r => r.AbsolutePaidVariance));
+
+        var under = Assert.Single(report.UnderpaymentsByCategory);
+        Assert.Equal("Paid below the contract or fee schedule", under.Key);
+        Assert.Equal(report.CorePaidLess.Amount, under.AbsolutePaidVariance);
+    }
+
+    [Fact]
+    public void FindingsByCategory_ListEveryCategory_EvenPastTopN()
+    {
+        var results = Results();
+        results.Add(Decided("D1", ShadowDiscrepancyKind.OutcomeMismatch, "3333333333", -40m, choDenial: "18",
+            finding: "DuplicateClaim: Exact duplicate of claim C1"));
+
+        var report = ShadowRunReportBuilder.Build(new ShadowAdjudicationRun(), results, topN: 1);
+
+        Assert.Single(report.ByChoStage);
+        Assert.Equal(3, report.OverpaymentsByCategory.Count);
+        Assert.Equal(report.CorePaidMore.Amount, report.OverpaymentsByCategory.Sum(r => r.AbsolutePaidVariance));
+    }
+
+    [Theory]
+    [InlineData("18", "DuplicateClaim: Exact duplicate", ShadowFindingCategory.Duplicate)]
+    [InlineData("236", "NcciEdits: Column 2 code bundled", ShadowFindingCategory.Bundling)]
+    [InlineData("22", "ThirdPartyLiability: Other coverage on file", ShadowFindingCategory.OtherPayer)]
+    [InlineData("119", "BenefitCalculation: Visit limit reached", ShadowFindingCategory.BenefitLimit)]
+    [InlineData("197", "BenefitCalculation: Prior authorization required but not provided", ShadowFindingCategory.Authorization)]
+    [InlineData("242", "NetworkCredentialing: Not in network", ShadowFindingCategory.Network)]
+    [InlineData(null, "Pricing: Fee schedule rate applied", ShadowFindingCategory.Pricing)]
+    [InlineData(null, "CoordinationOfBenefits: Secondary payer", ShadowFindingCategory.OtherPayer)]
+    [InlineData(null, "SomeNewStage: Something else", ShadowFindingCategory.Other)]
+    public void AnOverpayment_IsCategorizedByCHOsDenialCode_ThenByStage(string? choDenial, string finding, string expected)
+    {
+        var result = Decided("X1", ShadowDiscrepancyKind.OutcomeMismatch, "1111111111", -50m,
+            choDenial: choDenial, finding: finding);
+
+        Assert.Equal(expected, ShadowFindingCategory.For(result));
+    }
+
+    [Fact]
+    public void AnUnderpayment_IsCategorizedByTheCoresDenial()
+    {
+        // The core denied as a duplicate; CHO found no earlier payment and would pay.
+        var result = new ShadowAdjudicationResult
+        {
+            ClaimNumber = "U1",
+            Kind = ShadowDiscrepancyKind.OutcomeMismatch,
+            CoreOutcome = ShadowOutcome.Denied,
+            ChoOutcome = ShadowOutcome.Paid,
+            CoreDenialCode = "18",
+            CorePaid = 0m,
+            ChoPaid = 45m,
+            PaidVariance = 45m,
+            AbsolutePaidVariance = 45m,
+        };
+
+        Assert.Equal(ShadowFindingCategory.Duplicate, ShadowFindingCategory.For(result));
+        Assert.Equal("Denied as a duplicate, but CHO found no earlier payment",
+            ShadowFindingCategory.Label(ShadowFindingCategory.Duplicate, overpayment: false));
+    }
+
+    [Fact]
+    public void AnAuthorizationDisagreement_IsItsOwnCategory_InBothDirections()
+    {
+        var paidWithoutAuth = Decided("A1", ShadowDiscrepancyKind.OutcomeMismatch, "1111111111", -300m,
+            choDenial: "197", finding: "BenefitCalculation: Prior authorization required but not provided");
+        var deniedWithAuthOnFile = new ShadowAdjudicationResult
+        {
+            ClaimNumber = "A2",
+            Kind = ShadowDiscrepancyKind.OutcomeMismatch,
+            CoreOutcome = ShadowOutcome.Denied,
+            ChoOutcome = ShadowOutcome.Paid,
+            CoreDenialCode = "15",
+            PaidVariance = 120m,
+            AbsolutePaidVariance = 120m,
+        };
+
+        var report = ShadowRunReportBuilder.Build(new ShadowAdjudicationRun(), [paidWithoutAuth, deniedWithAuthOnFile]);
+
+        Assert.Equal("Paid without the authorization the plan's policy requires", Assert.Single(report.OverpaymentsByCategory).Key);
+        Assert.Equal("Denied for authorization, but an approved one was on file", Assert.Single(report.UnderpaymentsByCategory).Key);
+    }
+
+    [Fact]
+    public void EveryCategory_HasALabel_InBothDirections()
+    {
+        string[] categories =
+        [
+            ShadowFindingCategory.Pricing, ShadowFindingCategory.Duplicate, ShadowFindingCategory.Bundling,
+            ShadowFindingCategory.OtherPayer, ShadowFindingCategory.Authorization, ShadowFindingCategory.BenefitLimit,
+            ShadowFindingCategory.Eligibility, ShadowFindingCategory.TimelyFiling, ShadowFindingCategory.Network,
+            ShadowFindingCategory.CodeValidity, ShadowFindingCategory.PlanEdit, ShadowFindingCategory.NotCovered,
+            ShadowFindingCategory.Benefits, ShadowFindingCategory.Other,
+        ];
+        var over = categories.Select(c => ShadowFindingCategory.Label(c, overpayment: true)).ToList();
+        var under = categories.Select(c => ShadowFindingCategory.Label(c, overpayment: false)).ToList();
+
+        Assert.Equal(categories.Length, over.Distinct().Count());
+        Assert.Equal(categories.Length, under.Distinct().Count());
+        Assert.DoesNotContain(over.Concat(under), l => l.Contains("Stage", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void TopN_LimitsEveryBreakdown()
     {
         var report = ShadowRunReportBuilder.Build(new ShadowAdjudicationRun(), Results(), topN: 1);

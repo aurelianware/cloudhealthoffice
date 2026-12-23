@@ -214,6 +214,24 @@
                         @Tile("Core paid less", Money(report.CorePaidLess.Amount), $"{report.CorePaidLess.Claims:N0} claims: possible underpayments")
                     </MudGrid>
 
+                    @if (report.OverpaymentsByCategory.Count > 0 || report.UnderpaymentsByCategory.Count > 0)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3" data-testid="shadow-findings-plain">
+                            <MudText Typo="Typo.subtitle1" Style="font-weight: 700;">What CHO found</MudText>
+                            <MudText Typo="Typo.body2" Class="mb-2">
+                                The differences above, by reason. Each claim is a lead for your team's review, with the core's answer and CHO's side by side, not a determination.
+                            </MudText>
+                            <MudGrid Spacing="3">
+                                <MudItem xs="12" md="6">
+                                    @CategoryTable("Possible overpayments", report.CorePaidMore, report.OverpaymentsByCategory, "shadow-overpayments-by-category")
+                                </MudItem>
+                                <MudItem xs="12" md="6">
+                                    @CategoryTable("Possible underpayments", report.CorePaidLess, report.UnderpaymentsByCategory, "shadow-underpayments-by-category")
+                                </MudItem>
+                            </MudGrid>
+                        </MudPaper>
+                    }
+
                     @if (report.Run.Skipped.Count > 0 || report.Run.Failed.Count > 0)
                     {
                         <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined" Class="mb-2" data-testid="shadow-skipped">
@@ -666,6 +684,36 @@
                 <MudText Typo="Typo.caption" Style="color: var(--cb-fg-text-55);">@note</MudText>
             </MudPaper>
         </MudItem>
+    };
+
+    private static RenderFragment CategoryTable(string title, ShadowMoneyBucket total, List<ShadowReasonRow> rows, string testId) => __builder =>
+    {
+        <MudText Typo="Typo.subtitle2" Style="font-weight: 700;">@title</MudText>
+        @if (rows.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Style="color: var(--cb-fg-text-55);" data-testid="@testId">None in this run.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Elevation="0" data-testid="@testId">
+                <thead><tr><th>Reason</th><th>Claims</th><th>Dollars</th></tr></thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td>@row.Key</td>
+                            <td>@row.Claims.ToString("N0", CultureInfo.InvariantCulture)</td>
+                            <td>@Money(row.AbsolutePaidVariance)</td>
+                        </tr>
+                    }
+                    <tr style="font-weight: 700;">
+                        <td>Total</td>
+                        <td>@total.Claims.ToString("N0", CultureInfo.InvariantCulture)</td>
+                        <td>@Money(total.Amount)</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        }
     };
 
     private static RenderFragment ReasonTable(string title, string keyHeader, IEnumerable<(ShadowReasonRow Row, string Label)> rows, string testId, bool money) => __builder =>
