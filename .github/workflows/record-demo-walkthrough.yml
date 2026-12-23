@@ -9,6 +9,10 @@ name: Record demo walkthrough
 # cases) and record `call-tracking` first, so a case opened from a call exists.
 # `documents` needs the same `seed`; the recording itself files fresh 275s
 # (`tx_demo.py seed-documents`) before it starts, so each take has one held.
+# `ai-examiner` submits a fresh synthetic NCCI claim (`cho_demo.py seed-ai-claim`,
+# one Claude call) and waits for its AI note before recording; the demo deploy
+# must have the AI examiner on, and approved demo claims must exist to borrow a
+# member and provider from. The recording resolves that claim.
 #
 # connect: port-forward (default) reaches the GKE demo's portal from the
 # runner with kubectl, as the Texas demo workflow does (Workload Identity
@@ -34,6 +38,7 @@ on:
           - claims-results
           - rate-change
           - documents
+          - ai-examiner
         default: prior-auth
       connect:
         description: "How the runner reaches the portal"
@@ -141,6 +146,17 @@ jobs:
             token="$(python3 ../gcp/cho_demo.py token)"
             echo "::add-mask::$token"
             { echo "CLAIMS_URL=http://localhost:5001"; echo "CHO_TOKEN=$token"; } >> "$GITHUB_ENV"
+          fi
+
+          if [ "$WALKTHROUGH" = ai-examiner ]; then
+            # A fresh synthetic NCCI claim for this take, and the token the
+            # recording uses to read its AI examination record.
+            ( while true; do kubectl port-forward -n cloudhealthoffice svc/claims-service 5001:80 >/dev/null 2>&1 || true; sleep 1; done ) &
+            for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && break; sleep 2; done
+            CLAIMS_URL=http://localhost:5001 python3 ../gcp/cho_demo.py seed-ai-claim --id-file "$RUNNER_TEMP/ai-claim-id"
+            token="$(python3 ../gcp/cho_demo.py token)"
+            echo "::add-mask::$token"
+            { echo "CLAIMS_URL=http://localhost:5001"; echo "CHO_TOKEN=$token"; echo "AI_CLAIM_ID=$(cat "$RUNNER_TEMP/ai-claim-id")"; } >> "$GITHUB_ENV"
           fi
 
       - name: Record

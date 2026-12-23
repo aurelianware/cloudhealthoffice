@@ -272,6 +272,9 @@ def cmd_seed_ai_claim(args) -> int:
         print(f"  submission refused (HTTP {status}): {str(created)[:600]}")
         return 1
     claim_id = created.get("id")
+    if args.id_file:
+        with open(args.id_file, "w", encoding="utf-8") as f:
+            f.write(str(claim_id))
     print(f"  submitted {number} (id {claim_id}), reusing an approved demo claim's member and provider")
 
     current = created
@@ -723,6 +726,7 @@ def main() -> int:
     ai_claim.add_argument("--service-date", help="YYYY-MM-DD (default: three days ago)")
     ai_claim.add_argument("--pos", default="21", help="place of service (default 21, inpatient hospital)")
     ai_claim.add_argument("--dry-run", action="store_true", help="print the claim and send nothing")
+    ai_claim.add_argument("--id-file", help="write the submitted claim's id to this file (the recorder reads it)")
     ai_claim.set_defaults(func=cmd_seed_ai_claim)
     sub.add_parser("adapter-status").set_defaults(func=cmd_adapter_status)
     sub.add_parser("seed-auths").set_defaults(func=cmd_seed_auths)

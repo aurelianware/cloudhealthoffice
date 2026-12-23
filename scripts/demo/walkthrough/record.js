@@ -21,7 +21,9 @@
 // -> metrics) and shadow-adjudication (report -> discrepancy CSV -> claim line
 // -> fee schedule), and call-tracking (a member call -> linked claim and its
 // note -> grievance opened from the call -> member service cases), and documents
-// (`tx_demo.py seed-documents` too, which the workflow runs). cms0057-prior-auth also calls CRD directly, as an EHR
+// (`tx_demo.py seed-documents` too, which the workflow runs). ai-examiner needs a
+// fresh claim from `cho_demo.py seed-ai-claim`, its id in AI_CLAIM_ID, and
+// CLAIMS_URL and CHO_TOKEN (the workflow sets all three). cms0057-prior-auth also calls CRD directly, as an EHR
 // would: set CRD_URL to fhir-service (http://localhost:5023 through
 // `demo.sh connect`) and CHO_TOKEN to `python3 scripts/demo/gcp/cho_demo.py token`.
 
@@ -1076,6 +1078,126 @@ const DOCUMENTS = [
     caption: 'Synthetic data only. No real patient, provider or plan.' },
 ];
 
+// ── AI claims examiner (synthetic NCCI bundling claim) ──────────────────────
+// One claim from the AI examiner demo script: the work queue's AI column, the
+// advisory note on the claim, the lines it is about, the examiner upholding
+// the bundling edit, the agreement CHO records, and the immutable AI record.
+// The workflow submits the claim first (`cho_demo.py seed-ai-claim`) and passes
+// its id as AI_CLAIM_ID, with CLAIMS_URL and CHO_TOKEN for the AI record.
+// Recording resolves that claim, so each take needs a fresh one.
+const AI_CLAIM_ID = process.env.AI_CLAIM_ID || '';
+
+async function aiFetch(pathAndQuery) {
+  const res = await fetch(`${process.env.CLAIMS_URL}${pathAndQuery}`, {
+    headers: { Authorization: `Bearer ${process.env.CHO_TOKEN}`, 'X-Tenant-ID': TENANT, Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`claims-service answered HTTP ${res.status} for ${pathAndQuery.split('?')[0]}`);
+  return res.json();
+}
+
+async function aiQueueRow(page) {
+  if (!AI_CLAIM_ID) throw new Error('AI_CLAIM_ID is not set; run cho_demo.py seed-ai-claim first');
+  await page.locator('text=NCCI/MUE Edit Failures').first().click();
+  await page.waitForTimeout(1500);
+  // The queue lists the oldest first; the demo claim is new, so flip the order if it isn't on the page.
+  const row = page.locator(`tbody tr:has(a[href*="${encodeURIComponent(AI_CLAIM_ID)}"])`).first();
+  if (!(await row.count())) {
+    await page.locator('th', { hasText: 'Days in Queue' }).locator('.mud-table-sort-label').first().click();
+    await page.waitForTimeout(1500);
+  }
+  await highlight(row);
+  return row;
+}
+
+async function aiHoverAdvisory(page) {
+  const row = await aiQueueRow(page);
+  await row.locator('td[data-label="AI Advisory"] .mud-chip').first().hover();
+  await page.waitForTimeout(1500);
+}
+
+const aiPanel = (page) => page.locator('.mud-paper', { hasText: 'AI Claims Examiner Advisory' }).last();
+
+async function aiOpenClaim(page) {
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(AI_CLAIM_ID)}/summary`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await highlight(aiPanel(page));
+}
+
+async function aiShowAdvice(page) {
+  await highlight(aiPanel(page).locator('text=Decision support only').first());
+}
+
+async function aiShowLines(page) {
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(AI_CLAIM_ID)}/lines`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await scrollTo(page, '[data-testid="claim-tab-lines"]');
+}
+
+async function aiUphold(page) {
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(AI_CLAIM_ID)}/edits`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await highlight(page.locator('[data-testid="edit-row"]').filter({ hasText: 'NE001' }));
+  await page.waitForTimeout(2500);
+  await page.locator('[data-testid="finish"]').first().click();
+  await page.locator('[data-testid="finish-summary"]').first().waitFor({ timeout: 15000 });
+  await highlight(page.locator('[data-testid="finish-summary"]'));
+  await page.waitForTimeout(2500);
+  await page.locator('[data-testid="finish-confirm"]').first().click();
+  await page.locator('[data-testid="finish-summary"]').first().waitFor({ state: 'detached', timeout: 30000 });
+  await page.waitForTimeout(2000);
+}
+
+async function aiShowAgreement(page) {
+  await page.goto(`${BASE_URL}/claims/${encodeURIComponent(AI_CLAIM_ID)}/summary`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
+  await highlight(page.locator('.mud-paper', { hasText: 'AI advisory feedback' }).last());
+}
+
+async function aiShowRecord(page) {
+  const audit = await aiFetch(`/api/claims/${encodeURIComponent(AI_CLAIM_ID)}/ai-examination/audit`);
+  const run = Array.isArray(audit) ? audit[0] : audit; // newest first
+  if (!run) throw new Error('no AI examination record for the claim');
+  const rows = [
+    ['Recommendation', run.recommendedDisposition],
+    ['Confidence', `${Math.round((run.confidenceScore || 0) * 100)}%`],
+    ['NCCI edit', `${run.ruleId || ''} ${run.column1Code || ''} / ${run.column2Code || ''}`],
+    ['Model', run.modelId],
+    ['Prompt version', run.promptVersion],
+    ['Generated', run.generatedAt],
+    ['Examiner', run.examinerAgreement ? `${run.examinerAgreement} by ${run.examinerUserId || 'examiner'}` : 'no decision recorded'],
+    ['Decided', run.examinerActedAt || ''],
+  ].map(([k, v]) => `<tr><td style="padding:8px 24px 8px 0;color:#9fb6cf">${escapeHtml(k)}</td><td style="padding:8px 0">${escapeHtml(v ?? '')}</td></tr>`).join('');
+  await page.setContent(`<!doctype html><html><body style="margin:0;height:100vh;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;background:#0f2742;color:#fff;font-family:system-ui,sans-serif">
+    <div style="font-size:30px;font-weight:700;margin-bottom:6px">AI examination record</div>
+    <div style="font-size:18px;color:#cfe0f2;margin-bottom:24px">Kept unchanged for every AI run; only the examiner's decision is added, once</div>
+    <table style="font-size:22px;border-collapse:collapse">${rows}</table></body></html>`);
+}
+
+const AI_EXAMINER = [
+  { card: ['An AI claims examiner that a person oversees',
+    'One synthetic NCCI bundling claim on Cloud Health Office. Every record shown is invented.'],
+    caption: 'Synthetic data. The AI advises; a claims examiner decides.' },
+  { path: '/work-queues', action: aiQueueRow, mayMentionNotFound: true,
+    caption: 'Bundling edits fill a claims team\'s work queue. In Cloud Health Office, an AI examiner reads each claim first.' },
+  { path: null, action: aiHoverAdvisory, mayMentionNotFound: true,
+    caption: 'Before anyone opens this claim, the examiner already has a recommendation and the reason behind it.' },
+  { path: null, action: aiOpenClaim, mayMentionNotFound: true,
+    caption: 'The recommendation in plain words: what to do, how sure it is, and the NCCI policy it relied on.' },
+  { path: null, action: aiShowAdvice, mayMentionNotFound: true,
+    caption: 'It\'s advice. The claim is still pended, and the AI never pays or denies a claim.' },
+  { path: null, action: aiShowLines, mayMentionNotFound: true,
+    caption: 'The examiner checks it against the claim: an appendectomy and a lysis of adhesions, the same day, no 59 or X modifier.' },
+  { path: null, captionFirst: true, action: aiUphold, mayMentionNotFound: true,
+    caption: 'The examiner upholds the bundling edit. The provider can resubmit with the operative note and the right modifier.' },
+  { path: null, action: aiShowAgreement, mayMentionNotFound: true,
+    caption: 'Cloud Health Office records whether the examiner agreed with the AI, who decided, and when.' },
+  { path: null, action: aiShowRecord, mayMentionNotFound: true,
+    caption: 'Every AI recommendation is kept with the model and prompt that produced it, so a plan can measure how often examiners agree.' },
+  { card: ['The AI sees codes, dates and amounts, never a member\'s name or address',
+    'For a live plan it stays off until a business associate agreement with Anthropic is signed. Cloud Health Office · cloudhealthoffice.com'],
+    caption: 'To see what CHO finds on your own claims, ask for a free claims savings estimate.' },
+];
+
 const WALKTHROUGHS = {
   'prior-auth': PRIOR_AUTH, 'full-tour': FULL_TOUR, texas: TEXAS,
   'cms0057-prior-auth': CMS0057_PA, 'shadow-adjudication': SHADOW,
@@ -1084,6 +1206,7 @@ const WALKTHROUGHS = {
   'claims-results': RESULTS,
   'rate-change': RATE_CHANGE,
   documents: DOCUMENTS,
+  'ai-examiner': AI_EXAMINER,
 };
 
 async function showCaption(page, text, index, total) {
