@@ -486,6 +486,16 @@ body.ent .video-frame video {
   box-shadow: 0 12px 32px rgba(11, 31, 51, 0.14);
 }
 body.ent .video-frame figcaption { margin-top: 12px; font-size: 15px; color: var(--cho-body); }
+/* Watch pages (one video per page): keep the video in the first screen on desktop and phones.
+   Google indexes a video only where it is the page's main content. */
+body.ent section.demo-video.watch-page { padding: 32px 0 48px; }
+body.ent .watch-page h1 { margin-top: 8px; font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.15; max-width: 900px; }
+body.ent .watch-page .lede { margin-top: 8px; font-size: 1.05rem; }
+body.ent .watch-page .video-frame { margin-top: 20px; }
+@media (max-width: 640px) {
+  body.ent section.demo-video.watch-page { padding-top: 20px; }
+  body.ent .watch-page .video-frame { margin-top: 16px; }
+}
 body.ent .demo-steps { margin: 32px 0 0; padding-left: 1.4em; max-width: 780px; color: var(--cho-body); }
 body.ent .demo-steps li { margin-top: 12px; padding-left: 4px; }
 body.ent .demo-steps strong { color: var(--cho-ink); }
