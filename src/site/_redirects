@@ -24,3 +24,9 @@
 # docs.html and docs/index.html both exist, so Pages would serve /docs and
 # /docs/ as two 200 pages. /docs is canonical (its <link rel="canonical">).
 /docs/  /docs  301
+
+# /openapi/ is a folder of YAML files (copied in by build.mjs for the API
+# explorer) with no index page, so the folder address itself 404ed in Search
+# Console. Send it to the page that renders those specs.
+/openapi/  /api-explorer  301
+/openapi   /api-explorer  301

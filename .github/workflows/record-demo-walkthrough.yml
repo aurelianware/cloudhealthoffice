@@ -152,9 +152,12 @@ jobs:
             # A fresh synthetic NCCI claim for this take. The Record step mints
             # its own token to read the AI examination record, so no token
             # passes through the environment file or the log.
+            # benefit-plan-service answers the provider exclusion check, so the
+            # claim borrows a provider that won't pend it for provider review.
             ( while true; do kubectl port-forward -n cloudhealthoffice svc/claims-service 5001:80 >/dev/null 2>&1 || true; sleep 1; done ) &
-            for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && break; sleep 2; done
-            CLAIMS_URL=http://localhost:5001 python3 ../gcp/cho_demo.py seed-ai-claim --id-file "$RUNNER_TEMP/ai-claim-id"
+            ( while true; do kubectl port-forward -n cloudhealthoffice svc/benefit-plan-service 5002:80 >/dev/null 2>&1 || true; sleep 1; done ) &
+            for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:5001/health/live && curl -s -o /dev/null http://localhost:5002/health/live && break; sleep 2; done
+            CLAIMS_URL=http://localhost:5001 BENEFIT_URL=http://localhost:5002 python3 ../gcp/cho_demo.py seed-ai-claim --id-file "$RUNNER_TEMP/ai-claim-id"
             { echo "CLAIMS_URL=http://localhost:5001"; echo "AI_CLAIM_ID=$(cat "$RUNNER_TEMP/ai-claim-id")"; } >> "$GITHUB_ENV"
           fi
 
