@@ -246,86 +246,56 @@ def build_ai_demo_claim(template: dict, service_date: str, place_of_service: str
     return claim
 
 
-def cmd_seed_ai_claim(args) -> int:
-    token = mint_token()
-    heading("A synthetic NCCI bundling claim for the AI examiner")
-    # Borrow the member and provider of an existing professional claim, but only
-    # a provider that passes the federal exclusion check: the pipeline checks it
-    # before the NCCI edit, and an unverified provider pends the claim for
-    # provider review (MEDREVIEW), which the AI examiner never sees.
+def provider_check(token: str, npi: str) -> tuple[bool, str | None]:
+    """The federal exclusion (provider integrity) check the claim pipeline runs."""
+    st, _, res = request("GET", f"{BENEFIT_URL}/api/v1/adjudication/provider-integrity/{npi}", token)
+    if st == 200 and isinstance(res, dict) and res.get("passed") is True:
+        return True, None
+    return False, (res.get("denialReason") if isinstance(res, dict) else None) or f"HTTP {st}"
+
+
+def find_templates(token: str, billing_npis: set | None = None) -> list[dict]:
+    """Adjudicated professional claims to borrow a member (and provider) from,
+    one per billing/rendering pair; only those billed by billing_npis if given."""
     candidates, seen = [], set()
     for wanted in ("status=Approved&", "status=Paid&", "status=PartiallyPaid&", ""):
         status, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?{wanted}pageSize=50", token)
         for c in found if status == 200 and isinstance(found, list) else []:
             npis = (c.get("billingProviderNPI"), c.get("serviceProviderNPI") or c.get("billingProviderNPI"))
+            if billing_npis is not None and npis[0] not in billing_npis:
+                continue
             if c.get("claimType") in (1, "Professional") and c.get("memberId") and npis[0] and npis not in seen:
                 seen.add(npis)
                 candidates.append(c)
-    if not candidates:
-        print(f"  no professional claim to borrow a member and provider from (HTTP {status}).")
-        print("  Load demo claims first (run-mcc.sh, or the Texas demo's seed).")
-        return 1
+    return candidates
 
-    template, last_reason, checked = None, None, {}
-    for c in candidates[:15]:
-        ok = True
-        for npi in {c.get("billingProviderNPI"), c.get("serviceProviderNPI") or c.get("billingProviderNPI")}:
-            if npi not in checked:
-                st, _, res = request("GET", f"{BENEFIT_URL}/api/v1/adjudication/provider-integrity/{npi}", token)
-                passed = st == 200 and isinstance(res, dict) and res.get("passed") is True
-                if not passed:
-                    last_reason = (res.get("denialReason") if isinstance(res, dict) else None) or f"HTTP {st}"
-                checked[npi] = passed
-            ok = ok and checked[npi]
-        if ok:
-            template = c
-            break
-    if template is None:
-        # The demo's NPIs are invented, so NPPES never knows them and the check can't
-        # clear them. A demo deployed with skip_provider_check turns the stage off;
-        # submit anyway, and the pend check below says so if it is still on.
-        print(f"  none of the {len(checked)} demo providers checked passes the federal exclusion check")
-        print(f"  ({last_reason}); submitting anyway, which works only when the demo was")
-        print("  deployed with skip_provider_check.")
-        template = candidates[0]
 
-    # Each take needs a service date the member has no claim on yet: an earlier
-    # take's claim (same member, provider, codes and charges) would make this one
-    # an exact duplicate, which is denied before the NCCI edit gets a say.
-    today = None
-    if not args.service_date:
-        for days_back in range(3, 91):
-            day = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days_back * 86400))
-            query = urllib.parse.urlencode({"memberId": template["memberId"], "serviceDateFrom": day,
-                                            "serviceDateTo": day, "pageSize": 1})
-            st, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?{query}", token)
-            if st == 200 and isinstance(found, list) and not found:
-                today = day
-                break
-        if today is None:
-            print("  no free service date in the last 90 days for the borrowed member; pass --service-date.")
-            return 1
-    number = "AIDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
-    claim = build_ai_demo_claim(template, args.service_date or today, args.pos, number)
-    if args.dry_run:
-        # The member and provider come from a stored claim and are not printed.
-        print(f"  would submit {number}: place of service {args.pos}, service date {args.service_date or today}")
-        for d in AI_DEMO_DIAGNOSES:
-            print(f"    diagnosis {d['pointerNumber']}: {d['code']} {d['description']}")
-        for i, (code, text, charge, pointers) in enumerate(AI_DEMO_LINES, start=1):
-            print(f"    line {i}: {code} {text}, {money(charge)}, no modifier, diagnosis {pointers}")
-        return 0
+def free_service_date(token: str, member_id: str) -> str | None:
+    """The latest day, three or more days back, with no claim for the member: an
+    earlier take's claim (same member, provider, codes and charges) would make a
+    new one an exact duplicate, which is denied before any edit gets a say."""
+    for days_back in range(3, 91):
+        day = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days_back * 86400))
+        query = urllib.parse.urlencode({"memberId": member_id, "serviceDateFrom": day,
+                                        "serviceDateTo": day, "pageSize": 1})
+        st, _, found = request("GET", f"{CLAIMS_URL}/api/claims/search?{query}", token)
+        if st == 200 and isinstance(found, list) and not found:
+            return day
+    return None
 
+
+def submit_and_adjudicate(token: str, claim: dict, id_file: str | None = None):
+    """Submit a claim, wait for adjudication and print the outcome. Returns
+    (claim id, claim, status name, pend details), or None if it was refused."""
     status, _, created = request("POST", f"{CLAIMS_URL}/api/claims", token, claim)
     if status not in (200, 201) or not isinstance(created, dict):
         print(f"  submission refused (HTTP {status}): {str(created)[:600]}")
-        return 1
+        return None
     claim_id = created.get("id")
-    if args.id_file:
-        with open(args.id_file, "w", encoding="utf-8") as f:
+    if id_file:
+        with open(id_file, "w", encoding="utf-8") as f:
             f.write(str(claim_id))
-    print(f"  submitted {number} (id {claim_id}), reusing an approved demo claim's member and provider")
-
+    print(f"  submitted {claim.get('claimNumber')} (id {claim_id})")
     current = created
     for _ in range(60):
         status, _, current = request("GET", f"{CLAIMS_URL}/api/claims/{claim_id}", token)
@@ -341,10 +311,79 @@ def cmd_seed_ai_claim(args) -> int:
     result = current.get("adjudicationResult") if isinstance(current, dict) else None
     if state in ("Deny", "Denied") and isinstance(result, dict):
         print(f"  denied: {result.get('denialReasonCode') or '(no code)'} {str(result.get('denialReason') or '')[:300]}")
+    return claim_id, current, state, pend
+
+
+def cmd_seed_ai_claim(args) -> int:
+    token = mint_token()
+    heading("A synthetic NCCI bundling claim for the AI examiner")
+    provider_npi = getattr(args, "provider_npi", None)
+    member_from = getattr(args, "member_from_npis", None)
+    billing_npis = set(member_from.split(",")) if member_from else None
+    candidates = find_templates(token, billing_npis)
+    if not candidates:
+        print("  no professional claim to borrow a member from.")
+        print("  Load demo claims first (run-mcc.sh, or the Texas demo's seed).")
+        return 1
+
+    if provider_npi:
+        # A named provider (the Texas demo's verified facility) bills the claim;
+        # the borrowed claim only supplies the member.
+        template = candidates[0]
+        passed, reason = provider_check(token, provider_npi)
+        print(f"  provider check for the billing provider: {'passed' if passed else 'not passed (' + str(reason) + ')'}")
+    else:
+        # Borrow the member and provider of an existing professional claim, but only
+        # a provider that passes the federal exclusion check: the pipeline checks it
+        # before the NCCI edit, and an unverified provider pends the claim for
+        # provider review (MEDREVIEW), which the AI examiner never sees.
+        template, last_reason, checked = None, None, {}
+        for c in candidates[:15]:
+            ok = True
+            for npi in {c.get("billingProviderNPI"), c.get("serviceProviderNPI") or c.get("billingProviderNPI")}:
+                if npi not in checked:
+                    checked[npi], reason = provider_check(token, npi)
+                    last_reason = reason or last_reason
+                ok = ok and checked[npi]
+            if ok:
+                template = c
+                break
+        if template is None:
+            # The demo's NPIs are invented, so NPPES never knows them and the check can't
+            # clear them. A demo deployed with skip_provider_check turns the stage off;
+            # submit anyway, and the pend check below says so if it is still on.
+            print(f"  none of the {len(checked)} demo providers checked passes the federal exclusion check")
+            print(f"  ({last_reason}); submitting anyway, which works only when the demo was")
+            print("  deployed with skip_provider_check.")
+            template = candidates[0]
+
+    today = args.service_date or free_service_date(token, template["memberId"])
+    if today is None:
+        print("  no free service date in the last 90 days for the borrowed member; pass --service-date.")
+        return 1
+    number = "AIDEMO-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
+    claim = build_ai_demo_claim(template, today, args.pos, number)
+    if provider_npi:
+        claim["billingProviderNPI"] = claim["serviceProviderNPI"] = provider_npi
+        claim["billingProviderName"] = getattr(args, "provider_name", None) or claim.get("billingProviderName")
+    if args.dry_run:
+        # The member and provider come from a stored claim and are not printed.
+        print(f"  would submit {number}: place of service {args.pos}, service date {today}")
+        for d in AI_DEMO_DIAGNOSES:
+            print(f"    diagnosis {d['pointerNumber']}: {d['code']} {d['description']}")
+        for i, (code, text, charge, pointers) in enumerate(AI_DEMO_LINES, start=1):
+            print(f"    line {i}: {code} {text}, {money(charge)}, no modifier, diagnosis {pointers}")
+        return 0
+
+    submitted = submit_and_adjudicate(token, claim, args.id_file)
+    if submitted is None:
+        return 1
+    claim_id, current, state, pend = submitted
     if state != "Pended" or str(pend.get("pendCode", "")).upper() != "NCCI":
         print("  The claim didn't pend on the NCCI edit, so the AI examiner won't see it.")
         if pend.get("pendCode") == "MEDREVIEW":
-            print("  MEDREVIEW is the provider exclusion check: redeploy the demo with skip_provider_check ticked.")
+            print("  MEDREVIEW is the provider exclusion check: use the Texas demo's ai-claim (a verified")
+            print("  facility bills it), or redeploy the demo with skip_provider_check ticked.")
         else:
             print("  Check the tenant's NCCI mode (pend for review) and its NCCI table for 44950/44005.")
         return 1
@@ -784,6 +823,9 @@ def main() -> int:
     ai_claim.add_argument("--pos", default="21", help="place of service (default 21, inpatient hospital)")
     ai_claim.add_argument("--dry-run", action="store_true", help="print the claim and send nothing")
     ai_claim.add_argument("--id-file", help="write the submitted claim's id to this file (the recorder reads it)")
+    ai_claim.add_argument("--provider-npi", help="bill the claim from this NPI (default: the borrowed claim's provider)")
+    ai_claim.add_argument("--provider-name", help="billing provider name for --provider-npi")
+    ai_claim.add_argument("--member-from-npis", help="borrow the member only from claims billed by these NPIs (comma list)")
     ai_claim.set_defaults(func=cmd_seed_ai_claim)
     sub.add_parser("adapter-status").set_defaults(func=cmd_adapter_status)
     sub.add_parser("seed-auths").set_defaults(func=cmd_seed_auths)

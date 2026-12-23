@@ -16,6 +16,8 @@
 #   ./scripts/demo/texas/demo.sh clocks    # today's Texas PA requests only, fresh (before a showing)
 #   ./scripts/demo/texas/demo.sh appeals   # sample appeals, a grievance and an acknowledgment letter (seed does this)
 #   ./scripts/demo/texas/demo.sh documents # 275 records on the payment dispute, and one 275 held for filing (after seed)
+#   ./scripts/demo/texas/demo.sh caught [NPI]  # a claim the federal exclusion check stops: the invented flagged
+#                                              # facility, or (live demos only) an NPI from today's exclusion list
 #   ./scripts/demo/texas/demo.sh status    # nodes, pods and what it is costing
 #   ./scripts/demo/texas/demo.sh down      # remove the node: back to near-zero cost
 #
@@ -326,6 +328,19 @@ cmd_appeals() {
 # dispute (and linked to its claim) beside its acknowledgment letter, and a 275
 # that no claim has announced, held for filing. Needs "seed" (claims, appeals).
 # Each take of the walkthrough files the held one; run this again for the next.
+cmd_caught() {
+  need python3 curl
+  local own; own=$(open_ports)
+  local rc=0
+  if [[ -n "${1:-}" ]]; then
+    python3 "$HERE/tx_demo.py" caught-claim --npi "$1" || rc=$?
+  else
+    python3 "$HERE/tx_demo.py" caught-claim || rc=$?
+  fi
+  [[ -z "$own" ]] || kill "$own" 2>/dev/null || true
+  return "$rc"
+}
+
 cmd_documents() {
   need python3 curl
   local own; own=$(open_ports)
@@ -399,5 +414,6 @@ case "${1:-}" in
   appeals) cmd_appeals ;;
   documents) cmd_documents ;;
   codesets) cmd_codesets ;;
-  *) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  caught) cmd_caught "${2:-}" ;;
+  *) sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
