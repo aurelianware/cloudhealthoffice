@@ -428,6 +428,7 @@
 <a href="/cms-0057f-compliance">CMS-0057-F compliance</a>
 <a href="/services/call-tracking">Call tracking</a>
 <a href="/services/appeals-grievances">Appeals &amp; grievances</a>
+<a href="/services/claims-audit-software">Paid-claims checks</a>
 <a href="/claims-repricing">Claims repricing</a>
 <a href="/incremental-modernization">Incremental modernization</a>
 <a href="/health-plan-software-options">Comparing your options</a>
@@ -488,12 +489,13 @@
   <main id="main-content">
     <header class="trust-hero">
       <div class="trust-hero__inner">
-        <div class="trust-eyebrow">Public assurance center &middot; Updated July 2026</div>
+        <div class="trust-eyebrow">Public assurance center &middot; Updated December 2026</div>
         <h1>Trust starts with <span>clear boundaries.</span></h1>
         <p class="trust-hero__summary">
-          Cloud Health Office is source-available payer infrastructure, not a black-box certification claim.
-          This page distinguishes controls visible in the repository, reference deployment patterns, customer
-          responsibilities, cloud-provider assurance, and the work required before production PHI processing.
+          Cloud Health Office reads the files your core already produces through read-only access and writes
+          nothing back. You can evaluate it on synthetic data, with no real PHI, and run it in your own cloud or
+          ours. Security checks run in the public repository, where your team can read them. Below, this page
+          separates what is implemented, what is a reference pattern, what your team owns, and what is not claimed.
         </p>
         <div class="trust-actions">
           <a href="/docs/architecture" class="button">Inspect the architecture &rarr;</a>
@@ -502,8 +504,8 @@
 
         <div class="trust-proof-grid" aria-label="Trust principles">
           <div class="trust-proof">
-            <strong>Source visible</strong>
-            <span>Security-sensitive implementation and infrastructure patterns can be inspected in the public repository.</span>
+            <strong>Read-only beside your core</strong>
+            <span>It reads the files your core already produces. Nothing is written back to your core.</span>
           </div>
           <div class="trust-proof">
             <strong>Synthetic by default</strong>
@@ -514,8 +516,8 @@
             <span>Customer-controlled deployment boundaries keep infrastructure, identity, keys, and data ownership explicit.</span>
           </div>
           <div class="trust-proof">
-            <strong>No borrowed badges</strong>
-            <span>Azure certifications apply to Microsoft's audited environment; they are not presented as Aurelianware certifications.</span>
+            <strong>Checks in the open</strong>
+            <span>Dependency, secret, container and code scans run in the public repository, alongside the source your team can inspect.</span>
           </div>
         </div>
       </div>
@@ -551,7 +553,7 @@
           <article class="status-card">
             <span class="status-badge status-badge--muted">Not currently claimed</span>
             <h3>Aurelianware certifications</h3>
-            <p>This site does not claim that Aurelianware or Cloud Health Office currently holds SOC 2 Type II or HITRUST certification.</p>
+            <p>This site does not claim that Aurelianware or Cloud Health Office currently holds SOC 2 Type II or HITRUST certification. Azure certifications apply to Microsoft's audited environment, not to Aurelianware.</p>
           </article>
           <article class="status-card">
             <span class="status-badge status-badge--gold">Contractual</span>

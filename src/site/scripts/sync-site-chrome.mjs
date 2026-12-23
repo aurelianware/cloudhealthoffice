@@ -28,6 +28,7 @@ const NAV_GROUPS = [
     ['/cms-0057f-compliance', 'CMS-0057-F compliance'],
     ['/services/call-tracking', 'Call tracking'],
     ['/services/appeals-grievances', 'Appeals &amp; grievances'],
+    ['/services/claims-audit-software', 'Paid-claims checks'],
     ['/claims-repricing', 'Claims repricing'],
     ['/incremental-modernization', 'Incremental modernization'],
     ['/health-plan-software-options', 'Comparing your options']
