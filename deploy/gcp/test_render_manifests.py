@@ -110,6 +110,20 @@ def test_ai_examiner_is_off_unless_requested():
     assert env(on["claims-service"])["Adjudication__Enforcement__AiMode"] == "BestEffort"
 
 
+def test_ai_examiner_reaches_claims_service_on_its_service_port():
+    # The examiner reads the claim and writes its recommendation back through
+    # the claims-service Service; the container port (8080) is not exposed there.
+    docs = render("--ai-examiner")
+    service = next(d for d in docs if d["kind"] == "Service" and d["metadata"]["name"] == "claims-service")
+    ports = {p["port"] for p in service["spec"]["ports"]}
+    config = next(d for d in docs if d["kind"] == "ConfigMap"
+                  and d["metadata"]["name"] == "claims-examiner-service-config")["data"]
+    url = config["Services__ClaimsService"]
+    host_port = url.split("://", 1)[1].split("/", 1)[0]
+    port = int(host_port.split(":", 1)[1]) if ":" in host_port else 80
+    assert port in ports, url
+
+
 def test_kafka_bootstrap_is_set_on_every_service():
     for name, dep in deployments(render()).items():
         assert env(dep)["Kafka__BootstrapServers"] == "kafka:9092", name

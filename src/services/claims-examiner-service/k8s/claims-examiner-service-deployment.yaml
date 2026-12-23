@@ -27,7 +27,9 @@ data:
   Kafka__BootstrapServers: "kafka.cloudhealthoffice:9092"
   Kafka__ClaimPendedTopic: "claims.pended.v1"
   Kafka__ConsumerGroupId: "claims-examiner-service"
-  Services__ClaimsService: "http://claims-service.cloudhealthoffice:8080"
+  # The claims-service Service listens on port 80 (its pods on 8080); a
+  # cluster URL with :8080 is refused, and no AI examination is ever written.
+  Services__ClaimsService: "http://claims-service.cloudhealthoffice"
   Anthropic__Model: "claude-opus-4-6"
 ---
 apiVersion: apps/v1
