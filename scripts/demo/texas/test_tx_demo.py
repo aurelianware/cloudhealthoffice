@@ -5,6 +5,7 @@
 
 import csv
 import datetime as dt
+import json
 import random
 import sys
 from collections import defaultdict
@@ -580,3 +581,12 @@ def test_the_fee_schedule_prices_the_ai_examiner_claim():
     # Without a rate the AI demo claim pends NOCONTRACT before the NCCI edit.
     codes = {row.split(",")[0] for row in (tx_demo.FIXTURES / "fee-schedule.csv").read_text().splitlines()[2:]}
     assert {code for code, *_ in tx_demo.cho_demo.AI_DEMO_LINES} <= codes
+
+
+def test_the_ai_claims_place_of_service_has_a_benefit_on_every_plan():
+    # POS 23 resolves to the Emergency Room category; the demo plans carry no
+    # inpatient benefit, so POS 21 was denied CO-96 before the NCCI edit.
+    assert tx_demo.AI_CLAIM_POS == "23"
+    plans = json.loads((tx_demo.FIXTURES / "benefit-plans.json").read_text())
+    for plan in plans:
+        assert "Emergency Room" in {b["serviceCategory"] for b in plan["benefits"]}, plan["planId"]

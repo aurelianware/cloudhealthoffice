@@ -125,6 +125,34 @@ public class NppesHttpAdapterTests
     }
 
     [Fact]
+    public async Task LookupByNpi_ReadsTheRegistrysStringNpi()
+    {
+        // The live NPPES API sends "number" as a JSON string.
+        const string json = """
+            {"result_count":1,"results":[{"number":"1326829904","enumeration_type":"NPI-2",
+              "basic":{"organization_name":"THE UNIVERSITY OF TEXAS HEALTH SCIENCE CENTER AT SAN ANTONIO","status":"A",
+                       "enumeration_date":"2023-10-10"},
+              "addresses":[{"address_purpose":"LOCATION","address_1":"8311 EWING HALSELL DR","city":"SAN ANTONIO",
+                            "state":"TX","postal_code":"782293707","country_code":"US"}],
+              "taxonomies":[{"code":"282N00000X","desc":"General Acute Care Hospital","primary":true,"state":null,"license":null}],
+              "identifiers":[],"endpoints":[]}]}
+            """;
+        var httpClient = new HttpClient(new FakeHttpMessageHandler(json))
+        {
+            BaseAddress = new Uri("https://npiregistry.cms.hhs.gov/api/")
+        };
+        var adapter = new NppesHttpAdapter(
+            httpClient, NullLogger<NppesHttpAdapter>.Instance, Options.Create(new VerificationOptions()));
+
+        var result = await adapter.LookupByNpiAsync("1326829904");
+
+        Assert.NotNull(result);
+        Assert.Equal("1326829904", result.Npi);
+        Assert.Equal(NppesEnumerationType.Organization, result.EnumerationType);
+        Assert.Equal("282N00000X", result.Taxonomies.Single().Code);
+    }
+
+    [Fact]
     public async Task LookupByNpi_InvalidFormat_ReturnsNull()
     {
         var handler = new FakeHttpMessageHandler("{}");

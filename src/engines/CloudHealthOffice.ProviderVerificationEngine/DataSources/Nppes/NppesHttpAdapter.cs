@@ -25,7 +25,11 @@ public class NppesHttpAdapter : INppesAdapter
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        // The live registry sends "number" as a JSON string ("1326829904");
+        // without this every real lookup threw on it, was swallowed as
+        // non-JSON, and the provider read as NPI_NOT_FOUND.
+        NumberHandling = JsonNumberHandling.AllowReadingFromString
     };
 
     public NppesHttpAdapter(
