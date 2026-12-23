@@ -1639,9 +1639,14 @@ def cmd_ai_claim(args) -> int:
         return 1
     return cho_demo.cmd_seed_ai_claim(argparse.Namespace(
         provider_npi=VERIFIED_FACILITY["npi"], provider_name=VERIFIED_FACILITY["name"],
-        member_from_npis=",".join(sorted(_texas_member_npis())), service_date=None, pos="21",
+        # Place of service 23 (hospital emergency room): an emergency appendectomy,
+        # and the demo plans cover it under their Emergency Room benefit. They
+        # have no inpatient benefit, so POS 21 is denied CO-96 before the AI looks.
+        member_from_npis=",".join(sorted(_texas_member_npis())), service_date=None, pos=AI_CLAIM_POS,
         dry_run=args.dry_run, id_file=args.id_file))
 
+
+AI_CLAIM_POS = "23"
 
 CAUGHT_LINE = ("99213", "Office visit, established patient", 125.00)
 CAUGHT_DIAGNOSIS = {"code": "J06.9", "codeQualifier": "ABK", "pointerNumber": 1,
