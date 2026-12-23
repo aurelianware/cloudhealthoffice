@@ -26,10 +26,15 @@
 // CLAIMS_URL and CHO_TOKEN (the workflow sets all three). cms0057-prior-auth also calls CRD directly, as an EHR
 // would: set CRD_URL to fhir-service (http://localhost:5023 through
 // `demo.sh connect`) and CHO_TOKEN to `python3 scripts/demo/gcp/cho_demo.py token`.
+//
+// Each caption is also the narration line. VOICE=google-tts or VOICE=recorded
+// adds a spoken track (see narration.js and narrate.mjs); every take writes
+// .srt and .vtt caption tracks and the .lines.txt script beside the video.
 
 import { chromium } from 'playwright';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createVoice, holdMs, writeCaptionTracks } from './narration.js';
 
 const BASE_URL = (process.env.BASE_URL || 'https://demo.cloudhealthoffice.com').replace(/\/$/, '');
 const WALKTHROUGH = process.env.WALKTHROUGH || 'prior-auth';
@@ -215,12 +220,13 @@ const TEXAS = [
     caption: 'Shadow adjudication: CHO re-adjudicates every loaded claim against the plan\'s own fee schedule and compares its answer with the core\'s.' },
   { path: null, mayMentionNotFound: true, captions: [
     { action: (page) => scrollTo(page, '[data-testid="shadow-by-procedure"]'),
-      text: 'The finding: the core still pays therapeutic exercise (97110) at last year\'s rate, $23.45 a unit against $21.30. CHO shows the overpayment by code and by provider.' },
+      text: 'The finding: the core still pays therapeutic exercise (97110) at last year\'s rate, $23.45 a unit instead of $21.30. CHO shows it by code and by provider.' },
     { action: (page) => scrollTo(page, '[data-testid="shadow-gap-guide"]'),
-      text: 'What CHO could not decide is listed with what to load next. A claims team works from the discrepancy CSV. The core is never changed.' },
+      text: 'What CHO could not decide is listed with what to load next. The core is never changed.' },
   ] },
-  { path: '/compliance/cms-0057f', caption: 'Prior authorization on the Texas clocks: Tex. Gov\'t Code ch. 540 alongside the federal timeframes. The earlier deadline wins.' },
-  { path: '/authorizations', action: openTexasPoststabilization, caption: 'Poststabilization care for a hospitalized member: due one hour after receipt, under §540.0302(b)(3).' },
+  { path: '/compliance/cms-0057f', caption: 'Prior authorization on the Texas clocks, from Texas Government Code chapter 540, alongside the federal ones. The earlier deadline wins.' },
+  { path: '/authorizations', action: openTexasPoststabilization, caption: 'Poststabilization care for a hospitalized member: due one hour after receipt, under §540.0302(b)(3).',
+    say: 'Poststabilization care for a hospitalized member: due one hour after receipt, under the Texas Government Code.' },
   { card: ['No core connector. No change to the core.',
     'The plan sends files it already produces. Cloud Health Office · cloudhealthoffice.com'],
     caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
@@ -336,7 +342,7 @@ const SHADOW = [
   { path: null, action: openFindingClaimLine,
     caption: `That claim as the core paid it: 2 units of ${SHADOW_CODE}, allowed $46.90. That is $23.45 a unit, last year's rate.` },
   { path: '/fee-schedules', action: openPlanFeeSchedule, captionFirst: true,
-    caption: `The plan's 2026 fee schedule: $21.30 a unit. CHO allows $42.60 for 2 units. The core is $4.30 over on this line.` },
+    caption: `The plan's 2026 fee schedule says $21.30 a unit, so CHO allows $42.60 for 2 units. The core is $4.30 over on this line.` },
   { card: ['The core is never changed.',
     'CHO shows the difference, the claims behind it and the rate that explains it. The plan decides what to correct. Cloud Health Office · cloudhealthoffice.com'],
     caption: 'Synthetic data only. Not a TMHP, HHSC or CMS certification.' },
@@ -533,9 +539,9 @@ const CMS0057_PA = [
     'The EHR asks what an MRI needs (Da Vinci CRD), the office documents it (DTR) and sends it (PAS), and the plan\'s decision clock and public metrics follow. Every record shown is synthetic.'],
     caption: 'Prior authorization on a synthetic Texas Medicaid plan, from the provider\'s order to the published metrics.' },
   { path: null, action: showCrdAnswer,
-    caption: 'The doctor signs an MRI order and the EHR asks the plan\'s CRD service what it needs. The answer: documentation, on the plan\'s MRI form.' },
+    caption: 'The doctor signs an MRI order and the EHR asks the plan\'s CRD service what it needs: documentation, on the plan\'s MRI form.' },
   { path: dtrUrl, action: dtrFindMember, captionFirst: true,
-    caption: 'The office opens that form (Da Vinci DTR) in the plan\'s provider portal and finds the member. EHRs get the same form through the DTR API.' },
+    caption: 'The office opens that form, Da Vinci DTR, in the provider portal and finds the member. EHRs get the same form through an API.' },
   { path: null, action: dtrAnswer, captionFirst: true,
     caption: 'The office answers the plan\'s questions. Answers are typed, never pulled from a chart, and saved as a FHIR QuestionnaireResponse.' },
   { path: null, action: dtrSave, captionFirst: true,
@@ -543,7 +549,7 @@ const CMS0057_PA = [
   { path: null, action: dtrSubmit, captionFirst: true,
     caption: 'Sent as a Da Vinci PAS request. The plan answers at once: received, documentation attached, pended for clinical review.' },
   { path: '/authorizations', action: openSubmittedAuthorization,
-    caption: 'The decision clock starts at receipt. For a Texas Medicaid member the Texas clock (3 business days) and the federal one (7 days) both run, and the earlier deadline applies.' },
+    caption: 'The decision clock starts at receipt. The Texas clock of 3 business days and the federal 7 days both run, and the earlier one applies.' },
   { path: null, action: openSubmittedDocuments,
     caption: 'The DTR answers travel with the request, so the reviewer sees exactly what the office sent.' },
   { path: '/compliance/cms-0057f', captions: [
@@ -709,7 +715,7 @@ const CALL_TRACKING = [
     caption: 'The claim\'s own history now shows the call, written by the rep who took it. No one retypes it.' },
   { path: null, captionFirst: true, action: openGrievance,
     caption: 'The member wants to complain. The rep classifies the call as a grievance and opens the case under the Texas Medicaid rules.' },
-  { path: null, caption: 'The case is received at the time the call started, not when the paperwork caught up, and its due date comes from the rule pack.' },
+  { path: null, caption: 'The case counts as received when the call started, not when the paperwork caught up, so its due date is right from the start.' },
   { path: null, captionFirst: true, action: closeContact,
     caption: 'The call closes with its outcome. Nothing is written to the plan\'s core system.' },
   { path: '/service/cases', caption: 'Grievances and appeals opened from calls, waiting for review, each with its rules pinned at intake.' },
@@ -896,7 +902,7 @@ const RESULTS = [
     { action: (page) => scrollTo(page, '[data-testid="findings-table"]'),
       text: 'Each finding is one claim with its reason. Here: a duplicate payment, and claims paid above the plan\'s fee schedule.' },
     { action: (page) => scrollTo(page, '[data-testid="findings-providers"]', 'center'),
-      text: 'Rolled up by provider, the pattern is plain: nearly all of them sit with one therapy provider, on one code still paid at last year\'s rate.' },
+      text: 'By provider, the pattern is plain: nearly all of them are one therapy provider, on one code still paid at last year\'s rate.' },
   ] },
   { path: null, mayMentionNotFound: true, captionFirst: true,
     action: async (page) => { await scrollTo(page, '[data-testid="findings-list"]'); await approveOneFinding(page); },
@@ -945,7 +951,7 @@ async function measureRateChange(page) {
 const RATE_CHANGE = [
   { card: ['A backdated rate change, sized in a minute',
     'The State raises a rate and makes it effective months ago. Which paid claims does it touch, and what is owed? Every record shown is synthetic.'],
-    caption: 'A retroactive rate change on a synthetic Texas Medicaid plan: from the new fee schedule to the list of claims that were paid too little.' },
+    caption: 'A backdated rate change on a synthetic Texas Medicaid plan, from the new fee schedule to the claims that were paid too little.' },
   { path: '/retro-rate', mayMentionNotFound: true,
     action: async (page) => {
       // Point at the change the video measures: the newest STAR row that raised a rate.
@@ -955,7 +961,7 @@ const RATE_CHANGE = [
     },
     caption: 'The new fee schedule is loaded, and the change is on record: which schedule, which codes, and whether each rate went up or down.' },
   { path: null, mayMentionNotFound: true, captionFirst: true, action: measureRateChange,
-    caption: 'One click measures the change against claims already paid. Every affected claim is priced again. Nothing is changed.' },
+    caption: 'One click prices every affected paid claim again at the new rate. Nothing is changed.' },
   { path: null, mayMentionNotFound: true, action: (page) => scrollTo(page, '[data-testid="impact-detail"]'), captions: [
     { get text() {
       return owed.amount
@@ -979,7 +985,7 @@ const RATE_CHANGE = [
       });
       await scrollTo(page, '[data-testid="impact-core-only"]', 'center');
     },
-    caption: 'These claims were paid by the plan\'s core system, so they are corrected there. The claim list downloads as one file for its mass adjustment.' },
+    caption: 'The core paid these claims, so they are corrected there. The claim list downloads as one file for its mass adjustment.' },
   { card: ['What a rate change costs, before anyone opens a spreadsheet.',
     'The sample rate change was made up to show the method. Cloud Health Office · cloudhealthoffice.com'],
     caption: 'Synthetic data only. No claim was adjusted in this video.' },
@@ -1066,9 +1072,9 @@ const DOCUMENTS = [
   { path: null, action: openAppeal('04', 'access-log'),
     caption: 'The access log: every read of this appeal, its history and its documents, with who and when.' },
   { path: '/admin/unmatched-attachments', action: openHeldAttachment,
-    caption: 'This 275 names an attachment control number no claim has sent. It is held under its provider, with the days left before it must be rejected.' },
+    caption: 'This 275 carries a control number that matches no claim. It is held under its provider, with the days left before it must be rejected.' },
   { path: null, captionFirst: true, action: fileHeldAttachment,
-    caption: 'A staff member files it on the right claim. It can only go on a claim billed by the same provider, so one provider\'s records never land on another\'s patient.' },
+    caption: 'A staff member files it on the right claim. It can only go on a claim from the same provider, so one provider\'s records never land on another\'s patient.' },
   { path: null, action: openClaimDocuments,
     caption: 'Now the records are on the claim the examiner works.' },
   { path: '/correspondence', mayMentionNotFound: true,
@@ -1227,10 +1233,26 @@ async function showCaption(page, text, index, total) {
   }, { text, index, total });
 }
 
+// Each step's captions as { text, say?, action? }. A one-caption step may give
+// its spoken wording as `say`; `text` may be a getter filled in while recording.
+const captionsOf = (step) => step.captions || [{ text: step.caption, say: step.say }];
+
+// LINES_ONLY=1 writes the walkthrough's narration script without a browser
+// (captions filled in while recording show their fallback wording).
+async function listLines(steps) {
+  const timeline = steps.flatMap(captionsOf).map((c, i) => ({ index: i + 1, text: c.text, say: c.say, startMs: 0, endMs: 0 }));
+  await writeCaptionTracks(OUT, WALKTHROUGH, timeline);
+  console.log(`${timeline.length} lines written to ${path.join(OUT, `${WALKTHROUGH}.lines.txt`)}`);
+}
+
 async function main() {
   const steps = WALKTHROUGHS[WALKTHROUGH];
   if (!steps) throw new Error(`Unknown WALKTHROUGH "${WALKTHROUGH}". Use one of: ${Object.keys(WALKTHROUGHS).join(', ')}`);
   await mkdir(OUT, { recursive: true });
+  if (process.env.LINES_ONLY) return listLines(steps);
+  const voice = createVoice(OUT);
+  if (voice.kind !== 'none') await mkdir(path.join(OUT, 'voice'), { recursive: true });
+  console.log(`Narration config: ${voice.describe}`); // the voice source and name, no claim data
 
   const headers = HEADERS;
 
@@ -1241,14 +1263,34 @@ async function main() {
     extraHTTPHeaders: headers,
   });
   const page = await context.newPage();
+  // The video starts with the page; caption times are measured from here.
+  const videoStart = Date.now();
+  const timeline = [];
   const failures = [];
 
   // The demo portal's local sign-in sets the session cookie and redirects.
   await page.goto(`${BASE_URL}/local-demo/sign-in?redirectUri=${encodeURIComponent('/demo')}`, { waitUntil: 'load' });
 
-  const captionsOf = (step) => (step.captions || [step.caption]).map((c) => (typeof c === 'string' ? { text: c } : c));
   const total = steps.reduce((n, step) => n + captionsOf(step).length, 0);
   let shown = 0;
+  // Puts the next caption up with its spoken line: the audio is made first, so
+  // the caption and the voice start together.
+  const startLine = async (caption) => {
+    shown += 1;
+    const text = caption.text;
+    let clip = null;
+    try {
+      clip = await voice.clipFor(shown, caption.say || text);
+    } catch (err) {
+      failures.push(`voice for caption ${shown}: ${err.message.split('\n')[0]}`);
+    }
+    await showCaption(page, text, shown, total);
+    const startMs = Date.now() - videoStart;
+    const hold = holdMs(clip ? clip.ms : null, PAUSE_MS);
+    timeline.push({ index: shown, text, say: caption.say, startMs, endMs: startMs + hold,
+      audio: clip ? path.relative(OUT, clip.file) : null, audioMs: clip ? clip.ms : null });
+    return { endAt: videoStart + startMs + hold };
+  };
   const attempt = async (label, action) => {
     try {
       await action(page);
@@ -1269,7 +1311,9 @@ async function main() {
     }
     // A captionFirst step puts its caption up before it acts, so typing and
     // clicking are filmed under the caption that describes them.
-    if (step.captionFirst) await showCaption(page, captionsOf(step)[0].text, shown + 1, total);
+    // Its line starts with it, so the voice describes the action as it happens.
+    let early = null;
+    if (step.captionFirst) early = await startLine(captionsOf(step)[0]);
     if (step.action) await attempt(label, step.action);
     if (!step.card) {
       const body = (await page.textContent('body')) || '';
@@ -1281,17 +1325,21 @@ async function main() {
     }
     for (const caption of captionsOf(step)) {
       if (caption.action) await attempt(label, caption.action);
-      shown += 1;
-      await showCaption(page, caption.text, shown, total);
+      const line = early || await startLine(caption);
+      early = null;
       await page.screenshot({ path: path.join(OUT, `${String(shown).padStart(2, '0')}${label.replace(/[^a-z0-9]+/gi, '-')}.png`) });
-      await page.waitForTimeout(PAUSE_MS);
+      // Hold until the line has been spoken (the fixed pause when there is no voice).
+      await page.waitForTimeout(Math.max(0, line.endAt - Date.now()));
     }
   }
+  const videoMs = Date.now() - videoStart;
 
   const video = page.video();
   await context.close();
   await browser.close();
   if (video) await rename(await video.path(), path.join(OUT, `${WALKTHROUGH}.webm`));
+  if (timeline.length) timeline[timeline.length - 1].endMs = Math.max(timeline[timeline.length - 1].endMs, videoMs);
+  await writeCaptionTracks(OUT, WALKTHROUGH, timeline);
 
   console.log(`Recorded ${total} captions over ${steps.length} steps to ${OUT}`);
   if (failures.length) {

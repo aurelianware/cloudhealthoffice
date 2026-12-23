@@ -180,6 +180,42 @@ The requests are dated as received shortly before `seed-pa` runs; the poststabil
 `txpa-`) and any open request more than a day past its deadline, so the
 console shows only today's Texas requests.
 
+### Voice and captions
+
+Every take burns its captions into the picture, so the video reads with the
+sound off (LinkedIn plays muted). The artifact also has `<walkthrough>.srt`
+and `<walkthrough>.vtt` with the same lines and their times, for a caption
+track on YouTube, LinkedIn or the site, and `<walkthrough>.lines.txt`, the
+script.
+
+The captions are the narration: one or two plain sentences per screen,
+written in `scripts/demo/walkthrough/record.js`. A caption can carry a `say`
+wording where the screen text reads badly aloud (a statute section), and
+`narration.js` says codes and acronyms the way a claims team does (97110 as
+"nine seven one one zero", CMS-0057-F, X12 275, C H O).
+
+The workflow's `voice` input adds a spoken track:
+
+| voice | Where the audio comes from | What it needs |
+|---|---|---|
+| `none` (default) | No audio. | Nothing. |
+| `google-tts` | A stock Google Cloud Text-to-Speech voice, chosen with `voice_name` (default `en-US-Neural2-J`). | The Text-to-Speech API turned on in the demo's GCP project. The runner signs in with Workload Identity, so there is no key. Neural2 voices are free for the first million characters a month; all the walkthroughs together are about 10,000. |
+| `recorded` | Clips a person read: `scripts/demo/walkthrough/voice/<walkthrough>/01.m4a`, `02.m4a`, ... one per line of `.lines.txt` (any format ffmpeg reads). A missing clip leaves that line silent. | The clips committed to the repository, which is public. Read them from the `.lines.txt` of a silent take of the same data: lines 3 of `claims-results` and 4 of `rate-change` carry the run's own totals. |
+
+With a voice, each caption stays up until its line has been spoken (at least
+4.5 seconds), so a narrated take runs a little longer than a silent one. The
+recorder makes each line's audio before it puts the caption up, and
+`narrate.mjs` lays the clips on the video at those times, writing
+`<walkthrough>-narrated.mp4` (H.264 and AAC) beside the WebM.
+`publish-to-site.sh` keeps that voice track, and copies the `.vtt`, when the
+artifact has them. If the voice leads or trails the captions, run
+`NARRATION_OFFSET_MS=-200 node narrate.mjs out <walkthrough>` locally on the
+downloaded artifact.
+
+Tests: `node --test scripts/demo/walkthrough/narration.test.mjs` (the mix
+test needs ffmpeg). `LINES_ONLY=1 WALKTHROUGH=<name> node record.js` writes a
+walkthrough's script without a browser or a demo.
+
 ## Federal exclusion check (provider integrity)
 
 claims-service checks each billing provider against NPPES and the OIG LEIE / SAM.gov exclusion lists before the coding edits. The daily drop's providers have invented NPIs (below NPPES's issued range), so the check can't clear them and a new claim from them pends `MEDREVIEW` for manual review. Two providers outside the daily drop show the check both ways; `seed` puts both in the network:
