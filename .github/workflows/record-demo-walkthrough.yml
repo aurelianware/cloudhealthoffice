@@ -14,6 +14,15 @@ name: Record demo walkthrough
 # must have the AI examiner on, and approved demo claims must exist to borrow a
 # member and provider from. The recording resolves that claim.
 #
+# voice: none (default) records the burned-in captions only. google-tts reads
+# every caption aloud in a stock Google Cloud Text-to-Speech voice (voice_name;
+# the Text-to-Speech API must be on in the GCP project, and the runner signs in
+# with Workload Identity as for port-forward). recorded uses clips a person
+# read, committed as scripts/demo/walkthrough/voice/<walkthrough>/01.m4a, ...
+# (public once pushed). Either way the artifact adds <walkthrough>-narrated.mp4
+# with the voice track, and every take has .srt/.vtt captions and the
+# .lines.txt script to read from.
+#
 # connect: port-forward (default) reaches the GKE demo's portal from the
 # runner with kubectl, as the Texas demo workflow does (Workload Identity
 # secrets, GCP_PROJECT_ID / GKE_CLUSTER / GKE_LOCATION variables); the demo
@@ -51,6 +60,18 @@ on:
         description: "Portal URL (cloudflare-access only)"
         required: true
         default: "https://demo.cloudhealthoffice.com"
+      voice:
+        description: "Narration: none, a stock voice (google-tts) or recorded clips"
+        type: choice
+        options:
+          - none
+          - google-tts
+          - recorded
+        default: none
+      voice_name:
+        description: "Google voice (google-tts only)"
+        required: false
+        default: "en-US-Neural2-J"
 
 permissions:
   contents: read
@@ -88,14 +109,14 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Authenticate to Google Cloud (Workload Identity Federation)
-        if: ${{ inputs.connect == 'port-forward' }}
+        if: ${{ inputs.connect == 'port-forward' || inputs.voice == 'google-tts' }}
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
-        if: ${{ inputs.connect == 'port-forward' }}
+        if: ${{ inputs.connect == 'port-forward' || inputs.voice == 'google-tts' }}
         with:
           install_components: gke-gcloud-auth-plugin
 
@@ -168,8 +189,15 @@ jobs:
             { echo "CLAIMS_URL=http://localhost:5001"; echo "AI_CLAIM_ID=$(cat "$RUNNER_TEMP/ai-claim-id")"; } >> "$GITHUB_ENV"
           fi
 
+      - name: Install ffmpeg (voice)
+        if: ${{ inputs.voice != 'none' }}
+        run: command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg; }
+
       - name: Record
         env:
+          VOICE: ${{ inputs.voice }}
+          VOICE_NAME: ${{ inputs.voice_name }}
+          VOICE_DIR: voice/${{ inputs.walkthrough }}
           BASE_URL: ${{ inputs.connect == 'port-forward' && 'http://localhost:8080' || inputs.base_url }}
           WALKTHROUGH: ${{ inputs.walkthrough }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.DEMO_CF_ACCESS_CLIENT_ID }}
@@ -180,6 +208,12 @@ jobs:
           else
             node record.js
           fi
+
+      - name: Add the voice track
+        if: ${{ always() && inputs.voice != 'none' && hashFiles(format('scripts/demo/walkthrough/out/{0}.timeline.json', inputs.walkthrough)) != '' }}
+        env:
+          WALKTHROUGH: ${{ inputs.walkthrough }}
+        run: node narrate.mjs out "$WALKTHROUGH"
 
       - name: Upload video and screenshots
         if: always()
