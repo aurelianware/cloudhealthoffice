@@ -47,7 +47,7 @@ builder.Services.AddSwaggerGen(c =>
     });
     
     // Add JWT Bearer authentication to Swagger UI
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    c.AddSecurityDefinition(CloudHealthOffice.Infrastructure.Extensions.ChoBearerSecurityRequirementFilter.SchemeId, new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your CHO access token.",
         Name = "Authorization",
@@ -57,20 +57,10 @@ builder.Services.AddSwaggerGen(c =>
         BearerFormat = "JWT"
     });
     
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
+    // Bearer requirement per operation, not document-wide: the [AllowAnonymous]
+    // backend status check is published as needing no token, so the
+    // documented contract matches what the service enforces.
+    c.OperationFilter<CloudHealthOffice.Infrastructure.Extensions.ChoBearerSecurityRequirementFilter>();
 });
 
 // Database — MongoDB is the only authorization store (ADR 006, ADR 017);

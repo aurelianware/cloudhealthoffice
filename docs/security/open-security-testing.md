@@ -139,6 +139,21 @@ Reviewed exceptions are not counted as open findings: Trivy reads
 commented `nosemgrep` suppression in source is carried into the SARIF as a
 suppression and left out of the counts.
 
+Operations that are anonymous by design are published as such, not suppressed.
+A service's OpenAPI document puts the bearer requirement on each operation and
+leaves it off actions marked `[AllowAnonymous]`
+(`ChoBearerSecurityRequirementFilter`), so `ignored_auth` only retries the
+operations that must refuse a caller without a token. Reviewed anonymous
+operations in the scanned services:
+
+| Service | Operation | Why it is anonymous |
+| --- | --- | --- |
+| authorization-service | `GET /api/authorizations/backend-status` | Readiness and mode check. An anonymous caller gets `{"status": "ok"}` or `"misconfigured"` only; mode and backend go to authenticated callers. Covered by `BackendStatus_Anonymous_IsStatusOnly`. |
+
+A new `[AllowAnonymous]` action in authorization-service fails
+`SwaggerDocument_RequiresBearer_ExceptOnAnonymousOperations` until it is added
+to that test and this table with its reason.
+
 Dynamic findings have no source line, so their alerts are placed at the
 service's `Program.cs` and the alert message names the HTTP method, route and
 parameter.
