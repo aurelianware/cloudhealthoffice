@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spokenText, wavDurationMs, captionTracks, holdMs, writeCaptionTracks } from './narration.js';
-import { mixArgs } from './narrate.mjs';
+import { mixArgs, shiftTimeline, DEFAULT_OFFSET_MS } from './narrate.mjs';
 
 function wav(ms, rate = 24000) {
   const samples = Math.round((rate * ms) / 1000);
@@ -24,7 +24,7 @@ test('screen wording is spoken the way a claims team says it', () => {
   assert.equal(spokenText('therapeutic exercise (97110)'), 'therapeutic exercise (nine seven one one zero)');
   assert.equal(spokenText('an X12 275 naming this case'), 'an X12 two seventy-five naming this case');
   assert.equal(spokenText('This 275 carries'), 'This two seventy-five carries');
-  assert.equal(spokenText('CHO keeps who decided'), 'C H O keeps who decided');
+  assert.equal(spokenText('CHO keeps who decided'), 'Cloud Health Office keeps who decided');
   // Not inside other words or amounts.
   assert.equal(spokenText('$1,275.00 and CHOICE'), '$1,275.00 and CHOICE');
 });
@@ -46,9 +46,9 @@ test('caption tracks follow the timeline', () => {
     { index: 2, text: 'Second line.', say: 'Second, spoken.', startMs: 7500, endMs: 3_725_004 },
   ];
   const { srt, vtt, lines } = captionTracks(timeline);
-  assert.match(srt, /^1\n00:00:01,200 --> 00:00:07,500\nFirst line\.\n/);
+  assert.match(srt, /^1\n00:00:01,200 --> 00:00:06,000\nFirst line\.\n/);
   assert.match(srt, /2\n00:00:07,500 --> 01:02:05,004\nSecond line\.\n/);
-  assert.match(vtt, /^WEBVTT\n\n1\n00:00:01\.200 --> 00:00:07\.500\n/);
+  assert.match(vtt, /^WEBVTT\n\n1\n00:00:01\.200 --> 00:00:06\.000\n/);
   assert.equal(lines, '01  First line.\n02  Second line.\n    say: Second, spoken.\n');
 });
 
@@ -74,7 +74,7 @@ test('the mix puts each line at its caption time', { skip: spawnSync('ffmpeg', [
     const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
     assert.ok(Math.abs(ends[0] - 1.0) < 0.15, `first line starts near 1.0 s, got ${ends[0]}`);
     assert.ok(Math.abs(ends[1] - 3.5) < 0.15, `second line starts near 3.5 s, got ${ends[1]}`);
-    assert.match(readFileSync(path.join(dir, 't.srt'), 'utf8'), /00:00:01,000 --> 00:00:03,500/);
+    assert.match(readFileSync(path.join(dir, 't.srt'), 'utf8'), /00:00:01,000 --> 00:00:03,000/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -88,4 +88,12 @@ test('a WAV written to disk reads back the same', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the voice and caption tracks move together by the offset', () => {
+  assert.equal(DEFAULT_OFFSET_MS, 450);
+  const [a, b] = shiftTimeline([{ startMs: 1000, endMs: 4000 }, { startMs: 0, endMs: 100 }], 450);
+  assert.deepEqual([a.startMs, a.endMs], [1450, 4450]);
+  assert.deepEqual(shiftTimeline([{ startMs: 100, endMs: 300 }], -200)[0].startMs, 0);
+  assert.equal(b.startMs, 450);
 });
