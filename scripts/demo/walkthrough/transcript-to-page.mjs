@@ -33,7 +33,8 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 // JSON inside a <script> element: never let "</script>" or "<!--" appear.
 const jsonString = (s) => JSON.stringify(s).replace(/</g, '\\u003c');
 
-/** The spoken lines of a WebVTT file, in order, one per cue. */
+/** The spoken lines of a WebVTT file, in order, one per cue. Taken as plain
+ * text: the recorder writes no cue markup, and the page escapes every line. */
 export function cueTexts(vtt) {
   const blocks = vtt.replace(/\r/g, '').split(/\n{2,}/);
   const out = [];
@@ -41,7 +42,7 @@ export function cueTexts(vtt) {
     const lines = block.split('\n');
     const timing = lines.findIndex((l) => l.includes('-->'));
     if (timing < 0) continue;
-    const text = lines.slice(timing + 1).join(' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const text = lines.slice(timing + 1).join(' ').replace(/\s+/g, ' ').trim();
     if (text) out.push(text);
   }
   return out;
