@@ -1,0 +1,45 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:05.500
+A two-minute tour of a synthetic Texas Medicaid plan.
+
+2
+00:00:08.720 --> 00:00:19.828
+The daily file drop: members and coverage load first, then medical and pharmacy claims and UM authorizations. Counts for each file, nothing refused.
+
+3
+00:00:22.720 --> 00:00:28.563
+A STAR member loaded from the drop, with coverage mapped from the core's plan code.
+
+4
+00:00:38.040 --> 00:00:47.418
+This member's claims, as the core paid them. The same records serve Patient Access and Provider Access as CARIN Blue Button EOBs.
+
+5
+00:00:51.440 --> 00:00:57.034
+One claim, line by line, exactly as the core adjudicated it.
+
+6
+00:01:02.560 --> 00:01:12.366
+Shadow adjudication: CHO re-adjudicates every loaded claim against the plan's own fee schedule and compares its answer with the core's.
+
+7
+00:01:15.440 --> 00:01:31.773
+The finding: the core still pays therapeutic exercise (97110) at last year's rate, $23.45 a unit instead of $21.30. CHO shows it by code and by provider.
+
+8
+00:01:34.640 --> 00:01:42.019
+What CHO could not decide is listed with what to load next. The core is never changed.
+
+9
+00:01:45.120 --> 00:01:55.251
+Prior authorization on the Texas clocks, from Texas Government Code chapter 540, alongside the federal ones. The earlier deadline wins.
+
+10
+00:02:02.680 --> 00:02:10.383
+Poststabilization care for a hospitalized member: due one hour after receipt, under §540.0302(b)(3).
+
+11
+00:02:10.560 --> 00:02:17.874
+Synthetic data only. Not a TMHP, HHSC or CMS certification.
