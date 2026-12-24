@@ -31,6 +31,7 @@ A rehearsal needs none of these. Without the three licensed files it leaves out 
 | `plant.py inspect` | Counts what the CMS file holds in the test's dates. Run this first: the plan's counts come from CMS's guide, not the file |
 | `plant.py plant` | Samples people, plants the errors, writes the files for CHO and the answer key |
 | `verify.py` | Rechecks every claim against the key from the written files alone. `plant.py` runs it and refuses files that fail |
+| `load.py` | Loads the test plan into a CHO tenant made for it, and checks it is there |
 | `score.py` | Scores a finished CHO run |
 | `make_test_files.py` | Small made-up files in the CMS layouts, to try all this with no download |
 
@@ -56,10 +57,39 @@ With the CMS files, download them with `scripts/demo/gcp/fetch-cms-synthetic.sh`
 ## Before a run
 
 1. The fix for old rates staying in use after a new fee schedule loads must be merged and deployed.
-2. Load `cho/setup` in a tenant made for the test: network, providers, plan, plan code `ACC-PPO` in group `GRP-ACCURACY`, fee schedule effective 2025-01-01. No script does this yet. The rehearsal is where it gets written.
-3. Load the CMS code tables CHO reads. Unit limits need the quarter that starts October 2025, because they carry no dates of their own.
-4. Lock these settings: exact repeats deny, near repeats hold, bundling holds, 365-day filing limit, code validity reports, and `ClaimsAdjudication:PriorAuth:UsePlanFlaggedCodes` on. The last one is off by default, and the results page says it was turned on.
-5. Rehearse on 1,000 claims with another seed. Fix only the scripts and the setup, never CHO's checks. Confirm that each code in `fixtures/ended-codes.csv` is invalid in the code sets CHO loaded.
+2. Connect to the demo cluster with `scripts/demo/texas/demo.sh connect`, left running. The cluster needs the settings `demo.sh overlay` applies and the code sets `demo.sh codesets` loads. Run those two without `TENANT_ID` set: the overlay would point the Texas demo's clock at the test tenant.
+3. Turn on the check for plan-flagged authorizations. It is off by default, it is one setting for every tenant on the cluster, and the results page says it was turned on:
+
+   ```bash
+   kubectl set env deploy/claims-service -n cloudhealthoffice ClaimsAdjudication__PriorAuth__UsePlanFlaggedCodes=true
+   # Put it back after the run:
+   kubectl set env deploy/claims-service -n cloudhealthoffice ClaimsAdjudication__PriorAuth__UsePlanFlaggedCodes-
+   ```
+
+   Leave the other settings at their defaults: exact repeats deny, near repeats hold, bundling holds, 365-day filing limit, code validity reports.
+4. Load the test plan into a tenant of its own, and check it:
+
+   ```bash
+   export TENANT_ID=accuracy-rehearsal-1
+   python3 load.py /tmp/files --tenant $TENANT_ID            # says what it would load, contacts nothing
+   python3 load.py /tmp/files --tenant $TENANT_ID --send
+   python3 load.py /tmp/files --tenant $TENANT_ID --check    # must end with "Ready."
+   ```
+
+   With the CMS edit tables, add `--pairs`, `--units` and `--decisions` to `--send`. It takes only the files the errors were planted from, and only once the owner has accepted their license. They load as the quarter that starts October 2025, because unit limits carry no dates of their own.
+5. Load the claims, then start the run with the batch id the load prints:
+
+   ```bash
+   ../../demo/texas/demo.sh drop /tmp/files/cho/drop
+   TOKEN=$(python3 ../../demo/gcp/cho_demo.py token)
+   curl -H "Authorization: Bearer $TOKEN" "http://localhost:5001/api/v1/claims/import/cpcds/drops?limit=1"      # importBatchId, and nothing rejected
+   curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"importBatchId":"BATCH","background":true}' \
+     http://localhost:5001/api/v1/claims/shadow-adjudication/runs
+   ```
+
+6. Rehearse on 1,000 claims with another seed first. Fix only the scripts and the setup, never CHO's checks. Use a new tenant for each set of files: earlier claims would count as history.
+
+`load.py` has only run against a stand-in for CHO, so expect the first rehearsal to find something in it.
 
 ## Score a run
 
@@ -79,4 +109,5 @@ python3 score.py FILES --run run.json --results discrepancies.csv --out results
 - **Repeats** always arrive 5 to 45 days after the original, so only the later copy counts as the error. Flagging the original is a wrong flag.
 - **Added claims:** a repeat, a surgery before a follow-up visit, or an earlier visit before a new-patient visit is added to the sample. The key marks the correct ones as set-up.
 - **Added codes:** the bundled code, the ended supply codes and the surgeries aren't in CMS's file. The key says which claims have them.
+- **Ended supply codes** are planted on days from January 2026. CHO's first supply code release starts then, and it answers "unknown" for an earlier day, so it can't check supply codes on October to December 2025 claims. The results page says so.
 - **Rate change:** needs a code on fewer than 1,900 claims, because one measure reads at most 2,000. `plant.py` says in `key/summary.json` when no code fits.

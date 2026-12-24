@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import hashlib
 import sys
 from dataclasses import dataclass
@@ -29,6 +30,9 @@ FILING_LIMIT_DAYS = 365
 NEW_PATIENT_DAYS = 3 * 365
 MAX_CLAIMS_PER_RUN = 50_000       # Adjudication:Shadow:MaxClaimsPerBackgroundRun
 MAX_CLAIMS_PER_RATE_CHANGE = 2_000
+# The first supply code release CHO loads (scripts/terminology/cms-code-sets.json). It answers
+# "unknown" for an earlier day, never "invalid", so an ended supply code is planted from here on.
+SUPPLY_CODES_FROM = dt.date(2026, 1, 1)
 
 NEW_PATIENT = {"99202", "99203", "99204", "99205", "99381", "99382", "99383", "99384", "99385", "99386", "99387"}
 ESTABLISHED = {"99211", "99212", "99213", "99214", "99215", "99391", "99392", "99393", "99394", "99395", "99396", "99397"}

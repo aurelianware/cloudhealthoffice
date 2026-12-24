@@ -484,6 +484,8 @@ class Planter:
 
         def one(c: Claim, done):
             if done % 2:
+                if c.start < lay.SUPPLY_CODES_FROM:
+                    return False
                 code = self.rng.choice(supplies)
                 extra = Line(code, 1, int(self.rate(code) * 1.6), self.rate(code))
                 self.plant(key, c.ref, c.with_lines([*c.lines, extra]), c.paid, f"Supply or drug code {code} had ended")

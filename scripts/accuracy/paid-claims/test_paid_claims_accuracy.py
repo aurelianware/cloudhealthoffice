@@ -114,6 +114,12 @@ def test_what_cho_may_see_gives_nothing_away(files, key):
     assert 0.45 < sum(where) / len(where) < 0.55
 
 
+def test_ended_supply_codes_are_on_days_cho_has_supply_codes_for(files, key):
+    ended = {r["code"] for r in lay.read_csv(lay.FIXTURES / "ended-codes.csv") if r["kind"] == "supply"}
+    days = [r["Service (from) date"] for r in lay.read_csv(next((files / "cho/drop").glob("*_medical_claims.csv"))) if r["Procedure code"] in ended]
+    assert len(days) == PER_TYPE // 2 and min(days) >= "2026-01-01"
+
+
 def test_no_real_provider_number_or_cms_payment_is_used(files):
     for r in lay.read_csv(files / "cho" / "setup" / "providers.csv"):
         assert lay.tx_demo.is_valid_npi(r["npi"]) and int(r["npi"]) < 1003000000

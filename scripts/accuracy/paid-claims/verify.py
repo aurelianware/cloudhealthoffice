@@ -54,7 +54,8 @@ def check(out: Path) -> list[str]:
     coverage = {r["Member id"]: _day(r["End date"]) if r["End date"] else dt.date.max for r in _one(drop, "_coverages.csv")}
     rates = {r["Procedure Code"]: cents(r["Non-Facility Fee"]) for r in lay.read_csv(out / "cho" / "setup" / "fee-schedule.csv")}
     providers = {r["npi"] for r in lay.read_csv(out / "cho" / "setup" / "providers.csv")}
-    ended = {r["code"] for r in lay.read_csv(lay.FIXTURES / "ended-codes.csv")}
+    ended_kind = {r["code"]: r["kind"] for r in lay.read_csv(lay.FIXTURES / "ended-codes.csv")}
+    ended = set(ended_kind)
     auths = defaultdict(list)
     for a in _one(drop, "_um_authorizations.csv"):
         auths[a["member_id"], a["servicing_provider_npi"], a["procedure_code"]].append((_day(a["approved_from_date"]), _day(a["approved_to_date"])))
@@ -105,6 +106,8 @@ def check(out: Path) -> list[str]:
             breaks.add("filed-late")
         if ended & (set(codes) | set(c["diagnoses"])):
             breaks.add("invalid-code")
+            if c["start"] < lay.SUPPLY_CODES_FROM and any(ended_kind.get(code) == "supply" for code in codes):
+                say(n, "has an ended supply code on a day before CHO's first supply code release")
         if len(codes) != len(set(codes)):
             breaks.add("same-line-twice")
         if set(codes) & lay.NEW_PATIENT and any(end < c["start"] and (c["start"] - end).days <= lay.NEW_PATIENT_DAYS
