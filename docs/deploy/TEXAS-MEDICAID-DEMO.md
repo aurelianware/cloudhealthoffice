@@ -209,7 +209,10 @@ recorder makes each line's audio before it puts the caption up, and
 `narrate.mjs` lays the clips on the video at those times, writing
 `<walkthrough>-narrated.mp4` (H.264 and AAC) beside the WebM.
 `publish-to-site.sh` keeps that voice track, and copies the `.vtt`, when the
-artifact has them. The video runs a little behind the recorder's clock, and
+artifact has them. It then writes the `.vtt`'s lines onto the video's watch page
+as a collapsed Transcript section below the video and as the VideoObject's
+`transcript` (`transcript-to-page.mjs`; run it by hand after editing a `.vtt`).
+The site's tests fail if a watch page's transcript no longer matches its `.vtt`. The video runs a little behind the recorder's clock, and
 the gap grows through a take (0.4 s at the start to 2.2 s at the end of a
 106 s take), so `narrate.mjs` finds where each caption actually appears in the
 video, by matching the caption box in that caption's screenshot against the
