@@ -620,3 +620,12 @@ def test_a_new_ai_take_sets_aside_only_earlier_ai_demo_claims(monkeypatch):
     assert posts[0][0].endswith("/api/claims/work-queue/a1/resolve")
     assert posts[0][1]["disposition"] == "Deny"
     assert s.failed == 0
+
+
+def test_the_ai_claim_never_carries_a_real_providers_name():
+    # The AI examiner video's work queue shows the claim's billing provider
+    # name, and its title card says every record shown is invented.
+    assert tx_demo.AI_CLAIM_BILLING_NAME != tx_demo.VERIFIED_FACILITY["name"]
+    assert "(synthetic)" in tx_demo.AI_CLAIM_BILLING_NAME
+    source = Path(tx_demo.__file__).read_text()
+    assert 'provider_name=VERIFIED_FACILITY["name"]' not in source
