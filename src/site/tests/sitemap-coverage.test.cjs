@@ -99,3 +99,14 @@ test("every indexable built page declares a canonical URL at all", () => {
       missing.join("\n  "),
   );
 });
+
+test("a page that still has placeholder results is noindexed and out of the sitemap", () => {
+  if (!hasBuild) return;
+  for (const file of builtPages()) {
+    const html = fs.readFileSync(file, "utf8");
+    if (!html.includes("data-placeholder")) continue;
+    const urlPath = "/" + path.relative(dist, file).split(path.sep).join("/").replace(/\.html$/, "");
+    assert.match(html, /<meta name="robots" content="noindex/, `${urlPath} has placeholders but can be indexed`);
+    assert(!locs.includes("https://cloudhealthoffice.com" + urlPath), `${urlPath} has placeholders but is in the sitemap`);
+  }
+});

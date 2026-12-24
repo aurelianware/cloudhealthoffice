@@ -71,7 +71,7 @@ checkHistoryDepth();
 // them and add redirects once their replacements are settled):
 // /solutions-payers -> /health-plan-leaders, /solutions-providers -> /,
 // /assessment -> /evidence.
-const EXCLUDED = [/^\/404$/, /^\/login$/, /^\/portal(\/|$)/, /^\/cho-[a-z0-9-]+-marketing$/, /^\/solutions-payers$/, /^\/solutions-providers$/, /^\/assessment$/];
+const EXCLUDED = [/^\/404$/, /^\/login$/, /^\/portal(\/|$)/, /^\/cho-[a-z0-9-]+-marketing$/, /^\/solutions-payers$/, /^\/solutions-providers$/, /^\/assessment$/, /^\/paid-claims-accuracy$/];
 
 // Directories that hold assets rather than pages.
 const SKIP_DIRS = new Set(['assets', 'css', 'js', 'graphics', 'fonts', 'img', 'images']);
