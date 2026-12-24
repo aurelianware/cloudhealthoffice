@@ -1,0 +1,33 @@
+WEBVTT
+
+1
+00:00:01.320 --> 00:00:08.457
+Shadow adjudication on a synthetic Texas Medicaid plan: one finding, followed to its source.
+
+2
+00:00:14.440 --> 00:00:24.538
+The core's claim file came in last night's drop. CHO re-adjudicated every claim against the plan's fee schedule and compared the answers.
+
+3
+00:00:27.360 --> 00:00:36.593
+Every pricing difference is on one code, therapeutic exercise (97110), billed by one therapy provider.
+
+4
+00:00:39.400 --> 00:00:46.698
+Claim by claim: what the core paid, what CHO would have paid, and why they differ.
+
+5
+00:00:48.800 --> 00:00:56.912
+The discrepancy CSV a claims team works from: one row per differing line. Follow the highlighted claim.
+
+6
+00:01:02.440 --> 00:01:15.327
+That claim as the core paid it: 2 units of 97110, allowed $46.90. That is $23.45 a unit, last year's rate.
+
+7
+00:01:18.600 --> 00:01:33.098
+The plan's 2026 fee schedule says $21.30 a unit, so CHO allows $42.60 for 2 units. The core is $4.30 over on this line.
+
+8
+00:01:33.600 --> 00:01:40.914
+Synthetic data only. Not a TMHP, HHSC or CMS certification.
