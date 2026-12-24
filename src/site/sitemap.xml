@@ -247,6 +247,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cloudhealthoffice.com/demo-ai-examiner</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://cloudhealthoffice.com/demo-appeals-grievances</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
