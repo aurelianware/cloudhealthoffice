@@ -1738,7 +1738,7 @@ public class RateResolutionServiceTests
         var schedule = CreateCommercialSchedule("99213", 85m);
         var inner = new CountingFeeScheduleRepo(schedule);
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var sut = new CachingFeeScheduleRepository(inner, inner, cache);
+        var sut = new CachingFeeScheduleRepository(inner, inner, cache, new FeeScheduleCacheInvalidator());
 
         var first = await sut.GetByIdAsync(Tenant, schedule.Id);
         var second = await sut.GetByIdAsync(Tenant, schedule.Id);
@@ -1752,7 +1752,7 @@ public class RateResolutionServiceTests
     {
         var inner = new CountingFeeScheduleRepo(defaultSchedule: null);
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var sut = new CachingFeeScheduleRepository(inner, inner, cache);
+        var sut = new CachingFeeScheduleRepository(inner, inner, cache, new FeeScheduleCacheInvalidator());
 
         var firstDefault = await sut.GetDefaultForPlanAsync(Tenant, PlanId, new DateTime(2026, 3, 8));
         var secondDefault = await sut.GetDefaultForPlanAsync(Tenant, PlanId, new DateTime(2026, 3, 8));
@@ -1772,7 +1772,7 @@ public class RateResolutionServiceTests
     {
         var inner = new CountingFeeScheduleRepo(defaultSchedule: null);
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var sut = new CachingFeeScheduleRepository(inner, inner, cache);
+        var sut = new CachingFeeScheduleRepository(inner, inner, cache, new FeeScheduleCacheInvalidator());
 
         var firstDefault = await sut.GetDefaultForPlanAsync(Tenant, PlanId, new DateTime(2026, 3, 8));
         var secondDefault = await sut.GetDefaultForPlanAsync(Tenant, PlanId, new DateTime(2026, 3, 8));
@@ -1793,7 +1793,7 @@ public class RateResolutionServiceTests
     {
         var inner = new CountingFeeScheduleRepo(defaultSchedule: null);
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var sut = new CachingFeeScheduleRepository(inner, inner, cache);
+        var sut = new CachingFeeScheduleRepository(inner, inner, cache, new FeeScheduleCacheInvalidator());
         var serviceDate = new DateTime(2026, 3, 8);
 
         var firstContract = await sut.GetContractAsync(Tenant, ProviderNpi, PlanId, serviceDate);

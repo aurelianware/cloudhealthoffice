@@ -1,12 +1,14 @@
-using System.Collections.Concurrent;
 using CloudHealthOffice.FeeScheduleEngine.Models;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Primitives;
 
 namespace CloudHealthOffice.FeeScheduleEngine.Persistence;
 
 /// <summary>
 /// Per-process cache for adjudication-time fee schedule and provider contract reads.
-/// Admin writes still go to the inner repository; short TTLs keep policy changes fresh.
+/// Writes go to the inner repository and then drop the tenant's cached answers for
+/// every request in the process, through the shared <see cref="FeeScheduleCacheInvalidator"/>.
+/// The TTLs only bound how long another replica can serve an old answer.
 /// </summary>
 public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProviderContractRepository
 {
@@ -16,17 +18,18 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
     private readonly IFeeScheduleRepository _feeSchedules;
     private readonly IProviderContractRepository _contracts;
     private readonly IMemoryCache _cache;
-    private readonly ConcurrentDictionary<string, byte> _defaultLookupKeys = new();
-    private readonly ConcurrentDictionary<string, byte> _contractLookupKeys = new();
+    private readonly FeeScheduleCacheInvalidator _invalidator;
 
     public CachingFeeScheduleRepository(
         IFeeScheduleRepository feeSchedules,
         IProviderContractRepository contracts,
-        IMemoryCache cache)
+        IMemoryCache cache,
+        FeeScheduleCacheInvalidator invalidator)
     {
         _feeSchedules = feeSchedules;
         _contracts = contracts;
         _cache = cache;
+        _invalidator = invalidator;
     }
 
     public async Task<FeeSchedule?> GetByIdAsync(
@@ -37,6 +40,7 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
         var key = $"fee-schedule:id:{tenantId}:{id}";
         var cached = await GetOrCreateAsync(
             key,
+            _invalidator.SchedulesToken(tenantId),
             () => _feeSchedules.GetByIdAsync(tenantId, id, ct));
         return cached.Value;
     }
@@ -50,8 +54,8 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
         var key = $"fee-schedule:default:{tenantId}:{planId}:{serviceDate.Date:yyyyMMdd}";
         var cached = await GetOrCreateAsync(
             key,
-            () => _feeSchedules.GetDefaultForPlanAsync(tenantId, planId, serviceDate, ct),
-            _defaultLookupKeys);
+            _invalidator.SchedulesToken(tenantId),
+            () => _feeSchedules.GetDefaultForPlanAsync(tenantId, planId, serviceDate, ct));
         return cached.Value;
     }
 
@@ -65,8 +69,8 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
         var key = $"fee-schedule:supplemental:{tenantId}:{keys}:{serviceDate.Date:yyyyMMdd}";
         var cached = await GetOrCreateAsync<IReadOnlyList<FeeSchedule>>(
             key,
-            async () => await _feeSchedules.GetSupplementalSchedulesAsync(tenantId, planKeys, serviceDate, ct),
-            _defaultLookupKeys);
+            _invalidator.SchedulesToken(tenantId),
+            async () => await _feeSchedules.GetSupplementalSchedulesAsync(tenantId, planKeys, serviceDate, ct));
         return cached.Value ?? Array.Empty<FeeSchedule>();
     }
 
@@ -79,11 +83,16 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
 
     public async Task<FeeSchedule> UpsertAsync(FeeSchedule schedule, CancellationToken ct = default)
     {
-        var saved = await _feeSchedules.UpsertAsync(schedule, ct);
-        _cache.Remove($"fee-schedule:id:{schedule.TenantId}:{schedule.Id}");
-        InvalidateByPrefix(_defaultLookupKeys, $"fee-schedule:default:{schedule.TenantId}:");
-        InvalidateByPrefix(_defaultLookupKeys, $"fee-schedule:supplemental:{schedule.TenantId}:");
-        return saved;
+        // Also after a failure: the write may have landed before the error, and a
+        // revision conflict means the copy the caller read here is out of date.
+        try
+        {
+            return await _feeSchedules.UpsertAsync(schedule, ct);
+        }
+        finally
+        {
+            _invalidator.SchedulesChanged(schedule.TenantId);
+        }
     }
 
     public Task<IReadOnlyList<FeeSchedule>> ListAsync(
@@ -103,16 +112,21 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
         var key = $"provider-contract:{tenantId}:{providerNpi}:{planId}:{serviceDate.Date:yyyyMMdd}";
         var cached = await GetOrCreateAsync(
             key,
-            () => _contracts.GetContractAsync(tenantId, providerNpi, planId, serviceDate, ct),
-            _contractLookupKeys);
+            _invalidator.ContractsToken(tenantId),
+            () => _contracts.GetContractAsync(tenantId, providerNpi, planId, serviceDate, ct));
         return cached.Value;
     }
 
     public async Task<ProviderContract> UpsertAsync(ProviderContract contract, CancellationToken ct = default)
     {
-        var saved = await _contracts.UpsertAsync(contract, ct);
-        InvalidateByPrefix(_contractLookupKeys, $"provider-contract:{contract.TenantId}:{contract.ProviderNpi}:{contract.PlanId}:");
-        return saved;
+        try
+        {
+            return await _contracts.UpsertAsync(contract, ct);
+        }
+        finally
+        {
+            _invalidator.ContractsChanged(contract.TenantId);
+        }
     }
 
     public Task<IReadOnlyList<ProviderContract>> ListByProviderAsync(
@@ -121,30 +135,17 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
         CancellationToken ct = default)
         => _contracts.ListByProviderAsync(tenantId, providerNpi, ct);
 
+    /// <param name="changed">Taken by the caller before the read starts, so an answer read across a write is never cached.</param>
     private async Task<CachedValue<T>> GetOrCreateAsync<T>(
         string key,
-        Func<Task<T?>> factory,
-        ConcurrentDictionary<string, byte>? trackedKeys = null)
+        CancellationToken changed,
+        Func<Task<T?>> factory)
     {
         var cached = await _cache.GetOrCreateAsync(key, async entry =>
         {
             var value = await factory();
             entry.AbsoluteExpirationRelativeToNow = value is null ? ReadMissTtl : ReadHitTtl;
-            if (trackedKeys is not null)
-            {
-                trackedKeys[key] = 0;
-                entry.RegisterPostEvictionCallback(
-                    static (evictedKey, _, _, state) =>
-                    {
-                        if (evictedKey is string removedKey &&
-                            state is ConcurrentDictionary<string, byte> keys)
-                        {
-                            keys.TryRemove(removedKey, out _);
-                        }
-                    },
-                    trackedKeys);
-            }
-
+            entry.AddExpirationToken(new CancellationChangeToken(changed));
             return new CachedValue<T>(value);
         });
 
@@ -152,18 +153,4 @@ public sealed class CachingFeeScheduleRepository : IFeeScheduleRepository, IProv
     }
 
     private sealed record CachedValue<T>(T? Value);
-
-    private void InvalidateByPrefix(ConcurrentDictionary<string, byte> trackedKeys, string prefix)
-    {
-        foreach (var key in trackedKeys.Keys)
-        {
-            if (!key.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            _cache.Remove(key);
-            trackedKeys.TryRemove(key, out _);
-        }
-    }
 }

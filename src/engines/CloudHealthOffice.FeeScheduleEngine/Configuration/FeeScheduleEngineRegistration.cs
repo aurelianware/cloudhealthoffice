@@ -3,6 +3,7 @@ using CloudHealthOffice.FeeScheduleEngine.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 
@@ -25,6 +26,9 @@ public static class FeeScheduleEngineServiceCollectionExtensions
     public static FeeScheduleEngineBuilder AddFeeScheduleEngine(this IServiceCollection services)
     {
         services.AddMemoryCache();
+        // Singleton like the cache itself: the repositories in front of it are
+        // scoped, and one request's import must reach every other's cached reads.
+        services.TryAddSingleton<FeeScheduleCacheInvalidator>();
         services.AddScoped<IRateResolutionService, RateResolutionService>();
         return new FeeScheduleEngineBuilder(services);
     }
@@ -174,6 +178,7 @@ public class FeeScheduleEngineBuilder
         return new CachingFeeScheduleRepository(
             inner,
             inner,
-            sp.GetRequiredService<IMemoryCache>());
+            sp.GetRequiredService<IMemoryCache>(),
+            sp.GetRequiredService<FeeScheduleCacheInvalidator>());
     }
 }
