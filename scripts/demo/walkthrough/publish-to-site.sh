@@ -12,7 +12,9 @@
 #                       narrated take (<name>-narrated.mp4, from a run with a
 #                       voice): then it keeps the voice track.
 #   <name>-poster.jpg   the title card (01title.png), shown before play
-#   <name>.vtt          the captions as a WebVTT track, when the input has one
+#   <name>.vtt          the captions as a WebVTT track, when the input has one;
+#                       its lines are also written onto the video's watch page
+#                       as a transcript (transcript-to-page.mjs)
 #
 # Usage:
 #   scripts/demo/walkthrough/publish-to-site.sh ~/Downloads/demo-walkthrough-texas.zip
@@ -73,6 +75,7 @@ fi
 if [ -f "$(dirname "$src")/$name.vtt" ]; then
   cp "$(dirname "$src")/$name.vtt" "$dest/$name.vtt"
   echo "Copied $name.vtt"
+  node "$repo_root/scripts/demo/walkthrough/transcript-to-page.mjs" "$name"
 fi
 
 echo "Writing $name-poster.jpg"
