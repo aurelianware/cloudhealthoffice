@@ -293,6 +293,7 @@ This registers:
 - `IRateResolutionService` → `RateResolutionService`
 - `IFeeScheduleRepository` → `FeeScheduleRepositoryMongo` (behind `CachingFeeScheduleRepository`)
 - `IProviderContractRepository` → same implementation (implements both interfaces)
+- `FeeScheduleCacheInvalidator` (singleton) → a saved schedule or contract drops that tenant's cached reads for every request in the process, so the next claim prices on the new rate. Another replica keeps its cached answers until they expire (10 minutes).
 
 The fee schedule engine is intended to be consumed by the **adjudication service** or the **Argo workflow steps** for `calculate-cost-sharing` and `get-rates`. It has no dependency on HTTP context and can be used in any host.
 

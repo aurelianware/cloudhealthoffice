@@ -199,7 +199,7 @@ public class SupplementalPaymentTests
     public async Task CachingRepository_PassesSupplementalSchedulesThrough_AndForgetsThemOnUpsert()
     {
         var inner = new SupplementalRepo(Sma(), Prop56());
-        var cache = new CachingFeeScheduleRepository(inner, new InMemoryProviderContractRepo(null), new MemoryCache(new MemoryCacheOptions()));
+        var cache = new CachingFeeScheduleRepository(inner, new InMemoryProviderContractRepo(null), new MemoryCache(new MemoryCacheOptions()), new FeeScheduleCacheInvalidator());
         var keys = new[] { PlanVersionId, PlanCode };
 
         var first = await cache.GetSupplementalSchedulesAsync(Tenant, keys, new DateTime(2027, 1, 5));
