@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..', '..', '..', 'src', 'site');
 const MEDIA = join(SITE, 'media', 'demo');
+// A walkthrough name, as record.js and the media files use it.
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // JSON inside a <script> element: never let "</script>" or "<!--" appear.
@@ -86,10 +88,15 @@ export function findWatchPage(name, files) {
 /** The page with the transcript section and the VideoObject's transcript in place. */
 export function withTranscript(html, name, lines) {
   const section = transcriptSection(name, lines);
-  const marked = new RegExp(`<!-- transcript:${name} start[\\s\\S]*?<!-- transcript:${name} end -->`);
+  if (!NAME.test(name)) throw new Error(`not a walkthrough name: ${name}`);
+  // Plain string search for the markers: the name never becomes a pattern.
+  const startMark = `<!-- transcript:${name} start`;
+  const endMark = `<!-- transcript:${name} end -->`;
+  const start = html.indexOf(startMark);
+  const end = start < 0 ? -1 : html.indexOf(endMark, start);
   let out;
-  if (marked.test(html)) {
-    out = html.replace(marked, () => section);
+  if (start >= 0 && end >= 0) {
+    out = html.slice(0, start) + section + html.slice(end + endMark.length);
   } else {
     // Right after the section that holds the video.
     const video = html.indexOf(`src="/media/demo/${name}.mp4"`);
@@ -123,6 +130,7 @@ function main(argv) {
   const pages = readdirSync(SITE).filter((f) => f.endsWith('.html')).map((f) => join(SITE, f));
   let stale = 0;
   for (const name of names) {
+    if (!NAME.test(name)) { console.error(`${name}: not a walkthrough name`); return 2; }
     const vtt = join(MEDIA, `${name}.vtt`);
     if (!existsSync(vtt)) { console.log(`${name}: no captions file (${name}.vtt), so no transcript`); continue; }
     const page = findWatchPage(name, pages);
