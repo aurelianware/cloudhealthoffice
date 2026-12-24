@@ -98,7 +98,8 @@ public sealed class FeeScheduleCacheAcrossRequestsTests(MongoRunnerFixture mongo
         await SaveScheduleAsync("plan-default", 100m, planDefault: true);
         var before = await InRequest<IFeeScheduleRepository, FeeSchedule?>(r => r.GetDefaultForPlanAsync(Tenant, PlanId, ServiceDate));
 
-        await SaveScheduleAsync("plan-default", 50m, planDefault: true, tenant: "tenant-b");
+        // Its own id: one collection holds every tenant's schedules, and real ids start with the tenant.
+        await SaveScheduleAsync("tenant-b:plan-default", 50m, planDefault: true, tenant: "tenant-b");
 
         var after = await InRequest<IFeeScheduleRepository, FeeSchedule?>(r => r.GetDefaultForPlanAsync(Tenant, PlanId, ServiceDate));
         Assert.NotNull(before);
