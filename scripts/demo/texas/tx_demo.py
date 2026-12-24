@@ -143,6 +143,12 @@ FLAGGED_FACILITY = {"key": "flagged", "npi": synthetic_npi(4001), "name": "Lone 
                     "taxonomy": "261Q00000X", "specialty": "Clinic", "kind": "checked"}
 CHECK_PROVIDERS = [VERIFIED_FACILITY, FLAGGED_FACILITY]
 LIVE_CHECK_PROVIDER_NAME = "Exclusion check, live demo provider"
+# The name the AI examiner's demo claim carries. The claim bills the verified
+# facility's NPI, so the federal exclusion check clears it, but the recording
+# shows the claim's billing provider name (the work queue's Provider column),
+# and a public video must not put a real hospital's name on an invented claim
+# that then gets a line denied. The NPI itself is never on screen.
+AI_CLAIM_BILLING_NAME = "Mesquite Ridge Surgical Hospital (synthetic)"
 
 FIRST = ["Mateo", "Sofia", "Liam", "Camila", "Noah", "Valentina", "Elijah", "Isabella", "Josiah", "Mia",
          "Santiago", "Aaliyah", "Diego", "Zoe", "Gael", "Ximena", "Isaiah", "Luna", "Adrian", "Naomi"]
@@ -1685,7 +1691,7 @@ def cmd_ai_claim(args) -> int:
     if s.failed:
         return 1
     return cho_demo.cmd_seed_ai_claim(argparse.Namespace(
-        provider_npi=VERIFIED_FACILITY["npi"], provider_name=VERIFIED_FACILITY["name"],
+        provider_npi=VERIFIED_FACILITY["npi"], provider_name=AI_CLAIM_BILLING_NAME,
         # Place of service 21 (inpatient hospital). CHO's default service
         # categories map any surgery code (10000-69999) at POS 21, 22 or 23 to
         # Inpatient Hospital, so the plans need that benefit (added above).
