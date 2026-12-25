@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-12-24T07:08:06Z",
-  "sourceCommit": "32ddeb815d4ac81889e946c40afdc4798fb56d98",
-  "sourceCommitShort": "32ddeb815d4a",
-  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/32ddeb815d4ac81889e946c40afdc4798fb56d98",
+  "generatedAtUtc": "2026-12-25T07:24:32Z",
+  "sourceCommit": "2e4696c0bd1f0960f776498addafd266d2ab3388",
+  "sourceCommitShort": "2e4696c0bd1f",
+  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/2e4696c0bd1f0960f776498addafd266d2ab3388",
   "dataClassification": "synthetic",
   "relationshipToCmsAcceptance": "Independent of CMS-0057-F acceptance evidence and of the Da Vinci interoperability snapshot. A kit result never changes a CMS-0057-F scenario status, and no result here is CMS, ONC or HL7 certification.",
   "kits": [
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T06:51:34.3472720+00:00",
+      "testedAtUtc": "2026-12-25T07:00:12.8266447+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -114,7 +114,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T07:01:03.3052662+00:00",
+      "testedAtUtc": "2026-12-25T07:14:54.3523819+00:00",
       "tests": {
         "passed": 13,
         "failed": 0,
@@ -151,7 +151,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T07:07:33.4986511+00:00",
+      "testedAtUtc": "2026-12-25T07:23:49.0013545+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -232,7 +232,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T06:43:28.0126876+00:00",
+      "testedAtUtc": "2026-12-25T06:46:25.2755011+00:00",
       "tests": {
         "passed": 41,
         "failed": 0,
@@ -385,18 +385,24 @@
       },
       "suite": "davinci_plan_net_server_v110",
       "groups": [],
-      "status": "Passed",
+      "status": "Failed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T07:02:38.5865383+00:00",
+      "testedAtUtc": "2026-12-25T07:17:36.0704817+00:00",
       "tests": {
-        "passed": 180,
-        "failed": 0,
+        "passed": 179,
+        "failed": 1,
         "skipped": 47,
         "omitted": 1,
         "knownKitIssue": 25,
         "total": 253
       },
-      "failingTests": [],
+      "failingTests": [
+        {
+          "test": "davinci_plan_net_conformance_support",
+          "result": "error",
+          "message": "Unable to connect to validator at http://inferno-validator:3500."
+        }
+      ],
       "notRunTests": [
         {
           "test": "standalone_auth_tls",
@@ -791,7 +797,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T06:41:25.6490101+00:00",
+      "testedAtUtc": "2026-12-25T06:43:24.8812071+00:00",
       "tests": {
         "passed": 31,
         "failed": 0,
@@ -836,7 +842,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T06:47:16.4020697+00:00",
+      "testedAtUtc": "2026-12-25T06:52:26.2259429+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1041,7 +1047,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T06:58:31.4100906+00:00",
+      "testedAtUtc": "2026-12-25T07:11:06.7680274+00:00",
       "tests": {
         "passed": 83,
         "failed": 0,
@@ -1100,7 +1106,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-24T07:05:22.5908437+00:00",
+      "testedAtUtc": "2026-12-25T07:20:55.9914503+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1156,15 +1162,15 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-24T07:07:33.5012718+00:00",
+    "generatedAtUtc": "2026-12-25T07:23:49.0131495+00:00",
     "environment": "CI",
-    "choCommit": "32ddeb815d4ac81889e946c40afdc4798fb56d98",
-    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/32ddeb815d4ac81889e946c40afdc4798fb56d98",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/51526861626",
+    "choCommit": "2e4696c0bd1f0960f776498addafd266d2ab3388",
+    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/2e4696c0bd1f0960f776498addafd266d2ab3388",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/51739766605",
     "dataClassification": "synthetic",
     "summary": {
-      "passed": 9,
-      "failed": 0,
+      "passed": 8,
+      "failed": 1,
       "skipped": 0,
       "notRun": 0,
       "total": 9
