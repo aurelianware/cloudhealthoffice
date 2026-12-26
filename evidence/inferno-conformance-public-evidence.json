@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "inferno-conformance",
-  "generatedAtUtc": "2026-12-25T07:24:32Z",
+  "generatedAtUtc": "2026-12-26T07:20:21Z",
   "sourceCommit": "2e4696c0bd1f0960f776498addafd266d2ab3388",
   "sourceCommitShort": "2e4696c0bd1f",
   "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/2e4696c0bd1f0960f776498addafd266d2ab3388",
@@ -34,7 +34,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T07:00:12.8266447+00:00",
+      "testedAtUtc": "2026-12-26T06:57:16.8837012+00:00",
       "tests": {
         "passed": 39,
         "failed": 0,
@@ -114,7 +114,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T07:14:54.3523819+00:00",
+      "testedAtUtc": "2026-12-26T07:11:36.5515911+00:00",
       "tests": {
         "passed": 13,
         "failed": 0,
@@ -151,7 +151,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T07:23:49.0013545+00:00",
+      "testedAtUtc": "2026-12-26T07:19:35.3367311+00:00",
       "tests": {
         "passed": 21,
         "failed": 0,
@@ -232,7 +232,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T06:46:25.2755011+00:00",
+      "testedAtUtc": "2026-12-26T06:44:10.3955532+00:00",
       "tests": {
         "passed": 41,
         "failed": 0,
@@ -385,24 +385,18 @@
       },
       "suite": "davinci_plan_net_server_v110",
       "groups": [],
-      "status": "Failed",
+      "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T07:17:36.0704817+00:00",
+      "testedAtUtc": "2026-12-26T07:13:47.2683535+00:00",
       "tests": {
-        "passed": 179,
-        "failed": 1,
+        "passed": 180,
+        "failed": 0,
         "skipped": 47,
         "omitted": 1,
         "knownKitIssue": 25,
         "total": 253
       },
-      "failingTests": [
-        {
-          "test": "davinci_plan_net_conformance_support",
-          "result": "error",
-          "message": "Unable to connect to validator at http://inferno-validator:3500."
-        }
-      ],
+      "failingTests": [],
       "notRunTests": [
         {
           "test": "standalone_auth_tls",
@@ -797,7 +791,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T06:43:24.8812071+00:00",
+      "testedAtUtc": "2026-12-26T06:41:26.8654999+00:00",
       "tests": {
         "passed": 31,
         "failed": 0,
@@ -842,7 +836,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T06:52:26.2259429+00:00",
+      "testedAtUtc": "2026-12-26T06:49:51.2304486+00:00",
       "tests": {
         "passed": 64,
         "failed": 0,
@@ -1047,7 +1041,7 @@
       "groups": [],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T07:11:06.7680274+00:00",
+      "testedAtUtc": "2026-12-26T07:07:50.1103995+00:00",
       "tests": {
         "passed": 83,
         "failed": 0,
@@ -1106,7 +1100,7 @@
       ],
       "status": "Passed",
       "statusReason": null,
-      "testedAtUtc": "2026-12-25T07:20:55.9914503+00:00",
+      "testedAtUtc": "2026-12-26T07:16:54.5859218+00:00",
       "tests": {
         "passed": 73,
         "failed": 0,
@@ -1162,15 +1156,15 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-25T07:23:49.0131495+00:00",
+    "generatedAtUtc": "2026-12-26T07:19:35.3389668+00:00",
     "environment": "CI",
     "choCommit": "2e4696c0bd1f0960f776498addafd266d2ab3388",
     "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/2e4696c0bd1f0960f776498addafd266d2ab3388",
-    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/51739766605",
+    "workflowRunUrl": "https://github.com/aurelianware/cloudhealthoffice/actions/runs/51909066046",
     "dataClassification": "synthetic",
     "summary": {
-      "passed": 8,
-      "failed": 1,
+      "passed": 9,
+      "failed": 0,
       "skipped": 0,
       "notRun": 0,
       "total": 9
