@@ -116,7 +116,7 @@
       "name": "Does CHO replace my existing core admin system?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Not unless you want it to. Most health plans deploy CHO in augmentation mode — it sits alongside your QNXT, Facets, HealthEdge, or other CAPS and provides the FHIR interoperability layer for CMS-0057-F compliance. Your core system continues operating as-is. Over time, you can activate modular capabilities and gradually reduce legacy dependency. Full standalone replacement is available when and if your organization is ready."
+        "text": "Not unless you want it to. A health plan can start with CHO in augmentation mode — it sits alongside your QNXT, Facets, HealthEdge, or other CAPS and provides the FHIR interoperability layer for CMS-0057-F compliance. Your core system continues operating as-is. Over time, you can activate modular capabilities and gradually reduce legacy dependency. Full standalone replacement is available when and if your organization is ready."
       }
     },
     {
@@ -156,7 +156,7 @@
       "name": "Can I switch from augmentation to standalone later?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes — and this is the path most health plans take. Start with augmentation mode to meet the January 2027 CMS-0057-F deadline on your existing core system. Then gradually activate CHO’s modular engines (adjudication, benefits, enrollment) as your legacy contracts expire or your modernization roadmap evolves. The transition is configuration-driven, not a rebuild. Modernize now. Replace later."
+        "text": "Yes — and this is the path we recommend. Start with augmentation mode to serve the CMS-0057-F APIs, required from January 1, 2027, from your existing core system. Then gradually activate CHO’s modular engines (adjudication, benefits, enrollment) as your legacy contracts expire or your modernization roadmap evolves. The transition is configuration-driven, not a rebuild. Modernize now. Replace later."
       }
     },
     {
@@ -1126,7 +1126,7 @@
       <div class="layer-tag">Layer 1</div>
       <div class="layer-name">Foothold</div>
       <div class="layer-row">CMS-0057-F FHIR APIs in your own cloud. Your core stays authoritative, so the compliance spend is the first piece of your next core.</div>
-      <div class="layer-row"><strong>Who enters here</strong>A payer locked into QNXT, HealthEdge, Facets, or a comparable legacy core, staring down the CMS-0057-F deadline, who wants the compliance APIs as the first piece of a new core, without a platform-rebuild project.</div>
+      <div class="layer-row"><strong>Who enters here</strong>A payer locked into QNXT, HealthEdge, Facets, or a comparable legacy core, facing the CMS-0057-F API requirements, who wants the compliance APIs as the first piece of a new core, without a platform-rebuild project.</div>
       <div class="layer-row"><strong>What&rsquo;s included</strong>Patient Access, Provider Directory, Prior Authorization (CRD &rarr; DTR &rarr; PAS), and Payer-to-Payer APIs. SMART-on-FHIR scope enforcement at the resource-type level. Deploys with Helm into a Kubernetes cluster you run. Tested so far on Google Kubernetes Engine and local Kubernetes; other clouds are scoped per engagement. Read-mostly &mdash; your core admin remains system of record.</div>
       <div class="layer-row"><strong>Commercial shape</strong>Small annual subscription priced PMPM; the deployment timeline is set during scoping. Specific terms set per engagement.</div>
       <div class="layer-note"><strong>Where most payers start.</strong> Scoped entry point &mdash; an indicative PMPM starting range is shared during discovery, sized to your membership and CMS-0057-F scope. No platform-rebuild commitment required.</div>
@@ -1265,7 +1265,7 @@
 
   <div class="faq-item">
     <div class="faq-q">Does CHO replace my existing core admin system?</div>
-    <div class="faq-a">Not unless you want it to. Most health plans deploy CHO in augmentation mode &mdash; it sits alongside your QNXT, Facets, HealthEdge, or other CAPS and provides the FHIR interoperability layer for CMS-0057-F compliance. Your core system continues operating as-is. Over time, you can activate modular capabilities and gradually reduce legacy dependency. Full standalone replacement is available when and if your organization is ready.</div>
+    <div class="faq-a">Not unless you want it to. A health plan can start with CHO in augmentation mode &mdash; it sits alongside your QNXT, Facets, HealthEdge, or other CAPS and provides the FHIR interoperability layer for CMS-0057-F compliance. Your core system continues operating as-is. Over time, you can activate modular capabilities and gradually reduce legacy dependency. Full standalone replacement is available when and if your organization is ready.</div>
   </div>
 
   <div class="faq-item">
@@ -1290,7 +1290,7 @@
 
   <div class="faq-item">
     <div class="faq-q">Can I switch from augmentation to standalone later?</div>
-    <div class="faq-a">Yes &mdash; and this is the path most health plans take. Start with augmentation mode to meet the January 2027 CMS-0057-F deadline on your existing core system. Then gradually activate CHO&rsquo;s modular engines (adjudication, benefits, enrollment) as your legacy contracts expire or your modernization roadmap evolves. The transition is configuration-driven, not a rebuild. Modernize now. Replace later.</div>
+    <div class="faq-a">Yes &mdash; and this is the path we recommend. Start with augmentation mode to serve the CMS-0057-F APIs, required from January 1, 2027, from your existing core system. Then gradually activate CHO&rsquo;s modular engines (adjudication, benefits, enrollment) as your legacy contracts expire or your modernization roadmap evolves. The transition is configuration-driven, not a rebuild. Modernize now. Replace later.</div>
   </div>
 
   <div class="faq-item">

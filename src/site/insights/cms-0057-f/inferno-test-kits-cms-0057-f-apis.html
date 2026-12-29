@@ -283,8 +283,8 @@
               <tr><td>Patient Access: claims and encounters</td><td>CMS-9115-F, expanded by CMS-0057-F</td><td>CARIN Blue Button</td><td>CARIN for Blue Button</td></tr>
               <tr><td>Provider Directory</td><td>CMS-9115-F</td><td>Da Vinci PDex Plan-Net</td><td>Da Vinci Plan-Net</td></tr>
               <tr><td>Provider Access</td><td>CMS-0057-F, January 1, 2027</td><td>Bulk Data Access, SMART Backend Services</td><td>Bulk Data</td></tr>
-              <tr><td>Payer-to-Payer</td><td>CMS-0057-F, January 1, 2027</td><td>Bulk Data Access, Da Vinci PDex</td><td>Bulk Data (PDex kit not run yet)</td></tr>
-              <tr><td>Prior Authorization</td><td>CMS-0057-F, January 1, 2027</td><td>Da Vinci CRD, DTR, PAS</td><td>Not run here (see section 06)</td></tr>
+              <tr><td>Payer-to-Payer</td><td>CMS-0057-F, January 1, 2027</td><td>Bulk Data Access, Da Vinci PDex</td><td>Bulk Data, Da Vinci PDex</td></tr>
+              <tr><td>Prior Authorization</td><td>CMS-0057-F, January 1, 2027</td><td>Da Vinci CRD, DTR, PAS</td><td>Da Vinci CRD, DTR and PAS</td></tr>
             </tbody>
           </table>
         </div>
@@ -324,8 +324,8 @@
           <figcaption>From requirement to evidence. The last row is the one a kit can&rsquo;t reach. Select the diagram to open it full size.</figcaption>
         </figure>
         <div class="ans weak">
-          <span class="k">Not checked by the four kits</span>
-          <p><strong>The Prior Authorization API.</strong> CRD, DTR and PAS have their own Inferno kits. We don&rsquo;t run them yet. Our prior authorization evidence today is <a href="/evidence/davinci-interoperability">real exchanges with the HL7 Da Vinci reference payer</a> and our own <a href="/evidence/prior-authorization">acceptance scenarios</a>.</p>
+          <span class="k">Not checked by the kits</span>
+          <p><strong>The Prior Authorization API, beyond its interfaces.</strong> Since November 23, 2026, the CRD, DTR and PAS kits run every night and pass. They check the exchanges, not the operating requirements listed below. Our other prior authorization evidence is <a href="/evidence/davinci-interoperability">real exchanges with the HL7 Da Vinci reference payer</a> and our own <a href="/evidence/prior-authorization">acceptance scenarios</a>.</p>
           <p><strong>Patient Access clinical and formulary data.</strong> These are covered by the PDex and US Drug Formulary guides and their kits, which aren&rsquo;t part of this run.</p>
           <p><strong>Policy and operations.</strong> No kit checks prior authorization decision timeframes (72 hours expedited, 7 calendar days standard), denial reasons, provider attribution, the Provider Access opt-out, Payer-to-Payer opt-in consent, the public prior authorization metrics, or Patient Access usage reporting. These are rule requirements, not interface requirements, and a payer has to evidence them some other way.</p>
           <p><strong>Production.</strong> A kit run against a sandbox says nothing about uptime, data completeness, or whether production data matches the sandbox.</p>
@@ -366,7 +366,7 @@
       <div class="wrap">
         <div class="eyebrow" style="text-align:center">Run it yourself</div>
         <h2>Point a kit at your current APIs</h2>
-        <p>The kits are free. If your plan wants to know where its existing Patient Access, Provider Directory or Provider Access APIs stand before January 2027, we can run the same harness against them with you, using synthetic data only.</p>
+        <p>The kits are free. If your plan wants to know where its existing Patient Access, Provider Directory or Provider Access APIs stand, we can run the same harness against them with you, using synthetic data only.</p>
         <div class="cta-actions">
           <a href="/evidence/inferno-conformance" class="btn btn-primary">See our results →</a>
           <a href="/contact?interest=conformance" class="btn btn-ghost" data-ga-event="conformance_interest">Talk to an architect</a>

@@ -1225,7 +1225,7 @@ describe('QNXT CMS-0057-F adapter scoping page', () => {
       expect(adapter).toContain('<h1>Scoping QNXT for CMS-0057-F.</h1>');
       expect(visibleText).toContain('Most plans start with the extracts QNXT already produces, sent to a daily file drop.');
       expect(visibleText).toContain(
-        'are due January 1, 2027, and most of the data behind them already lives in QNXT. The hard part is getting it out cleanly.'
+        'are required from January 1, 2027, and most of the data behind them already lives in QNXT. The hard part is getting it out cleanly.'
       );
       expect(visibleText).toContain(
         'CMS-0057-F is the federal rule that requires Medicare Advantage, Medicaid, CHIP, and some exchange plans'
