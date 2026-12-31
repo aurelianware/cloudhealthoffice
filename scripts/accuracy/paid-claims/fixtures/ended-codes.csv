@@ -1,0 +1,11 @@
+code,kind,why
+M545,diagnosis,"Split into M54.50, M54.51 and M54.59 on 2021-10-01"
+N183,diagnosis,"Split into N18.30, N18.31 and N18.32 on 2020-10-01"
+R51,diagnosis,"Split into R51.0 and R51.9 on 2020-10-01"
+J8417,diagnosis,"Split into J84.170 and J84.178 on 2020-10-01"
+A4466,supply,"Deleted 2016-12-31 (CMS transmittal R3674CP)"
+E0628,supply,"Deleted 2016-12-31 (CMS transmittal R3674CP)"
+K0901,supply,"Deleted 2016-12-31 (CMS transmittal R3674CP)"
+K0902,supply,"Deleted 2016-12-31 (CMS transmittal R3674CP)"
+J0760,supply,"Deleted 2016-12-31 (CMS transmittal R3674CP)"
+J1590,supply,"Deleted 2016-12-31 (CMS transmittal R3674CP)"
