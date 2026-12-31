@@ -74,7 +74,7 @@
         "name": "What are the CMS-0057-F deadlines?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "CMS-0057-F phases in over two years. From January 1, 2026, impacted payers must decide standard prior authorization requests within 7 calendar days and expedited requests within 72 hours, and give a specific reason for every denial; QHP issuers on the federally-facilitated Marketplaces are excluded from the timeframe provisions. The first public prior authorization metrics were due by March 31, 2026, and are reported annually after that. From January 1, 2027, payers must offer all four FHIR APIs: prior authorization data in the Patient Access API, the Provider Access API, the Payer-to-Payer API and the Prior Authorization API. Medicaid and CHIP managed care plans meet it by the rating period that begins on or after January 1, 2027, and QHP issuers on the federally-facilitated Exchanges by the plan year that begins on or after that date, so some plans have more time. State Medicaid and CHIP fee-for-service programs can apply for extensions or exemptions, and QHP issuers can request exceptions. The implementation timeline below shows a practical order of work."
+          "text": "CMS-0057-F phases in over two years. From January 1, 2026, impacted payers must decide standard prior authorization requests within 7 calendar days and expedited requests within 72 hours, and give a specific reason for every denial; QHP issuers on the federally-facilitated Marketplaces are excluded from the timeframe provisions. The first public prior authorization metrics were due by March 31, 2026, and are reported annually after that. From January 1, 2027, payers must offer all four FHIR APIs: prior authorization data in the Patient Access API, the Provider Access API, the Payer-to-Payer API and the Prior Authorization API. Medicaid and CHIP managed care plans meet it by the rating period that begins on or after January 1, 2027, so some of them have more time. QHP issuers on the federally-facilitated Exchanges meet it for plan years beginning on or after that date, which for individual market plans is January 1, 2027. State Medicaid and CHIP fee-for-service programs can apply for extensions or exemptions, and QHP issuers can request exceptions. The implementation timeline below shows a practical order of work."
         }
       },
       {
@@ -595,7 +595,7 @@
 
       <div class="qa">
         <h3>What are the CMS-0057-F deadlines?</h3>
-        <p>CMS-0057-F phases in over two years. From <strong>January 1, 2026</strong>, impacted payers must decide standard prior authorization requests within 7 calendar days and expedited requests within 72 hours, and give a specific reason for every denial; QHP issuers on the federally-facilitated Marketplaces are excluded from the timeframe provisions. The first public prior authorization metrics were due by <strong>March 31, 2026</strong>, and are reported annually after that. From <strong>January 1, 2027</strong>, payers must offer all four FHIR APIs: prior authorization data in the Patient Access API, the Provider Access API, the Payer-to-Payer API and the Prior Authorization API. Medicaid and CHIP managed care plans meet it by the rating period that begins on or after January 1, 2027, and QHP issuers on the federally-facilitated Exchanges by the plan year that begins on or after that date, so some plans have more time. State Medicaid and CHIP fee-for-service programs can apply for extensions or exemptions, and QHP issuers can request exceptions. The <a href="#timeline">implementation timeline</a> below shows a practical order of work.</p>
+        <p>CMS-0057-F phases in over two years. From <strong>January 1, 2026</strong>, impacted payers must decide standard prior authorization requests within 7 calendar days and expedited requests within 72 hours, and give a specific reason for every denial; QHP issuers on the federally-facilitated Marketplaces are excluded from the timeframe provisions. The first public prior authorization metrics were due by <strong>March 31, 2026</strong>, and are reported annually after that. From <strong>January 1, 2027</strong>, payers must offer all four FHIR APIs: prior authorization data in the Patient Access API, the Provider Access API, the Payer-to-Payer API and the Prior Authorization API. Medicaid and CHIP managed care plans meet it by the rating period that begins on or after January 1, 2027, so some of them have more time. QHP issuers on the federally-facilitated Exchanges meet it for plan years beginning on or after that date, which for individual market plans is January 1, 2027. State Medicaid and CHIP fee-for-service programs can apply for extensions or exemptions, and QHP issuers can request exceptions. The <a href="#timeline">implementation timeline</a> below shows a practical order of work.</p>
       </div>
 
       <div class="qa">
@@ -1445,7 +1445,7 @@
   <div class="container">
     <div class="section-label">Implementation Timeline</div>
     <h2 class="section-title">Implementation Timeline</h2>
-    <p class="section-desc">The API requirements have been in effect since January 1, 2027, with later dates for some managed care and exchange plans. The practical path is to stand up the compliance surface first, validate integrations, then expand modernization scope deliberately.</p>
+    <p class="section-desc">The API requirements have been in effect since January 1, 2027, with a later date for Medicaid and CHIP managed care plans whose rating period starts after January 1. The practical path is to stand up the compliance surface first, validate integrations, then expand modernization scope deliberately.</p>
 
 <div class="timeline" data-reveal>
   <div class="timeline-track"></div>
@@ -1468,7 +1468,7 @@
     <div class="timeline-dot" style="border-color:#B91C1C"></div>
     <div class="timeline-date" style="color:#B91C1C">January 1, 2027 — API requirements in effect</div>
     <div class="timeline-title">The four CMS-0057-F APIs are required</div>
-    <div class="timeline-desc">Medicare Advantage organizations and Medicaid and CHIP fee-for-service programs from January 1, 2027. Medicaid and CHIP managed care plans from the rating period that begins on or after that date, and QHP issuers on the federally-facilitated Exchanges from the plan year that begins on or after it.</div>
+    <div class="timeline-desc">Medicare Advantage organizations, Medicaid and CHIP fee-for-service programs, and QHP issuers on the federally-facilitated Exchanges from January 1, 2027 (for exchange plans, the plan year that begins on or after that date). Medicaid and CHIP managed care plans from the rating period that begins on or after January 1, 2027.</div>
   </div>
 </div>
 
@@ -1540,7 +1540,7 @@
   </article>
   <article class="api-card">
     <h3>QHP Issuers (Marketplace)</h3>
-    <p>Qualified Health Plans on federal Marketplaces must implement all required APIs for plan years beginning on or after January 1, 2027. State-based marketplace issuers should monitor state adoption.</p>
+    <p>Qualified Health Plans on federal Marketplaces must implement all required APIs for plan years beginning on or after January 1, 2027, which for individual market plans is January 1, 2027. State-based marketplace issuers should monitor state adoption.</p>
   </article>
 </div>
 
