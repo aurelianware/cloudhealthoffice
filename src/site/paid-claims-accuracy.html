@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paid-Claims Accuracy Test (Draft) | Cloud Health Office</title>
+  <meta name="description" content="Planted payment errors in synthetic CMS claims, and how many Cloud Health Office paid-claims checks caught, held, missed and wrongly flagged. Draft page, no results yet." />
+  <!-- Draft: no results yet. Remove noindex, the draft notice, and the entry in
+       EXCLUDED (scripts/generate-sitemap.mjs) only when every data-placeholder is filled. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="canonical" href="https://cloudhealthoffice.com/paid-claims-accuracy" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/sentinel.css" />
+  <link rel="stylesheet" href="/css/evidence-hub.css" />
+  <link rel="stylesheet" href="/css/services.css" />
+  <link rel="stylesheet" href="/css/conversion.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+    <style>
+    .offer-table{min-width:0}
+    .offer-table td:first-child{white-space:normal;min-width:12rem}
+    .offer-table th[scope="rowgroup"]{text-align:left}
+    .tbd{display:inline-block;padding:0 .4em;border:1px dashed currentColor;border-radius:4px;font-size:.85em;white-space:nowrap}
+    .draft-notice{border:2px dashed currentColor;border-radius:8px;padding:1rem 1.25rem;margin:0 0 1.5rem}
+  </style>
+<script defer src="/js/mobile-nav.js"></script>
+<link rel="stylesheet" href="/css/enterprise.css">
+</head>
+<body class="ev">
+<a href="#main-content" class="skip-to-main">Skip to main content</a>
+  <nav class="site-nav" aria-label="Primary">
+<div class="site-nav-inner">
+<a class="site-brand" href="/"><img src="/graphics/logo-cloudhealthoffice-sentinel-primary.svg" alt="" width="32" height="32"><span>Cloud Health Office</span></a>
+<button id="mobileMenuToggle" type="button" aria-label="Toggle navigation menu" aria-controls="mainNav" aria-expanded="false">☰</button>
+<ul id="mainNav">
+<li>
+<details>
+<summary>Solutions</summary>
+<div>
+<a href="/health-plan-leaders">For health plan leaders</a>
+<a href="/cms-0057f-compliance">CMS-0057-F compliance</a>
+<a href="/services/call-tracking">Call tracking</a>
+<a href="/services/appeals-grievances">Appeals &amp; grievances</a>
+<a href="/services/claims-audit-software">Paid-claims checks</a>
+<a href="/claims-repricing">Claims repricing</a>
+<a href="/incremental-modernization">Incremental modernization</a>
+<a href="/health-plan-software-options">Comparing your options</a>
+</div>
+</details>
+</li>
+<li>
+<details>
+<summary>Platform</summary>
+<div>
+<a href="/platform">Platform overview</a>
+<a href="/health-plan-independence">Why sovereignty</a>
+<a href="/ai-ready-health-plan-architecture">AI-ready architecture</a>
+<a href="/deploy">Deployment</a>
+<a href="/pricing">Pricing</a>
+<a href="/trust">Trust &amp; security</a>
+</div>
+</details>
+</li>
+<li><a href="/#interoperability">Interoperability</a></li>
+<li>
+<details>
+<summary>Developers</summary>
+<div>
+<a href="/developers">Developer hub</a>
+<a href="/docs">Documentation</a>
+<a href="/blueprints/google-cloud">Reference architecture</a>
+<a href="/docs/quickstart">Quickstart</a>
+<a href="/docs/api">API reference</a>
+<a href="/api-explorer">API explorer</a>
+<a href="https://github.com/aurelianware/cloudhealthoffice">Source on GitHub</a>
+</div>
+</details>
+</li>
+<li><a href="/evidence">Evidence</a></li>
+<li>
+<details>
+<summary>Company</summary>
+<div>
+<a href="/founder">Founder</a>
+<a href="/#work-with-us">Partners &amp; investors</a>
+<a href="/services">Professional services</a>
+<a href="/insights">Insights</a>
+<a href="/contact">Contact</a>
+</div>
+</details>
+</li>
+<li><a class="nav-cta" data-ga-event="free_estimate_cta_click" href="/free-estimate">Free return estimate</a></li>
+</ul>
+</div>
+</nav>
+  <main id="main-content" tabindex="-1">
+    <section class="ev-section" id="top">
+      <div class="ev-container">
+        <p class="draft-notice" role="note"><strong>Draft. The test has not been run.</strong> Every box marked “to come” is a placeholder. Nothing on this page is a result.</p>
+        <span class="ev-eyebrow">Paid-claims checks · Accuracy test · Synthetic data</span>
+        <h1>We planted payment errors in synthetic claims. Here is what our checks caught, and what they missed.</h1>
+        <p>Cloud Health Office checks claims a health plan has already paid. To measure how well it does that, we took claims from a public synthetic file made by the Centers for Medicare &amp; Medicaid Services (CMS), planted 4,800 known errors of 16 types, and ran the checks without giving them the answers.</p>
+        <p><strong>The claims describe no real person, provider or payment.</strong> We planned, ran and scored this test ourselves. The method, the script and the answer key are public so you can check our work.</p>
+      </div>
+    </section>
+
+    <section class="ev-section" id="summary">
+      <div class="ev-container">
+        <span class="ev-eyebrow">The result</span>
+        <h2>Four numbers, in one place.</h2>
+        <div class="ev-scroll">
+          <table class="ev-table offer-table">
+            <thead><tr><th scope="col">What we counted</th><th scope="col">Count</th><th scope="col">Share</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Caught:</strong> listed as a payment difference, for the right reason</td><td><span class="tbd" data-placeholder>to come</span> of 4,800</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Held:</strong> set aside for a person to review, naming the right problem</td><td><span class="tbd" data-placeholder>to come</span> of 4,800</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Missed:</strong> not found, or listed for the wrong reason</td><td><span class="tbd" data-placeholder>to come</span> of 4,800</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Wrongly flagged:</strong> claims with no planted error, listed as a payment difference</td><td><span class="tbd" data-placeholder>to come</span> of <span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Held claims are not counted as caught. A held claim still needs someone on the plan’s team to decide it. For invalid codes, a note on the claim naming the code counts as held. Another <span class="tbd" data-placeholder>to come</span> claims with no planted error were held as well.</p>
+        <p>The overall share depends on our mix of errors, which is even across the 16 types. A plan’s mix will differ, so the table by type says more.</p>
+      </div>
+    </section>
+
+    <section class="ev-section" id="by-type">
+      <div class="ev-container">
+        <span class="ev-eyebrow">By type of error</span>
+        <h2>Some errors are easier to find than others.</h2>
+        <div class="ev-scroll">
+          <table class="ev-table offer-table">
+            <thead><tr><th scope="col">Planted error</th><th scope="col">Planted</th><th scope="col">Caught</th><th scope="col">Held</th><th scope="col">Wrong reason</th><th scope="col">Missed</th></tr></thead>
+            <tbody>
+              <tr><th scope="rowgroup" colspan="6">Price</th></tr>
+              <tr><td><strong>Old rate paid</strong><br>Paid at a prior-year rate</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Paid too little</strong><br>Paid below the fee schedule</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Wrong units paid</strong><br>One more unit paid than was billed</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><th scope="rowgroup" colspan="6">Repeats</th></tr>
+              <tr><td><strong>Whole claim repeated</strong><br>Sent again under a new number and paid again</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Repeat with a change</strong><br>Same service, with a new charge or another billing provider</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Partial repeat</strong><br>One line already paid, on a claim with a new line</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Same line twice</strong><br>One line listed and paid twice inside a claim</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><th scope="rowgroup" colspan="6">Authorization</th></tr>
+              <tr><td><strong>No authorization</strong><br>Paid with none on file for a service that needs one</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Wrongly denied</strong><br>Denied for authorization although one was approved</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><th scope="rowgroup" colspan="6">Eligibility and timing</th></tr>
+              <tr><td><strong>Coverage ended</strong><br>Service after the member’s coverage ended</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Filed late</strong><br>Received after the filing deadline</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><th scope="rowgroup" colspan="6">Coding</th></tr>
+              <tr><td><strong>Bundled codes paid separately</strong><br>A CMS code pair paid as two services</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Too many units in a day</strong><br>Units above the CMS daily limit</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Invalid code</strong><br>A diagnosis or supply code that had ended by that date</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>New-patient visit</strong><br>New-patient code for someone already seen by the same provider</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td><strong>Follow-up inside a surgery period</strong><br>Visit paid during days the surgery payment covers</td><td>300</td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>With 300 of each type, a score of 90% means the true rate is likely between 86% and 93%.</p>
+        <p><strong>What we learned from the misses:</strong> <span class="tbd" data-placeholder>to come</span></p>
+      </div>
+    </section>
+
+    <section class="ev-section" id="rate-change">
+      <div class="ev-container">
+        <span class="ev-eyebrow">A rate change after the fact</span>
+        <h2>Does it find every claim a new rate touches?</h2>
+        <p>We raised one code’s rate back to January 1 and asked which paid claims were now short. We compared that list with every claim that billed the code.</p>
+        <div class="ev-scroll">
+          <table class="ev-table offer-table">
+            <thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+              <tr><td>Claims the new rate touched</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td>Listed with the right amount, to the cent</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td>Left out</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+              <tr><td>Listed in error</td><td><span class="tbd" data-placeholder>to come</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="ev-section" id="method">
+      <div class="ev-container">
+        <span class="ev-eyebrow">How the test works</span>
+        <h2>We chose and planted the errors before the checks ran.</h2>
+        <ol>
+          <li><strong>The claims.</strong> <span class="tbd" data-placeholder>to come</span> professional claims from CMS’s 2023 synthetic Medicare release, with each person’s full year kept together. We moved the dates forward four years, replaced the member and provider IDs, and set prices from a made-up fee schedule. CMS says the file’s own payment amounts “do not closely model reality,” so we did not use them.</li>
+          <li><strong>The errors.</strong> A script picked claims at random and planted 300 of each type, at most one to a claim. We chose the types before the run and kept those we expected to do badly on.</li>
+          <li><strong>The answer key.</strong> It was kept off the system under test. We published its fingerprint before the run and the key itself afterwards, so you can confirm it did not change.</li>
+          <li><strong>Repeats already in the file.</strong> A separate script listed them before the run. There were <span class="tbd" data-placeholder>to come</span>. They count neither for us nor against us.</li>
+          <li><strong>The run.</strong> Version <span class="tbd" data-placeholder>to come</span>, on <span class="tbd" data-placeholder>to come</span>, once, with the settings listed in the repository. Checks against the plan’s authorization list are off by default and were turned on for this test. The supply codes CHO loads begin in January 2026, so it can’t check supply codes on earlier claims. The ended supply codes we planted are all on later dates.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="ev-section" id="limits">
+      <div class="ev-container">
+        <span class="ev-eyebrow">What this does not show</span>
+        <h2>Read these before you use the numbers.</h2>
+        <ul>
+          <li><strong>It is not a savings figure.</strong> We chose how many errors to plant, so a dollar total would mean nothing. Your number can only come from your own claims.</li>
+          <li><strong>It is not real claims data.</strong> The CMS file has few distinct procedures and no modifiers. A plan’s claims are more varied and harder.</li>
+          <li><strong>Errors are far more common here than in a plan’s claims.</strong> Expect a different share of flags to be right on your own file.</li>
+          <li><strong>We did not test</strong> hospital or pharmacy claims, medical necessity, whether a visit was billed at too high a level, or whether another insurer should have paid first.</li>
+          <li><strong>CMS did not take part</strong> in this test and does not endorse it.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ev-section" id="repeat">
+      <div class="ev-container">
+        <span class="ev-eyebrow">Repeat it</span>
+        <h2>Run the same test yourself.</h2>
+        <p>The planting script, the scoring script, the seed and the answer key are in the public repository: <span class="tbd" data-placeholder>to come</span>. Download the claims from CMS, use the same seed, and you get the same planted errors.</p>
+        <p>Found a mistake in the method? <a href="/contact">Tell us</a>, and we will correct the page and say what changed.</p>
+        <p><a href="/services/claims-audit-software">How the paid-claims checks work &rarr;</a></p>
+      </div>
+    </section>
+  </main>
+<footer class="cho-footer">
+<div class="cho-footer-inner">
+<div class="cho-footer-brand">
+<strong>Cloud Health Office</strong>
+<p>Sovereign, interoperable health plan administration. A product of <a href="https://aurelianware.com">Aurelianware, Inc.</a></p>
+</div>
+<div class="cho-footer-col">
+<p class="cho-footer-heading">Platform</p>
+<a href="/platform">Overview</a>
+<a href="/#interoperability">Interoperability</a>
+<a href="/deploy">Deployment</a>
+<a href="/pricing">Pricing</a>
+<a href="/trust">Trust &amp; security</a>
+</div>
+<div class="cho-footer-col">
+<p class="cho-footer-heading">Developers</p>
+<a href="/developers">Developer hub</a>
+<a href="/docs">Documentation</a>
+<a href="/docs/api">API reference</a>
+<a href="/evidence">Evidence</a>
+<a href="/release-notes">Release notes</a>
+</div>
+<div class="cho-footer-col">
+<p class="cho-footer-heading">Work with us</p>
+<a href="/free-estimate">Health plans</a>
+<a href="/contact?interest=vendor-integration">Technology vendors</a>
+<a href="/contact?interest=channel-partner">Channel partners</a>
+<a href="/contact?interest=investor">Investors</a>
+<a href="/services">Professional services</a>
+</div>
+<div class="cho-footer-col">
+<p class="cho-footer-heading">Company</p>
+<a href="/founder">Founder</a>
+<a href="/insights">Insights</a>
+<a href="https://cms-0057-f.com/">CMS-0057-F guide</a>
+<a href="/contact">Contact</a>
+<a href="/legal/privacy-policy">Privacy</a>
+<a href="https://github.com/aurelianware/cloudhealthoffice">Public source</a>
+</div>
+</div>
+<p class="cho-footer-legal">© 2026 Aurelianware, Inc. Source-available under BSL 1.1. Production use requires a commercial license.</p>
+</footer>
+</body>
+</html>
