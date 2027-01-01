@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "evidenceKind": "davinci-interoperability",
-  "generatedAtUtc": "2026-12-25T06:34:30Z",
-  "sourceCommit": "2e4696c0bd1f0960f776498addafd266d2ab3388",
-  "sourceCommitShort": "2e4696c0bd1f",
-  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/2e4696c0bd1f0960f776498addafd266d2ab3388",
+  "generatedAtUtc": "2027-01-01T06:35:09Z",
+  "sourceCommit": "df98fc9cd519347db973e66fdb8d6e74a04d6bc6",
+  "sourceCommitShort": "df98fc9cd519",
+  "sourceCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/df98fc9cd519347db973e66fdb8d6e74a04d6bc6",
   "inventoryReviewedUtc": "2026-10-23T00:00:00Z",
   "dataClassification": "synthetic",
   "relationshipToCmsAcceptance": "Independent of CMS-0057-F acceptance evidence. External interoperability results never change a CMS-0057-F scenario status, and CMS acceptance statuses never imply an interoperability result. See docs/interop/davinci.md and docs/compliance/CMS0057-ACCEPTANCE-INVENTORY.md.",
@@ -453,10 +453,10 @@
     }
   ],
   "latestRun": {
-    "generatedAtUtc": "2026-12-25T06:34:12.2399016+00:00",
+    "generatedAtUtc": "2027-01-01T06:34:55.2856673+00:00",
     "environment": "CI",
-    "choCommit": "2e4696c0bd1f0960f776498addafd266d2ab3388",
-    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/2e4696c0bd1f0960f776498addafd266d2ab3388",
+    "choCommit": "df98fc9cd519347db973e66fdb8d6e74a04d6bc6",
+    "choCommitUrl": "https://github.com/aurelianware/cloudhealthoffice/commit/df98fc9cd519347db973e66fdb8d6e74a04d6bc6",
     "dataClassification": "synthetic",
     "summary": {
       "passed": 3,
